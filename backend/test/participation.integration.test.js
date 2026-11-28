@@ -228,6 +228,8 @@ test('training routes use a real active participation link and require coordinat
 
 test('SSE exposes committed notifications and REST recovers the scoped state on reconnect', async () => {
   const { coordinator, event, volunteers: [volunteer] } = await setup(1);
+  const lastSeenAt = new Date(Date.now() - 60000);
+  await fixtures.db.identitySession.updateMany({ where: { accountId: coordinator.id }, data: { lastSeenAt } });
   const controller = new AbortController();
   const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(7000)]);
   const response = await fixtures.request('/participation/updates', { actor: coordinator, signal });
@@ -248,6 +250,8 @@ test('SSE exposes committed notifications and REST recovers the scoped state on 
     const request = await create(volunteer, `/events/${event.id}/requests`);
     await readUntil(request.id);
     expect(events).toContain('PARTICIPATION_REQUEST_OPENED');
+    const streamingSession = await fixtures.db.identitySession.findFirst({ where: { accountId: coordinator.id } });
+    expect(streamingSession.lastSeenAt).toEqual(lastSeenAt);
     const state = await fixtures.json(`/participation/events/${event.id}`, { actor: coordinator });
     expect(state.map(({ id }) => id)).toContain(request.id);
     const notices = await fixtures.json('/participation/notifications', { actor: coordinator });
@@ -275,4 +279,51 @@ test('a move cannot replace a placement after its original shift has ended', asy
   } });
   expect((await respond(volunteer, move)).status).toBe(409);
   expect((await fixtures.db.participationPlacement.findUnique({ where: { id: source.proposal.id } })).state).toBe('CONFIRMED');
+});
+
+test('canceling a shift records each pending replacement exactly once', async () => {
+  const { coordinator, event, shift, position, volunteers: [volunteer] } = await setup(1);
+  const { request, proposal } = await propose(event, coordinator, volunteer, position);
+  expect((await respond(volunteer, proposal)).status).toBe(200);
+  const alternate = await fixtures.db.planningPosition.create({ data: {
+    shiftId: shift.id, roleId: 'materials-distribution', capacity: 1,
+  } });
+  const replacement = await create(coordinator, `/requests/${request.id}/proposals`,
+    { positionId: alternate.id, replacesId: proposal.id });
+  expect((await actorRequest(coordinator, `/events/${event.id}/shifts/${shift.id}/cancel`, 'POST',
+    { reason: 'Locație indisponibilă' })).status).toBe(204);
+  const records = await fixtures.db.planningAudit.findMany({
+    where: { targetId: replacement.id, action: 'PLACEMENT_CANCELED' },
+  });
+  expect(records).toHaveLength(1);
+});
+
+test('FIFO keeps the skipped reason and original order when eligibility is restored', async () => {
+  const { coordinator, event, position, volunteers: [first, second, third] } = await setup(3);
+  const a = await propose(event, coordinator, first, position);
+  const b = await propose(event, coordinator, second, position);
+  const c = await propose(event, coordinator, third, position);
+  await respond(first, a.proposal);
+  await respond(second, b.proposal);
+  await respond(third, c.proposal);
+  const saved = await fixtures.db.volunteerAvailability.findUnique({ where: { accountId: second.id } });
+  await fixtures.json('/eligibility/availability', { actor: second, method: 'PUT', body: { weekly: [], exceptions: [] } });
+  await actorRequest(first, `/placements/${a.proposal.id}/withdraw`, 'PUT', {});
+  const { ParticipationJobs } = require('../dist/participation/participation-jobs');
+  const jobs = fixtures.app.get(ParticipationJobs);
+  await jobs.tick();
+  const read = (id) => fixtures.db.participationPlacement.findUnique({ where: { id } });
+  const skipped = await read(b.proposal.id);
+  expect(skipped.state).toBe('QUEUED');
+  expect((await read(c.proposal.id)).state).toBe('OFFERED');
+  await fixtures.json('/eligibility/availability', {
+    actor: second, method: 'PUT', body: { weekly: saved.weekly, exceptions: saved.exceptions },
+  });
+  expect((await respond(third, c.proposal, false)).status).toBe(200);
+  await jobs.tick();
+  expect(await read(b.proposal.id)).toMatchObject({ state: 'OFFERED', queueOrder: skipped.queueOrder });
+  const audit = await fixtures.db.planningAudit.findFirst({
+    where: { targetId: b.proposal.id, action: 'QUEUE_CANDIDATE_SKIPPED' },
+  });
+  expect(audit.reason).toContain('AVAILABILITY_REQUIRED');
 });

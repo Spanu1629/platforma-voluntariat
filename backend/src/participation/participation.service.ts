@@ -215,6 +215,8 @@ export class ParticipationService {
       });
       for (const row of rows) {
         await this.updateState(tx, row, 'CANCELED', row.request, actor.id, [], reason);
+      }
+      for (const row of rows) {
         if (row.state === 'CONFIRMED') await this.closeReplacements(tx, row, now, actor.id);
       }
       await tx.planningShift.update({ where: { id: shiftId }, data: { canceledAt: now } });
@@ -244,9 +246,9 @@ export class ParticipationService {
     });
   }
 
-  async notifications(token: string | undefined) {
+  async notifications(token: string | undefined, refreshActivity = true) {
     return this.db.$transaction(async (tx) => {
-      const actor = await this.identity.principal(tx, token);
+      const actor = await this.identity.principal(tx, token, refreshActivity);
       const scope = actor.role === 'COORDINATOR'
         ? (await tx.planningCoordinator.findMany({
             where: { accountId: actor.id, revokedAt: null, event: { organizationId: actor.organizationId } },
@@ -281,8 +283,8 @@ export class ParticipationService {
       if (issues.length) {
         if (JSON.stringify(issues) !== JSON.stringify(row.reviewIssues)) {
           await tx.participationPlacement.update({ where: { id: row.id }, data: { reviewIssues: issues } });
-          await this.record(tx, row, row.request.accountId, event.id, null, 'QUEUE_CANDIDATE_SKIPPED');
         }
+        await this.record(tx, row, row.request.accountId, event.id, null, 'QUEUE_CANDIDATE_SKIPPED', issues.join(', '));
         continue;
       }
       const source = row.replacesId ? await this.placement(tx, row.replacesId) : undefined;
@@ -404,7 +406,7 @@ export class ParticipationService {
     return {
       eventId: row.request.eventId, accounts: [row.request.accountId],
       positions: source ? [row.positionId, source.positionId] : [row.positionId],
-      priority: priority ? [row.positionId] : [],
+      priority: priority && row.state === 'PROPOSED' ? [row.positionId] : [],
     };
   }
 

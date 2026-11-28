@@ -148,10 +148,10 @@ export class ParticipationController {
   @ApiResponse({ status: 200, description: 'Committed change notifications.' })
   async updates(@Req() req: Request) {
     const token = session(req);
-    let seen = new Set((await this.service.notifications(token)).map(({ id }) => id));
+    let seen = new Set((await this.service.notifications(token, false)).map(({ id }) => id));
     return timer(0, 1000).pipe(
       exhaustMap(async () => {
-        const rows = await this.service.notifications(token);
+        const rows = await this.service.notifications(token, false);
         // Committing transactions may deliver a lower sequence number after a higher one.
         const changed = rows.filter(({ id }) => !seen.has(id)).reverse();
         seen = new Set(rows.map(({ id }) => id));

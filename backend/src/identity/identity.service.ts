@@ -180,12 +180,16 @@ export class IdentityService {
     return session.accountId;
   }
 
-  async principal(tx: Prisma.TransactionClient, token: string | undefined) {
+  async principal(tx: Prisma.TransactionClient, token: string | undefined, refreshActivity = true) {
     const accountId = await this.sessionAccountId(tx, token);
     const key = digest(token!);
     await lockAccount(tx, accountId);
     const account = await tx.identityAccount.findUniqueOrThrow({ where: { id: accountId } });
     if (!accountActive(account)) throw new UnauthorizedException();
+    if (!refreshActivity) {
+      if (await this.sessionAccountId(tx, token) !== accountId) throw new UnauthorizedException();
+      return account;
+    }
     const now = new Date();
     const touched = await tx.identitySession.updateMany({
       where: { digest: key, createdAt: { gt: new Date(now.getTime() - SESSION_AGE) },
