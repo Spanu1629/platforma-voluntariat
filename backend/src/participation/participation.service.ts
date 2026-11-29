@@ -1,4 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { attendancePlacement, eligibleForAttendance, flagIneligibleAttendance, stopAttendance } from '../attendance/attendance-store';
 import type { IdentityAccount, ParticipationPlacement, ParticipationRequest, PlanningEvent, Prisma } from '../generated/prisma/client';
 import { ageAtShift, scheduleIssues, shiftTiming } from '../eligibility/eligibility-rules';
 import { EligibilityService } from '../eligibility/eligibility.service';
@@ -255,7 +256,8 @@ export class ParticipationService {
             select: { eventId: true },
           })).map(({ eventId }) => eventId)
         : undefined;
-      const where = { accountId: actor.id, ...(scope ? { eventId: { in: scope } } : {}) };
+      const where = { accountId: actor.id, kind: { not: { startsWith: 'ATTENDANCE_' } },
+        ...(scope ? { eventId: { in: scope } } : {}) };
       const rows = await tx.participationNotice.findMany({ where, orderBy: { id: 'desc' }, take: 100 });
       return rows.map((row) => ({ id: row.id.toString(), eventId: row.eventId, subjectId: row.subjectId, kind: row.kind }));
     });
@@ -332,6 +334,11 @@ export class ParticipationService {
     }
   }
 
+  async reviewActiveAttendance(tx: Prisma.TransactionClient, id: string, now: Date) {
+    const row = await attendancePlacement(tx, id);
+    if (!await eligibleForAttendance(tx, this.eligibility, row, now)) await flagIneligibleAttendance(tx, row);
+  }
+
   definitive(issues: string[]) {
     return issues.includes('SOURCE_PLACEMENT_CLOSED') ||
       (issues.includes('AGE_BELOW_MINIMUM') && !issues.includes('IDENTITY_VERIFICATION_REQUIRED'));
@@ -340,6 +347,12 @@ export class ParticipationService {
   async updateState(tx: Prisma.TransactionClient, row: ParticipationPlacement, state: ParticipationPlacement['state'],
                     request: ParticipationRequest, actorId: string | null, reviewIssues: string[] = [], reason?: string) {
     const updated = await tx.participationPlacement.update({ where: { id: row.id }, data: { state, reviewIssues } });
+    if (state === 'CONFIRMED') {
+      const { shift } = await positionFacts(tx, row.positionId);
+      if (shift.endsAt) await scheduleJob(tx, 'ATTENDANCE', row.id, shift.endsAt);
+    } else if (row.state === 'CONFIRMED') {
+      await stopAttendance(tx, { id: row.id, accountId: request.accountId, eventId: request.eventId });
+    }
     await this.record(tx, updated, request.accountId, request.eventId, actorId, 'PLACEMENT_' + state, reason);
     return updated;
   }

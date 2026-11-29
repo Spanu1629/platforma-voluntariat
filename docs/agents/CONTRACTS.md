@@ -14,6 +14,7 @@
 - C-004 · API de identitate și acces · provided
 - C-005 · API de planificare, disponibilitate și integrarea eligibilității · provided
 - C-006 · API de participare, repartizare și listă de așteptare · provided
+- C-007 · API de prezență, QR și pontaj · provided
 - C-003 · Livrarea tranzacțională prin Resend · external
 
 ---
@@ -66,6 +67,15 @@
 - **Training:** Operațiile sub `/eligibility/volunteers/:volunteerId/trainings` aplică permisiunea distinctă și verifică o legătură de participare activă în aceeași tranzacție cu scrierea.
 - **Consumers:** [Teste HTTP și PostgreSQL](../../backend/test/participation.integration.test.js). Frontendul va consuma OpenAPI și va reîncărca starea după un semnal.
 - **Evidence:** Planul aprobat pentru Înscrieri, repartizare și listă de așteptare și D-036–D-037.
+
+## C-007 · API de prezență, QR și pontaj
+- **Status:** approved
+- **Confirmed:** 2026-11-29
+- **Interface:** REST JSON sub `/attendance`, documentat în `GET /openapi.json`. Coordonatorul atribuit configurează politica evenimentului, citește QR-ul pe tură, confirmă documentele și prezența la locație și corectează justificat pontajul. Voluntarul scanează pentru repartizarea proprie confirmată, marchează pauzele și citește propriul pontaj. Scrierile folosesc sesiunea și CSRF din C-004.
+- **Guarantee:** Scanările și formarea intervalelor respectă D-038. O cheie de operație retransmisă cu aceeași cerere întoarce rezultatul original. Se calculează separat orele validate după D-039. Reviziile motivate păstrează scanările inițiale. PostgreSQL păstrează joburile de neprezentare și finalizare.
+- **Updates:** `GET /attendance/updates` livrează semnale autentificate după commit. La conectare și reconectare clientul recitește REST. Datele despre documente și QR-ul brut nu apar în semnale.
+- **Consumers:** [Teste HTTP și PostgreSQL](../../backend/test/attendance.integration.test.js), C-006 pentru confirmarea și închiderea repartizării și clientul care va consuma OpenAPI.
+- **Evidence:** D-038, D-039 și aprobarea planului Prezență, QR și pontaj la 29.11.2026.
 
 ## Consumed
 No provider interfaces have been identified.

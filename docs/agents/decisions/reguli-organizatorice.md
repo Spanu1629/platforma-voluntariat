@@ -31,6 +31,7 @@
 ## D-015 · Validarea automată a pontajelor conforme
 - **Status:** approved
 - **Date:** 2026-11-19
+- **Confirmed:** 2026-11-29
 - **Rule:** Calculează orele efective din prezența din interiorul turei, cu pauzele efectuate deduse o singură dată. Reflectă întârzierile și plecările anticipate. Validează automat pontajele complete și conforme, folosind prezență validată, și trimite pontajele incomplete sau neconforme la verificarea coordonatorului. Coordonatorul poate face corecții justificate și auditate. Păstrează QR-ul și confirmarea opțională la locație conform D-007.
 - **Why:** Confirmarea prezenței și validarea orelor rezolvă verificări distincte.
 - **Evidence:** Clarificarea 6 din conversația de proiect. [Prezență și ore](../PROJECT-BRIEF.md#înscrieri-prezență-și-ore)

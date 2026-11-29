@@ -68,6 +68,24 @@ applies their effects. A restart retries work whose transaction rolled back.
 API users re-read scoped REST state after reconnecting to the SSE stream.
 [Participation contract](CONTRACTS.md#c-006--api-de-participare-repartizare-și-listă-de-așteptare)
 
+Attendance links a timesheet to a confirmed placement and checks current
+eligibility and event-scoped administrative verification within the scan
+transaction. The transaction locks the accounts, event and position in the
+same order as participation. It uses the PostgreSQL clock for the scan and a
+separate signing context for the shared, minute-rotated shift QR. Retry
+identifiers return the original operation result. Breaks and on-site decisions
+refer to the visit that recorded them. Timesheet corrections append a revision
+with the coordinator's decision and preserve the original scans.
+
+The participation scheduler uses a separate job kind for attendance deadlines.
+Confirmation schedules the first job, and the migration seeds work for existing
+confirmed placements whose shifts have yet to end. A job records no-shows at
+shift end and wakes again after the checkout window when a scan exists. Worker
+and manual validation lock the volunteer's account before checking credited
+time for the Bucharest day. Attendance sends private change signals in a
+separate SSE feed and keeps contract metadata and QR codes out of those signals.
+[Attendance contract](CONTRACTS.md#c-007--api-de-prezență-qr-și-pontaj)
+
 The approved direction is a separate React frontend (TypeScript, Vite, Tailwind) and a NestJS modular monolith (TypeScript) with REST/OpenAPI, SSE and PostgreSQL through Prisma. Docker Compose serves local development. Jest and PostgreSQL integration tests run in GitHub Actions. D-003 and D-005 through D-009 describe the approved technical and design constraints. D-012 through D-017 record the organizational clarifications. [Scope and acceptance criteria](PROJECT-BRIEF.md)
 
 | Module | Conceptual entities and responsibilities |

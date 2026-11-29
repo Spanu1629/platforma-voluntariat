@@ -18,6 +18,7 @@
 - PATTERN-010 · Citiri relaționale secvențiale în tranzacții Prisma · candidate
 - PATTERN-011 · Blocarea contului în organizație înaintea evenimentului · candidate
 - PATTERN-012 · Job PostgreSQL confirmat în tranzacția efectelor · candidate
+- PATTERN-013 · Corecții versionate peste scanări păstrate · candidate
 
 ---
 
@@ -80,3 +81,8 @@
 - **Status:** candidate
 - **How:** Recitește scadența sub aceeași blocare care serializează schimbarea de stare. Aplică efectele și confirmă sau reprogramează jobul în aceeași tranzacție. La întrerupere, workerul poate prelua jobul rămas scadent.
 - **Example:** [Joburile de participare](../../backend/src/participation/participation-jobs.ts) și [testele PostgreSQL](../../backend/test/participation.integration.test.js).
+
+## PATTERN-013 · Corecții versionate peste scanări păstrate
+- **Status:** candidate
+- **How:** Păstrează momentele înregistrate de scanări. Scrie intervalele corectate, autorul, motivul și rezultatul recalculării într-o revizie nouă. Actualizează starea pontajului în aceeași tranzacție, sub blocarea care protejează cumulul zilnic.
+- **Example:** [Corecția pontajului](../../backend/src/attendance/attendance.service.ts) și [testele de integrare](../../backend/test/attendance.integration.test.js).

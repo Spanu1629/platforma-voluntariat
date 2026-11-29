@@ -2,7 +2,7 @@
 
 VolunTrack este un proiect universitar pentru coordonarea voluntarilor Asociației „Mâini Mici, Suflete Mari”. Aplicația web va acoperi planificarea turelor, înscrierea voluntarilor, evidența prezenței și validarea orelor pentru o singură organizație. Asociația organizează evenimente caritabile și activități pentru copii și familii în Dumbrăveni, Mediaș și Sibiu. La data documentării, organizatorii comunicau direct programul și responsabilitățile. [Informații furnizate de asociație](INTERVIEW.md)
 
-**Stadiu.** Fundația backendului include NestJS, PostgreSQL și Prisma în Docker Compose, migrarea inițială, seed-ul istoric și verificările de integrare. Repository-ul conține și trei machete aprobate local, DS-003, DS-004 și DS-005. Backendul include API-ul de identitate și acces. Validarea emailurilor reale în staging și deploy-ul public sunt etape ulterioare. [Registrul de design](docs/design/registry.yaml) · [Scope-ul și clarificările aprobate](docs/agents/PROJECT-BRIEF.md)
+**Stadiu.** Fundația backendului include NestJS, PostgreSQL și Prisma în Docker Compose, migrarea inițială, seed-ul istoric și verificările de integrare. Repository-ul conține și trei machete aprobate local, DS-003, DS-004 și DS-005. Backendul include API-urile de identitate și acces, planificare, participare și prezență. Validarea emailurilor reale în staging și deploy-ul public sunt etape ulterioare. [Registrul de design](docs/design/registry.yaml) · [Scope-ul și clarificările aprobate](docs/agents/PROJECT-BRIEF.md)
 
 ## Funcționalități planificate
 
@@ -194,6 +194,14 @@ restart. Confirmările cu date reale depind de verificarea D-016.
 ## Verificarea backendului
 
 Rulează `bash backend/test/run-integration.sh` din rădăcina repository-ului. Suita creează un proiect Compose temporar, aplică migrarea pe un volum separat și folosește numai date sintetice. Aceeași comandă rulează în GitHub Actions. [Workflowul de integrare](.github/workflows/backend-ci.yml)
+
+Testele de prezență acoperă rotația QR, check-in și check-out, confirmarea la
+locație, pauzele, reverificarea eligibilității, corecțiile și recuperarea joburilor
+din PostgreSQL. Operațiile sunt documentate la `GET /openapi.json`, în grupul
+`Attendance`. Importul rezultatului real al verificării identității și
+activarea cu date reale sunt descrise separat.
+[Contractul de prezență](docs/agents/CONTRACTS.md#c-007--api-de-prezență-qr-și-pontaj) ·
+[Verificările înainte de activare](docs/privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale)
 
 Testele de planificare și eligibilitate urmăresc comenzile PostgreSQL active
 pe fiecare conexiune tranzacțională. Ele verifică serializarea citirilor și
