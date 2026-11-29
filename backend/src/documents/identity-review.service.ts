@@ -43,9 +43,9 @@ export class IdentityReviewService {
       const pending = await tx.identityVerificationRequest.findUnique({ where: { accountId: actor.id } });
       if (pending?.profileRevision === profile.identityRevision) {
         const stillOpen = await tx.participationRequest.findFirst({
-          where: { ...verificationParticipation(pending.eventId), accountId: actor.id }, select: { id: true },
+          where: { eventId: pending.eventId, accountId: actor.id, closedAt: null }, select: { id: true },
         });
-        if (stillOpen) throw new ConflictException('An identity review is already in progress.');
+        if (pending.eventId === eventId || stillOpen) throw new ConflictException('An identity review is already in progress.');
       }
       if (pending) await tx.identityVerificationRequest.delete({ where: { id: pending.id } });
       const row = await tx.identityVerificationRequest.create({ data: {

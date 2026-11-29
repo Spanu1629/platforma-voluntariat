@@ -22,19 +22,4 @@ Suita locală creează o copie sintetică înaintea ștergerii, aplică jurnalul
 
 Pe o bază verificată ca fiind dedicată pilotului, proprietarul migrărilor consemnează inventarul și execută `SELECT public.privacy_classify_existing_pilot();` după migrare și înainte de activarea jobului pilot. Procedura respinge bazele cu emiteri oficiale. Bazele operaționale păstrează clasificarea normală.
 
-Dacă aplicația veche a emis oficial cu rendererul 1, asociația păstrează certificatul și raportul exact emise pentru fiecare număr. Exportă PDF-urile din evidența asociației sau din instanța veche înainte de retragerea configurației. Verifică asocierea cu ID-ul emiterii, numărul și tipul documentului. Pe o conexiune privată, proprietarul migrărilor importă un CSV temporar cu `id`, `certificate` și `report` (PDF-urile în Base64, fără newline-uri în valoare), apoi atașează perechea la snapshotul existent într-o tranzacție.
-
-```sql
-BEGIN;
-CREATE TEMP TABLE legacy_pdfs (id uuid PRIMARY KEY, certificate text NOT NULL, report text NOT NULL);
--- Cu psql, folosește \copy pentru a importa fișierul privat în legacy_pdfs.
-UPDATE "CertificateIssue" AS c
-SET snapshot = jsonb_set(c.snapshot, '{legacyPdfs}',
-  jsonb_build_object('certificate', p.certificate, 'report', p.report))
-FROM legacy_pdfs AS p
-WHERE p.id = c.id AND c.mode = 'OFFICIAL' AND c."templateVersion" = 1;
--- Verifică numărul de perechi și corespondența cu inventarul înainte de commit.
-COMMIT;
-```
-
-Migrarea oprește upgrade-ul dacă o emitere oficială veche nu are ambele PDF-uri. Descărcările ulterioare reproduc fișierul original. Aplică același control al accesului și aceleași termene arhivei și copiilor temporare.
+Pentru eventuale emiteri din rendererul 1, inventariază numerele și ID-urile înainte de retragerea configurației vechi. PDF-urile originale rămân în arhiva privată a asociației, unde pot include semnături sau identificatori naționali. Migrarea păstrează evidența emiterii, anulării și reemiterii, iar clientul primește indicatorul `legacyOfficial` pentru îndrumarea către asociație. Un exemplar indisponibil este consemnat ca atare de asociație. O eventuală emitere nouă folosește fluxul curent și un număr nou.

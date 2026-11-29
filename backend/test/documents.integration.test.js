@@ -170,6 +170,19 @@ test('a volunteer can reverify after the participation request closes when they 
   })).status).toBe(204);
 });
 
+test('a pending historical review may be moved to a current event', async () => {
+  const data = await setup({ award: true, admin: true });
+  await fixtures.db.participationRequest.updateMany({
+    where: { eventId: data.event.id, accountId: data.volunteer.id }, data: { closedAt: end },
+  });
+  const old = await json(data.volunteer, `/documents/identity/events/${data.event.id}/requests`, 'POST', {}, 201);
+  const event = await fixtures.db.planningEvent.create({ data: { organizationId: 'voluntrack' } });
+  await fixtures.db.participationRequest.create({ data: { accountId: data.volunteer.id, eventId: event.id } });
+  const next = await json(data.volunteer, `/documents/identity/events/${event.id}/requests`, 'POST', {}, 201);
+  expect(next.eventId).toBe(event.id);
+  expect(await fixtures.db.identityVerificationRequest.findUnique({ where: { id: old.id } })).toBeNull();
+});
+
 test('the app cannot directly write a verification, and the dedicated photo schema is gone', async () => {
   const { Client } = require('pg');
   const app = new Client({ connectionString: process.env.TEST_APP_URL });

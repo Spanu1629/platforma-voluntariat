@@ -24,11 +24,6 @@ function duration(milliseconds: number) {
 }
 
 export async function certificatePdf(row: CertificateIssue, snapshot: CertificateSnapshot, kind: PdfKind, official?: OfficialPdfFields) {
-  if (row.mode === 'OFFICIAL' && row.templateVersion === templateVersion) {
-    const original = snapshot.legacyPdfs?.[kind];
-    if (!original?.startsWith('JVBERi0')) throw new Error('Original official document is missing.');
-    return Buffer.from(original, 'base64');
-  }
   if (row.mode === 'OFFICIAL' ? row.templateVersion !== officialTemplateVersion || !official : row.templateVersion !== templateVersion) {
     throw new Error('Unsupported certificate template version or mode.');
   }

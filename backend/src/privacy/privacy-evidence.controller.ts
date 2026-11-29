@@ -129,7 +129,7 @@ export class PrivacyEvidenceController {
     const evidence = await this.readEvidence(request, eventId, archiveId, ['ADMIN', 'COORDINATOR']);
     const record = evidence.issues?.find((issue) => issue.id === id && issue.mode === 'OFFICIAL');
     const snapshot = record?.snapshot as unknown as CertificateSnapshot | undefined;
-    if (!record || (!snapshot?.official && !snapshot?.legacyPdfs) || record.canceledAt) throw new NotFoundException();
+    if (!record || !snapshot?.official || record.canceledAt) throw new NotFoundException();
     const row = { ...record, issuedAt: new Date(record.issuedAt), from: new Date(record.from), to: new Date(record.to) };
     const bytes = await certificatePdf(row, snapshot, kind, snapshot.official);
     await this.readEvidence(request, eventId, archiveId, ['ADMIN', 'COORDINATOR']);

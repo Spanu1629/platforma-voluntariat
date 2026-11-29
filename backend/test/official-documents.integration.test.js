@@ -135,31 +135,18 @@ test('official issuance rejects unapproved template bytes and missing verified p
 
 });
 
-test('original version-one PDF bytes remain retrievable after upgrade and erasure', async () => {
+test('version-one official issues retain their history and original number without importing PDFs', async () => {
   const data = await setup();
   const from = new Date(data.body.from);
-  const { certificateContext, certificateCredits } = require('../dist/documents/certificate-source');
-  const PDFDocument = require('pdfkit');
-  const original = await new Promise((resolve) => {
-    const doc = new PDFDocument();
-    const parts = [];
-    doc.on('data', (part) => parts.push(part));
-    doc.on('end', () => resolve(Buffer.concat(parts)));
-    doc.text('Certificat sintetic, versiunea anterioară');
-    doc.end();
-  });
-  const context = await certificateContext(fixtures.db, data.event.id, data.volunteer.id);
-  const activities = await certificateCredits(fixtures.db, data.event.id, data.volunteer.id, { from, to: from });
   const row = await fixtures.db.certificateIssue.create({ data: {
     organizationId: 'voluntrack', eventId: data.event.id, accountId: data.volunteer.id, mode: 'OFFICIAL',
     series: 'LEGACY', number: 1, operationId: randomUUID(), issuedAt: new Date(), issuedBy: data.coordinator.id, from, to: from,
-    templateVersion: 1, snapshot: { ...context, activities, skills: [], milliseconds: 3600000, officialFingerprint: 'synthetic',
-      legacyPdfs: { certificate: original.toString('base64'), report: original.toString('base64') } },
+    templateVersion: 1, snapshot: { skills: [], milliseconds: 3600000, officialFingerprint: 'synthetic' },
   } });
+  const [legacyIssue] = await fixtures.json('/documents/certificates/me', { actor: data.volunteer });
+  expect(legacyIssue).toMatchObject({ id: row.id, documentNumber: 'LEGACY-1', status: 'STALE', legacyOfficial: true });
   const live = await fixtures.request(`/documents/certificates/${row.id}/pdf/certificate`, { actor: data.coordinator });
-  expect(live.status).toBe(200);
-  expect(live.headers.get('content-disposition')).toContain('certificate-LEGACY-1.pdf');
-  expect(Buffer.from(await live.arrayBuffer())).toEqual(original);
+  expect(live.status).toBe(409);
   expect((await fixtures.request('/identity/account', { actor: data.volunteer, method: 'DELETE' })).status).toBe(204);
   await fixtures.db.$executeRaw`
     UPDATE "IdentityAccount" SET "closedAt" = CURRENT_TIMESTAMP - INTERVAL '31 days',
@@ -167,12 +154,6 @@ test('original version-one PDF bytes remain retrievable after upgrade and erasur
   `;
   const { PrivacyRetention } = require('../dist/privacy/privacy-retention');
   await fixtures.app.get(PrivacyRetention).tick();
-  const [{ id: archivedId }] = await fixtures.db.$queryRaw`
-    SELECT id FROM "PrivacyArchive" WHERE "eventId" = ${data.event.id}::uuid
-  `;
-  const archive = await fixtures.request(`/privacy/events/${data.event.id}/archive/${archivedId}/documents/${row.id}/certificate`, {
-    actor: data.coordinator,
-  });
-  expect(archive.status).toBe(200);
-  expect(Buffer.from(await archive.arrayBuffer())).toEqual(original);
+  const [{ evidence }] = await fixtures.db.$queryRaw`SELECT evidence FROM "PrivacyArchive" WHERE "eventId" = ${data.event.id}::uuid`;
+  expect(evidence.issues).toEqual([expect.objectContaining({ id: row.id, series: 'LEGACY', number: 1, templateVersion: 1 })]);
 });

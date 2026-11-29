@@ -258,6 +258,11 @@ test('replacing a contract clears the former contract cutoff and respects an exi
   expect(await fixtures.db.attendanceDocument.findUniqueOrThrow({ where })).toMatchObject({
     confirmed: false, contractNumber: 'TEST-NEW', retentionReference: 'SINT-17',
   });
+  now = new Date(+now + 86_400_000);
+  await json(coordinator, docs(event, volunteer), 'PUT', { ...body, contractNumber: 'TEST-THIRD' });
+  expect(await fixtures.db.attendanceDocument.findUniqueOrThrow({ where })).toMatchObject({
+    contractNumber: 'TEST-THIRD', contractEndedOn: null, retainThrough: null, retentionReference: null,
+  });
 });
 
 test('an invalidation during active attendance is recorded before documents are restored', async () => {

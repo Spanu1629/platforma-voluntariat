@@ -17,6 +17,7 @@ function snapshot(row: CertificateIssue) { return row.snapshot as unknown as Cer
 function view(row: CertificateIssue, status: 'ISSUED' | 'STALE' | 'CANCELED') {
   return {
     id: row.id, eventId: row.eventId, accountId: row.accountId, series: row.series, mode: row.mode, number: row.number, documentNumber: documentNumber(row), status,
+    legacyOfficial: row.mode === 'OFFICIAL' && row.templateVersion === templateVersion,
     from: dateString(row.from), to: dateString(row.to), issuedAt: row.issuedAt, canceledAt: row.canceledAt,
     replacesId: row.replacesId, validatedMilliseconds: snapshot(row).milliseconds,
   };
@@ -164,15 +165,13 @@ export class CertificatesService {
     status: 'ISSUED' | 'STALE' | 'CANCELED'; fields?: OfficialPdfFields;
   }> {
     if (row.canceledAt) return { status: 'CANCELED' };
+    if (row.mode === 'OFFICIAL' && row.templateVersion === templateVersion) return { status: 'STALE' };
     const context = await certificateContext(tx, row.eventId, row.accountId);
-    const { skills: _skills, milliseconds: _milliseconds, activities: previous, officialFingerprint: _legacy, official, legacyPdfs, ...original } = snapshot(row);
+    const { skills: _skills, milliseconds: _milliseconds, activities: previous, officialFingerprint: _legacy, official, ...original } = snapshot(row);
     if (!isDeepStrictEqual(context, original)) return { status: 'STALE' };
     const activities = await certificateCredits(tx, row.eventId, row.accountId, row);
     if (!isDeepStrictEqual(activities, previous)) return { status: 'STALE' };
     if (row.mode === 'DEMO') return { status: 'ISSUED' };
-    if (row.templateVersion === templateVersion && legacyPdfs?.certificate && legacyPdfs.report) {
-      return { status: 'ISSUED' };
-    }
     if (!official || authority.mode !== 'OFFICIAL') return { status: 'STALE' };
     const currentFields = await this.policy.officialFields(tx, authority, { ...row, coordinatorId: official.coordinatorId });
     return currentFields && isDeepStrictEqual(currentFields, official)
@@ -180,6 +179,9 @@ export class CertificatesService {
   }
 
   private async downloadable(tx: Prisma.TransactionClient, row: CertificateIssue, authority: CertificateAuthority) {
+    if (row.mode === 'OFFICIAL' && row.templateVersion === templateVersion) {
+      throw new ConflictException('Contact the association about the original document in its historical records.');
+    }
     const { status, fields } = await this.current(tx, row, authority);
     if (status !== 'ISSUED') throw new ConflictException('The document was canceled or must be reissued.');
     return fields;

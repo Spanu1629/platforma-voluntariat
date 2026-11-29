@@ -91,11 +91,11 @@ export class AttendanceService {
       }
       const replaced = previous && (previous.contractNumber !== values.contractNumber ||
         previous.contractDate?.getTime() !== values.contractDate?.getTime());
-      if (replaced && previous.retainThrough) {
+      if (replaced && previous.retainThrough && previous.retainThrough.toISOString().slice(0, 10) >= localDate(now)) {
         throw new ConflictException('Review the legal hold before replacing the contract.');
       }
       const document = await tx.attendanceDocument.upsert({
-        where, update: { ...values, ...(replaced && { contractEndedOn: null }) }, create: { ...key, ...values },
+        where, update: { ...values, ...(replaced && { contractEndedOn: null, retainThrough: null, retentionReference: null }) }, create: { ...key, ...values },
       });
       await this.audit(tx, actor.id, eventId, accountId, data.confirmed ? 'ATTENDANCE_DOCUMENTS_CONFIRMED' : 'ATTENDANCE_DOCUMENTS_UNCONFIRMED');
       if (!data.confirmed || !data.minorChecksConfirmed) {

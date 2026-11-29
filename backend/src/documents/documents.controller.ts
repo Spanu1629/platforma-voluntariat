@@ -26,7 +26,7 @@ const reviewProperties = {
 };
 const reviewView = object(reviewProperties);
 const issueView = object({
-  id, eventId: id, accountId: id, series: { type: 'string' }, mode: { type: 'string', enum: ['DEMO', 'OFFICIAL'] }, number: { type: 'integer' }, documentNumber: { type: 'string' },
+  id, eventId: id, accountId: id, series: { type: 'string' }, mode: { type: 'string', enum: ['DEMO', 'OFFICIAL'] }, number: { type: 'integer' }, documentNumber: { type: 'string' }, legacyOfficial: { type: 'boolean' },
   status: { type: 'string', enum: ['ISSUED', 'STALE', 'CANCELED'] }, from: day, to: day, issuedAt: time,
   canceledAt: { ...time, nullable: true }, replacesId: { ...id, nullable: true }, validatedMilliseconds: { type: 'integer' },
 });

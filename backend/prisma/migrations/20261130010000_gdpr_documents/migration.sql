@@ -1,19 +1,5 @@
 BEGIN;
 
--- Version 1 did not persist the official PDF fields. Preserve the originals
--- before removing the old rendering source if the feature was ever used.
-DO $$
-BEGIN
-  IF EXISTS (
-    SELECT 1 FROM "CertificateIssue" c WHERE c.mode = 'OFFICIAL' AND c."templateVersion" = 1
-      AND (coalesce(left(c.snapshot->'legacyPdfs'->>'certificate', 7), '') <> 'JVBERi0'
-        OR coalesce(left(c.snapshot->'legacyPdfs'->>'report', 7), '') <> 'JVBERi0')
-  ) THEN
-    RAISE EXCEPTION 'Import the original official PDFs before migrating. See docs/privacy/restore.md.';
-  END IF;
-END;
-$$;
-
 ALTER TABLE "IdentityAccount"
   ADD COLUMN "privacyVersion" TEXT,
   ADD COLUMN "privacyLocale" TEXT,
@@ -208,7 +194,7 @@ BEGIN
     SELECT substr(encode(sha256(uuid_send(subject) || uuid_send(event_id)), 'hex'), 1, 32)::uuid, event_id,
       jsonb_build_object(
         'contract', CASE WHEN d."contractNumber" IS NULL THEN NULL ELSE jsonb_build_object(
-          'contractNumber', d."contractNumber", 'contractDate', d."contractDate",
+          'contractNumber', d."contractNumber", 'contractDate', d."contractDate", 'confirmed', d.confirmed,
           'verifiedAt', d."verifiedAt", 'verifiedBy', d."verifiedBy", 'minorChecksConfirmed', d."minorChecksConfirmed") END,
         'volunteer', CASE WHEN p."firstName" IS NULL AND p."lastName" IS NULL THEN NULL ELSE
           jsonb_build_object('firstName', p."firstName", 'lastName', p."lastName") END,

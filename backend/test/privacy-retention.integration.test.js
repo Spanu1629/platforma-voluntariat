@@ -144,6 +144,9 @@ test('erasure preserves a review timesheet and its original attendance intervals
   const account = await fixtures.account('VOLUNTEER');
   const coordinator = await fixtures.account('COORDINATOR');
   const eventId = await eventFor(account, coordinator, 'SINT-REVIEW');
+  await fixtures.db.attendanceDocument.update({
+    where: { eventId_accountId: { eventId, accountId: account.id } }, data: { confirmed: false },
+  });
   const from = new Date('2026-02-10T10:00:00.000Z');
   const until = new Date('2026-02-10T12:00:00.000Z');
   const location = await fixtures.db.planningLocation.create({ data: { eventId, name: 'Loc sintetic' } });
@@ -170,6 +173,7 @@ test('erasure preserves a review timesheet and its original attendance intervals
   const [{ evidence }] = await fixtures.db.$queryRaw`
     SELECT evidence FROM "PrivacyArchive" WHERE "eventId" = ${eventId}::uuid
   `;
+  expect(evidence.contract).toMatchObject({ contractNumber: 'SINT-REVIEW', confirmed: false, verifiedBy: coordinator.id });
   expect(evidence.timesheets).toEqual([expect.objectContaining({ state: 'REVIEW', validatedMilliseconds: null,
     intervals: [expect.objectContaining({ status: 'VALIDATED', breaks: [expect.objectContaining({ startsAt: expect.any(String) })] })],
   })]);

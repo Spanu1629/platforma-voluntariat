@@ -139,19 +139,6 @@ VALUES ('9cfb7aba-5bbf-418d-826b-62cc6be45737', 'voluntrack', '692d0e88-e903-476
   CURRENT_TIMESTAMP, '77ac0ec3-47a7-492b-ab5b-a7c3e7e297df', CURRENT_DATE, CURRENT_DATE,
   '{"officialFingerprint":"synthetic"}', 1);
 SQL
-  if {
-    printf '%s\n' 'SET ROLE voluntrack_migrator;'
-    cat backend/prisma/migrations/20261130010000_gdpr_documents/migration.sql
-  } | sql voluntrack_upgrade_test > /dev/null; then
-    printf 'Expected upgrade to reject an official issue without originals.\n' >&2
-    return 1
-  fi
-  sql voluntrack_upgrade_test >/dev/null <<'SQL'
-UPDATE "CertificateIssue" SET snapshot = snapshot || jsonb_build_object('legacyPdfs', jsonb_build_object(
-  'certificate', encode(convert_to('%PDF-1.4 synthetic certificate', 'UTF8'), 'base64'),
-  'report', encode(convert_to('%PDF-1.4 synthetic report', 'UTF8'), 'base64')))
-WHERE id = '9cfb7aba-5bbf-418d-826b-62cc6be45737';
-SQL
   {
     printf '%s\n' 'SET ROLE voluntrack_migrator;'
     cat backend/prisma/migrations/20261130010000_gdpr_documents/migration.sql
@@ -164,7 +151,7 @@ BEGIN
     OR NOT EXISTS (SELECT 1 FROM "VolunteerIdentityVerification"
       WHERE "accountId" = '8b15d955-a7e7-4c94-a87a-0c7c6011cb59' AND NOT physical AND "invalidatedAt" IS NOT NULL)
     OR NOT EXISTS (SELECT 1 FROM "CertificateIssue" WHERE id = '9cfb7aba-5bbf-418d-826b-62cc6be45737'
-      AND snapshot->'legacyPdfs'->>'certificate' IS NOT NULL)
+      AND snapshot->>'officialFingerprint' = 'synthetic')
   THEN RAISE EXCEPTION 'The upgrade lost an official copy, preserved legacy photo access or accepted an unverified provenance.';
   END IF;
 END $$;
