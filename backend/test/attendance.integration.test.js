@@ -6,6 +6,19 @@ const { PrismaService } = require('../dist/prisma.service');
 const store = require('../dist/participation/participation-store');
 
 jest.setTimeout(30000);
+const reviewSubjects = new Set();
+const adminAccounts = new Set();
+
+// All integration suites share the synthetic database, and Jest can run them in a different order.
+afterAll(async () => {
+  if (!fixtures.db) return;
+  await fixtures.app?.get(ParticipationJobs).onModuleDestroy();
+  await fixtures.db.eligibilityReview.deleteMany({ where: { subjectId: { in: [...reviewSubjects] } } });
+  const accountIds = [...adminAccounts];
+  await fixtures.db.identitySession.deleteMany({ where: { accountId: { in: accountIds } } });
+  await fixtures.db.identityAccount.deleteMany({ where: { id: { in: accountIds } } });
+});
+
 const fixtures = integration();
 const start = new Date();
 start.setUTCDate(start.getUTCDate() + 10);
@@ -40,6 +53,7 @@ async function setup({
   const shift = await fixtures.db.planningShift.create({ data: {
     eventId: event.id, locationId: location.id, startsAt: base, endsAt: fromStart(duration),
   } });
+  reviewSubjects.add(shift.id);
   if (duration >= 240) await fixtures.db.planningBreak.create({ data: {
     shiftId: shift.id, startsAt: fromStart(90), endsAt: fromStart(90 + plannedBreakMinutes),
   } });
@@ -49,6 +63,7 @@ async function setup({
   const participants = [];
   for (let index = 0; index < (second ? 2 : 1); index++) {
     const volunteer = existingVolunteer ?? await fixtures.account('VOLUNTEER', { id: volunteerId, approvedAt: new Date() });
+    reviewSubjects.add(volunteer.id);
     if (!existingVolunteer) {
       const data = { accountId: volunteer.id };
       await fixtures.db.identityProfile.create({ data: { ...data, birthDate: new Date('1995-01-01') } });
@@ -248,6 +263,7 @@ test('a code for another shift fails and revoking the assignment removes coordin
   expect((await scan(data, command('CHECK_IN', await codeFor(another)))).status).toBe(409);
   const result = await (await scan(data, command('CHECK_IN', await codeFor(data)))).json();
   const admin = await fixtures.account('ADMIN');
+  adminAccounts.add(admin.id);
   const { coordinator, event, shift, placement } = data;
   expect((await request(admin, `/planning/events/${event.id}/coordinators/${coordinator.id}`, 'DELETE')).status).toBe(204);
   expect((await request(coordinator, qr(event, shift))).status).toBe(404);
