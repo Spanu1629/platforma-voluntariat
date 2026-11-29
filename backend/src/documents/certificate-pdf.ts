@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import type { OfficialPdfFields } from './certificate-policy';
 import type { CertificateIssue } from '../generated/prisma/client';
 import { dateString, type CertificateSnapshot } from './certificate-source';
 
@@ -16,9 +17,12 @@ function duration(milliseconds: number) {
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min${remainder ? ` ${seconds} s` : ''}`;
 }
 
-export async function certificatePdf(row: CertificateIssue, snapshot: CertificateSnapshot, kind: PdfKind) {
-  if (row.templateVersion !== templateVersion) throw new Error('Unsupported certificate template version.');
-  const title = kind === 'certificate' ? 'Certificat de voluntariat' : 'Raport de activitate';
+export async function certificatePdf(row: CertificateIssue, snapshot: CertificateSnapshot, kind: PdfKind, official?: OfficialPdfFields) {
+  if (row.templateVersion !== templateVersion || (row.mode === 'OFFICIAL' && !official)) {
+    throw new Error('Unsupported certificate template version or mode.');
+  }
+  const title = kind === 'certificate' ? official?.certificateTitle ?? 'Certificat de voluntariat'
+    : official?.reportTitle ?? 'Raport de activitate';
   const pdf = new PDFDocument({ size: 'A4', margin: 54, info: { Title: title, CreationDate: row.issuedAt } });
   const chunks: Buffer[] = [];
   const result = new Promise<Buffer>((resolve, reject) => {
@@ -27,15 +31,17 @@ export async function certificatePdf(row: CertificateIssue, snapshot: Certificat
     pdf.once('error', reject);
   });
   const mark = () => {
-    pdf.font(bold).fontSize(10).fillColor('#712817').text(demoMark).moveDown();
+    if (row.mode === 'DEMO') pdf.font(bold).fontSize(10).fillColor('#712817').text(demoMark).moveDown();
     pdf.font(regular).fontSize(10).fillColor('#1f352d');
   };
   pdf.on('pageAdded', mark);
   try {
     mark();
     pdf.font(bold).fontSize(20).text(title).moveDown(0.3);
-    pdf.font(regular).fontSize(10).text(`VolunTrack • ${row.series}-${row.number} • ${dateString(row.issuedAt)}`).moveDown();
+    pdf.font(regular).fontSize(10).text(`${official?.hostName ?? 'VolunTrack'} • ${row.series}-${row.number} • ${dateString(row.issuedAt)}`).moveDown();
+    if (official) pdf.text(official.hostIdentification).moveDown();
     pdf.text(`Voluntar: ${snapshot.volunteerName}`);
+    if (official) pdf.text(`Identificare voluntar: ${official.volunteerIdentification}`);
     pdf.text(`Eveniment: ${snapshot.eventTitle}`);
     pdf.text(`Contract: ${snapshot.contractNumber} / ${snapshot.contractDate}`);
     pdf.text(`Perioada: ${dateString(row.from)} – ${dateString(row.to)}`);
@@ -49,6 +55,12 @@ export async function certificatePdf(row: CertificateIssue, snapshot: Certificat
       }
       pdf.moveDown().font(bold).text('Competențe confirmate').font(regular);
       for (const skill of snapshot.skills) pdf.text(skill, { indent: 12 });
+    }
+    if (official) {
+      if (kind === 'certificate') pdf.text(official.responsibilityStatement).moveDown();
+      pdf.font(bold).text('Semnătură externă').font(regular).moveDown();
+      pdf.text(`Coordonator: ${official.coordinatorName}`).text('Semnătură: _________________________').moveDown();
+      pdf.text(`Reprezentant legal: ${official.legalRepresentative}`).text('Semnătură: _________________________');
     }
     pdf.end();
     return await result;

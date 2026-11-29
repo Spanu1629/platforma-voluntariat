@@ -101,12 +101,16 @@ dedicated database connection. The general application role cannot invoke
 that function. Expired
 reviews and orphaned files follow the same deletion workflow.
 
-Demo certificates use the event's verified contract metadata and validated
+Certificates use the event's verified contract metadata and validated
 timesheet credits for the selected Bucharest calendar dates. The issue stores
 the source revision IDs, skills confirmed by the issuer and template version.
 The organization counter advances in the transaction that inserts the issue.
 Download verifies the current sources and authorization. Audited cancellation
-and reissue preserve each prior number. [Documents contract](CONTRACTS.md#c-008--api-de-verificare-a-identității-și-documente-de-voluntariat)
+and reissue preserve each prior number. Demo and official issuance use separate
+series. Official generation checks a configured digest for the association-approved
+template profile and reads authorized identification and signer fields from a
+private register. The database keeps a keyed fingerprint of those fields and
+the approval. Both PDFs leave space for external signature. [Documents contract](CONTRACTS.md#c-008--api-de-verificare-a-identității-și-documente-de-voluntariat)
 
 The approved direction is a separate React frontend (TypeScript, Vite, Tailwind) and a NestJS modular monolith (TypeScript) with REST/OpenAPI, SSE and PostgreSQL through Prisma. Docker Compose serves local development. Jest and PostgreSQL integration tests run in GitHub Actions. D-003 and D-005 through D-009 describe the approved technical and design constraints. D-012 through D-017 record the organizational clarifications. [Scope and acceptance criteria](PROJECT-BRIEF.md)
 

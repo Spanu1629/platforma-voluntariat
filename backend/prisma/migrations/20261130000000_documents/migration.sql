@@ -28,6 +28,8 @@ CREATE TABLE "IdentityPhotoReview" (
     CONSTRAINT "IdentityPhotoReview_pkey" PRIMARY KEY ("id")
 );
 
+CREATE TYPE "CertificateMode" AS ENUM ('DEMO', 'OFFICIAL');
+
 -- CreateTable
 CREATE TABLE "CertificateCounter" (
     "organizationId" TEXT NOT NULL,
@@ -44,6 +46,7 @@ CREATE TABLE "CertificateIssue" (
     "eventId" UUID NOT NULL,
     "accountId" UUID NOT NULL,
     "series" TEXT NOT NULL,
+    "mode" "CertificateMode" NOT NULL,
     "number" INTEGER NOT NULL,
     "operationId" UUID NOT NULL,
     "issuedAt" TIMESTAMPTZ(3) NOT NULL,
@@ -73,7 +76,7 @@ CREATE INDEX "CertificateIssue_accountId_issuedAt_idx" ON "CertificateIssue"("ac
 CREATE UNIQUE INDEX "CertificateIssue_organizationId_series_number_key" ON "CertificateIssue"("organizationId", "series", "number");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "CertificateIssue_eventId_accountId_operationId_key" ON "CertificateIssue"("eventId", "accountId", "operationId");
+CREATE UNIQUE INDEX "CertificateIssue_eventId_accountId_mode_operationId_key" ON "CertificateIssue"("eventId", "accountId", "mode", "operationId");
 
 -- AddForeignKey
 ALTER TABLE "IdentityPhotoReview" ADD CONSTRAINT "IdentityPhotoReview_accountId_fkey" FOREIGN KEY ("accountId") REFERENCES "IdentityAccount"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -99,13 +102,14 @@ ALTER TABLE "IdentityPhotoReview" ADD CHECK (
       AND "viewedAt" IS NOT NULL AND "viewedAt" <= "decidedAt" AND "coordinatorId" IS NOT NULL))
 );
 
-ALTER TABLE "CertificateCounter" ADD CHECK ("lastNumber" > 0 AND series = 'DEMO');
+ALTER TABLE "CertificateCounter" ADD CHECK ("lastNumber" > 0 AND series ~ '^[A-Z0-9][A-Z0-9-]{0,15}$');
 ALTER TABLE "CertificateIssue" ADD CHECK (
-  "from" <= "to" AND number > 0 AND series = 'DEMO' AND "templateVersion" > 0 AND
+  "from" <= "to" AND number > 0 AND "templateVersion" > 0 AND series ~ '^[A-Z0-9][A-Z0-9-]{0,15}$' AND
+  ((mode = 'DEMO' AND series = 'DEMO') OR (mode = 'OFFICIAL' AND series <> 'DEMO')) AND
   (("canceledAt" IS NULL AND "canceledBy" IS NULL AND "cancellationReason" IS NULL) OR
    ("canceledAt" IS NOT NULL AND "canceledBy" IS NOT NULL AND "cancellationReason" IS NOT NULL))
 );
-CREATE UNIQUE INDEX "CertificateIssue_one_current" ON "CertificateIssue" ("eventId", "accountId", "from", "to")
+CREATE UNIQUE INDEX "CertificateIssue_one_current" ON "CertificateIssue" ("eventId", "accountId", mode, "from", "to")
   WHERE "canceledAt" IS NULL;
 
 GRANT SELECT ON "IdentityPhotoReview" TO voluntrack_app;

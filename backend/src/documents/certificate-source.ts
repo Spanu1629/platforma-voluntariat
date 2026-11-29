@@ -18,6 +18,7 @@ export type CertificateSnapshot = {
   milliseconds: number;
   activities: Activity[];
   skills: string[];
+  officialFingerprint?: string;
 };
 
 export function dateString(value: Date) { return value.toISOString().slice(0, 10); }

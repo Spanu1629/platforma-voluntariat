@@ -2,7 +2,7 @@
 
 VolunTrack este un proiect universitar pentru coordonarea voluntarilor Asociației „Mâini Mici, Suflete Mari”. Aplicația web va acoperi planificarea turelor, înscrierea voluntarilor, evidența prezenței și validarea orelor pentru o singură organizație. Asociația organizează evenimente caritabile și activități pentru copii și familii în Dumbrăveni, Mediaș și Sibiu. La data documentării, organizatorii comunicau direct programul și responsabilitățile. [Informații furnizate de asociație](INTERVIEW.md)
 
-**Stadiu.** Fundația backendului include NestJS, PostgreSQL și Prisma în Docker Compose, migrarea inițială, seed-ul istoric și verificările de integrare. Repository-ul conține și trei machete aprobate local, DS-003, DS-004 și DS-005. Backendul include API-urile de identitate și acces, planificare, participare, prezență și documente (mod demonstrativ). Validarea emailurilor reale în staging și deploy-ul public sunt etape ulterioare. [Registrul de design](docs/design/registry.yaml) · [Scope-ul și clarificările aprobate](docs/agents/PROJECT-BRIEF.md)
+**Stadiu.** Fundația backendului include NestJS, PostgreSQL și Prisma în Docker Compose, migrarea inițială, seed-ul istoric și verificările de integrare. Repository-ul conține și trei machete aprobate local, DS-003, DS-004 și DS-005. Backendul include API-urile de identitate și acces, planificare, participare, prezență și documente. Validarea emailurilor reale în staging și deploy-ul public sunt etape ulterioare. [Registrul de design](docs/design/registry.yaml) · [Scope-ul și clarificările aprobate](docs/agents/PROJECT-BRIEF.md)
 
 ## Funcționalități planificate
 
@@ -215,6 +215,25 @@ verificatorului desemnat. Înainte de trimitere, maschează în fișierul fictiv
 identificatorii, adresa, semnătura și codurile care pot reproduce aceste date.
 Voluntarul vede starea verificării. Coordonatorul atribuit descarcă cele două
 PDF-uri demonstrative. [C-008](docs/agents/CONTRACTS.md#c-008--api-de-verificare-a-identității-și-documente-de-voluntariat) · [Criteriile de activare](docs/privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale)
+
+### Activarea emiterii oficiale
+
+Asociația aprobă ambele șabloane randate, sursele câmpurilor de identificare,
+seria și persoanele autorizate să semneze. Pentru activare, montează fișierele
+de configurare în backend cu acces restrâns și configurează aceste trei
+variabile. Profilul demonstrativ rulează separat.
+
+| Variabilă | Valoare |
+|---|---|
+| `DOCUMENTS_OFFICIAL_TEMPLATE_FILE` | Calea absolută a profilului JSON aprobat. Câmpurile sunt `approvalReference`, `rendererVersion` (versiunea actuală 1), `organizationId`, `series`, `hostName`, `hostIdentification`, `legalRepresentative`, `responsibilityStatement`, `certificateTitle` și `reportTitle`. |
+| `DOCUMENTS_OFFICIAL_TEMPLATE_SHA256` | Amprenta SHA-256 a fișierului exact validat de asociație. Seteaz-o din evidența aprobării. |
+| `DOCUMENTS_OFFICIAL_REGISTER_FILE` | Calea absolută a registrului JSON din evidențele autorizate, cu permisiuni de citire doar pentru proprietar. În `volunteers`, cheia este ID-ul intern al voluntarului și valoarea conține `identification`. În `coordinators`, cheia este ID-ul evenimentului, iar valoarea conține `accountId` și `name` ale coordonatorului autorizat. |
+
+Emiterea verifică amprenta, organizația și atribuirea coordonatorului. Completează
+ambele PDF-uri cu datele aprobate, contractul și orele validate. Documentele
+oficiale au serie proprie și spații pentru semnare externă. Registrul rămâne în
+afara Git. Actualizarea unei surse afectează descărcarea emiterii anterioare și
+cere anulare motivată și reemitere. [Criteriile de activare](docs/privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale)
 
 ## Verificarea backendului
 

@@ -11,13 +11,14 @@
 - **Evidence:** Aprobarea planului Documente, punctele 1 și 2. [Criterii de activare cu acte reale](../../privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale).
 - **Source:** user · confidence high
 
-## D-041 · Documente demonstrative, numerotare și reemitere
+## D-041 · Documente oficiale și demonstrative, numerotare și reemitere
 
 - **Status:** approved
 - **Date:** 2026-11-29
 - **Confirmed:** 2026-11-29
 - **Rule:** Certificatul și raportul acoperă un voluntar și un eveniment cu contractul confirmat pentru perioada aleasă. Folosesc numai orele validate. Activitățile și atribuțiile provin din evidențele turei, iar emitentul confirmă competențele explicit. Coordonatorul atribuit ori administratorul organizației inițiază emiterea. Coordonatorul atribuit descarcă PDF-urile pentru semnare externă. Voluntarul citește starea propriilor documente.
-- **Lifecycle:** Numere tranzacționale, fără resetare în aceeași serie demonstrativă a organizației. Ambele PDF-uri au marcajul „DEMONSTRAȚIE — nu atestă activitate de voluntariat”. Corecția sursei oprește descărcarea, apoi anularea motivată și reemiterea păstrează legătura la numărul vechi. Emiterea oficială așteaptă aprobarea șabloanelor, surselor câmpurilor, seriilor și semnatarilor de către asociație.
+- **Lifecycle:** Numere tranzacționale, fără resetare în aceeași serie a organizației. Seria demonstrativă este separată, iar ambele PDF-uri ale ei poartă marcajul „DEMONSTRAȚIE — nu atestă activitate de voluntariat”. Corecția sursei oprește descărcarea, apoi anularea motivată și reemiterea păstrează legătura la numărul vechi.
+- **Official issuance:** VolunTrack completează automat și generează PDF-urile oficiale numerotate, cu spațiu pentru semnarea externă. Marcajul demonstrativ se aplică exclusiv modului demonstrativ. Emiterea oficială este permisă după aprobarea de către asociație a șabloanelor, surselor câmpurilor, seriilor și semnatarilor. Configurația aprobată fixează versiunea rendererului și amprenta șabloanelor. Datele de identificare suplimentare vin din registrul autorizat, separat de fotografiile actelor.
 - **Why:** Documentele păstrează proveniența orelor și istoricul numerelor emise.
-- **Evidence:** Aprobarea planului Documente, punctele 3–5. [D-017](reguli-organizatorice.md#d-017--generarea-adeverințelor-și-semnarea-externă).
+- **Evidence:** Aprobarea planului Documente, punctele 3–5 și actualizarea pentru emiterea oficială. [D-017](reguli-organizatorice.md#d-017--generarea-adeverințelor-și-semnarea-externă).
 - **Source:** user · confidence high

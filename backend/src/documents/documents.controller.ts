@@ -28,7 +28,7 @@ const reviewProperties = {
 };
 const reviewView = object(reviewProperties);
 const issueView = object({
-  id, eventId: id, accountId: id, series: { type: 'string', enum: ['DEMO'] }, number: { type: 'integer' },
+  id, eventId: id, accountId: id, series: { type: 'string' }, mode: { type: 'string', enum: ['DEMO', 'OFFICIAL'] }, number: { type: 'integer' },
   status: { type: 'string', enum: ['ISSUED', 'STALE', 'CANCELED'] }, from: day, to: day, issuedAt: time,
   canceledAt: { ...time, nullable: true }, replacesId: { ...id, nullable: true }, validatedMilliseconds: { type: 'integer' },
 });
@@ -146,19 +146,19 @@ export class DocumentsController {
   }
 
   @Get('certificates/me')
-  @ApiOperation({ summary: 'Read own demo certificate and report statuses.' })
+  @ApiOperation({ summary: 'Read own certificate and report statuses.' })
   @ApiResponse({ status: 200, schema: { type: 'array', items: issueView } })
   ownCertificates(@Req() req: Request) { return this.certificates.mine(session(req)); }
 
   @Get('events/:eventId/certificates')
-  @ApiOperation({ summary: 'List demo issues within organization and event scope.' })
+  @ApiOperation({ summary: 'List issues within organization and event scope.' })
   @ApiResponse({ status: 200, schema: { type: 'array', items: issueView } })
   eventCertificates(@Req() req: Request, @Param('eventId') event: string) {
     return this.certificates.eventList(session(req), accountId(event));
   }
 
   @Post('events/:eventId/volunteers/:volunteerId/certificates')
-  @ApiOperation({ summary: 'Issue a numbered demo certificate and report for one volunteer and period.' })
+  @ApiOperation({ summary: 'Issue a numbered certificate and report for one volunteer and period.' })
   @ApiHeader(csrf)
   @ApiBody({ schema: object({ ...command, from: day, to: day }) })
   @ApiResponse({ status: 201, schema: issueView })
@@ -189,7 +189,7 @@ export class DocumentsController {
   }
 
   @Get('certificates/:id/pdf/:kind')
-  @ApiOperation({ summary: 'Download a current demo certificate or report as an assigned coordinator.' })
+  @ApiOperation({ summary: 'Download a current certificate or report as an assigned coordinator.' })
   @ApiProduces('application/pdf')
   @ApiResponse({ status: 200, schema: binary })
   async pdf(@Req() req: Request, @Param('id') issue: string, @Param('kind') kind: string) {

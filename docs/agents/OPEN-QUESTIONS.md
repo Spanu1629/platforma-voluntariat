@@ -167,5 +167,5 @@
 - **Status:** open
 - **Blocks:** Activarea emiterii oficiale.
 - **Who answers:** Asociația și responsabilul proiectului.
-- **Answer:** Pending pentru șabloane, sursele câmpurilor, seriile și semnatarii autorizați. D-041 aprobă emiterea demonstrativă.
-- **Recorded as:** [D-041](decisions/documente.md#d-041--documente-demonstrative-numerotare-și-reemitere).
+- **Answer:** Pending pentru șabloane, sursele câmpurilor, seriile și semnatarii autorizați. D-041 aprobă implementarea ambelor moduri și condiționează activarea emiterii oficiale de aceste confirmări.
+- **Recorded as:** [D-041](decisions/documente.md#d-041--documente-oficiale-și-demonstrative-numerotare-și-reemitere).

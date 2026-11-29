@@ -22,7 +22,7 @@
 
 ### [Documente](decisions/documente.md)
 - D-040 · Verificator nominal și fotografie temporară privată
-- D-041 · Documente demonstrative, numerotare și reemitere
+- D-041 · Documente oficiale și demonstrative, numerotare și reemitere
 
 ### [Eligibilitate si planificare](decisions/eligibilitate-si-planificare.md)
 - D-032 · Ziua locală și politica de pauze planificate

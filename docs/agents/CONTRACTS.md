@@ -83,7 +83,7 @@
 - **Confirmed:** 2026-11-29
 - **Interface:** API privat sub `/documents`, descris în OpenAPI. Încărcarea fotografiei acceptă corp binar JPEG sau PNG. Verificatorul desemnat citește fotografia prin backend și consemnează decizia. Proprietarul citește starea. Sesiunea și protecția CSRF urmează C-004.
 - **Verification:** Accesul urmează D-040. Ștergerea este persistentă și se reia după restart. Rezultatul devine eligibil pentru consum numai după ștergere și validarea reviziei curente.
-- **Issuance:** Operatorii autorizați emit, anulează și reemit setul conform D-041. O cheie de operație reluată întoarce aceeași emitere. Coordonatorul atribuit descarcă prin backend. Sursa corectată cere anulare și reemitere cu număr nou. Emiterea oficială rămâne dezactivată.
+- **Issuance:** Operatorii autorizați emit, anulează și reemit setul conform D-041. Backendul alege modul demonstrativ sau oficial pe baza configurației. Numerele sunt separate pe serie. O cheie de operație reluată întoarce aceeași emitere în cadrul modului. Coordonatorul atribuit descarcă ambele PDF-uri prin backend. Sursa corectată cere anulare și reemitere cu număr nou. Emiterea oficială completează șabloanele validate, lasă spații pentru semnare externă și livrează PDF-uri fără marcaj demonstrativ. Actele oficiale pot fi generate numai pentru configurația și sursele aprobate de asociație.
 - **Consumers:** [Teste HTTP și PostgreSQL](../../backend/test/documents.integration.test.js), eligibilitatea, participarea, prezența și clientul care consumă OpenAPI.
 - **Evidence:** D-040, D-041 și aprobarea planului Documente.
 

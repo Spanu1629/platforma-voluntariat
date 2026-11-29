@@ -578,6 +578,11 @@ model IdentityPhotoReview {
   @@index([cleanupAt])
 }
 
+enum CertificateMode {
+  DEMO
+  OFFICIAL
+}
+
 model CertificateCounter {
   organizationId String
   series         String
@@ -592,6 +597,7 @@ model CertificateIssue {
   eventId        String            @db.Uuid
   accountId      String            @db.Uuid
   series         String
+  mode           CertificateMode
   number         Int
   operationId    String            @db.Uuid
   issuedAt       DateTime          @db.Timestamptz(3)
@@ -610,6 +616,6 @@ model CertificateIssue {
   event          PlanningEvent     @relation(fields: [eventId], references: [id])
 
   @@unique([organizationId, series, number])
-  @@unique([eventId, accountId, operationId])
+  @@unique([eventId, accountId, mode, operationId])
   @@index([accountId, issuedAt])
 }
