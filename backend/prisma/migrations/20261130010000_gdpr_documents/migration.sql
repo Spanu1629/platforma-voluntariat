@@ -193,7 +193,7 @@ BEGIN
     INSERT INTO public."PrivacyArchive" (id, "eventId", evidence, "contractEndedOn", "retainThrough", "retentionReference")
     SELECT substr(encode(sha256(uuid_send(subject) || uuid_send(event_id)), 'hex'), 1, 32)::uuid, event_id,
       jsonb_build_object(
-        'contract', CASE WHEN d."contractNumber" IS NULL THEN NULL ELSE jsonb_build_object(
+        'contract', CASE WHEN d."accountId" IS NULL THEN NULL ELSE jsonb_build_object(
           'contractNumber', d."contractNumber", 'contractDate', d."contractDate", 'confirmed', d.confirmed,
           'verifiedAt', d."verifiedAt", 'verifiedBy', d."verifiedBy", 'minorChecksConfirmed', d."minorChecksConfirmed") END,
         'volunteer', CASE WHEN p."firstName" IS NULL AND p."lastName" IS NULL THEN NULL ELSE

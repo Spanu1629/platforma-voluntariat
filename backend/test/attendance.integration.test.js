@@ -265,6 +265,24 @@ test('replacing a contract clears the former contract cutoff and respects an exi
   });
 });
 
+test('a replacement cannot hide attendance already due for erasure', async () => {
+  const data = await setup();
+  const { coordinator, event, volunteer } = data;
+  const where = { eventId_accountId: { eventId: event.id, accountId: volunteer.id } };
+  await fixtures.db.attendanceDocument.update({ where, data: {
+    contractDate: new Date('2019-02-01'), contractEndedOn: new Date('2020-02-01'),
+    retainThrough: new Date('2025-01-02'), retentionReference: 'SINT-EXPIRED',
+  } });
+  const path = docs(event, volunteer);
+  const replacement = { confirmed: true, contractNumber: 'REPLACEMENT', contractDate: '2026-01-01', minorChecksConfirmed: false };
+  expect((await request(coordinator, path, 'PUT', replacement)).status).toBe(409);
+  expect((await fixtures.db.attendanceDocument.findUniqueOrThrow({ where })).contractEndedOn).toEqual(new Date('2020-02-01'));
+  const { PrivacyRetention } = require('../dist/privacy/privacy-retention');
+  await fixtures.app.get(PrivacyRetention).tick();
+  await json(coordinator, path, 'PUT', replacement);
+  expect((await fixtures.db.attendanceDocument.findUniqueOrThrow({ where })).contractNumber).toBe('REPLACEMENT');
+});
+
 test('an invalidation during active attendance is recorded before documents are restored', async () => {
   const data = await setup();
   const { coordinator, event, volunteer } = data;
