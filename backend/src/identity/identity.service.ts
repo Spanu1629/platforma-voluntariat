@@ -1,3 +1,4 @@
+import { flagActiveAttendance } from '../attendance/attendance-store';
 import {
   BadRequestException, ConflictException, ForbiddenException, HttpException,
   Injectable, NotFoundException, UnauthorizedException,
@@ -11,7 +12,7 @@ import {
 } from './identity-input';
 import { challengeSignature } from './identity-mail';
 import { IdentitySettings } from './identity-settings';
-import { accountActive, audit, enqueueChallenge, lockAccount, lockAdministration } from './identity-store';
+import { accountActive, audit, enqueueChallenge, lockAccount, lockAccounts, lockAdministration } from './identity-store';
 
 const LOGIN_WINDOW = 15 * MINUTE;
 const SESSION_AGE = 7 * 24 * HOUR;
@@ -200,6 +201,21 @@ export class IdentityService {
     return account;
   }
 
+  async principalWithAccounts(
+    tx: Prisma.TransactionClient, token: string | undefined, ids: string[],
+    authorize: (account: IdentityAccount) => void | Promise<void>,
+  ) {
+    const id = await this.sessionAccountId(tx, token);
+    const hint = await tx.identityAccount.findUniqueOrThrow({ where: { id } });
+    if (!accountActive(hint)) throw new UnauthorizedException();
+    await authorize(hint);
+    await lockAccounts(tx, [id, ...ids], hint.organizationId);
+    const actor = await this.principal(tx, token);
+    if (actor.id !== id || actor.organizationId !== hint.organizationId) throw new UnauthorizedException();
+    await authorize(actor);
+    return actor;
+  }
+
   async logout(token: string | undefined): Promise<void> {
     if (token && SESSION_FORMAT.test(token)) await this.db.identitySession.deleteMany({ where: { digest: digest(token) } });
   }
@@ -227,6 +243,7 @@ export class IdentityService {
         });
         if (invalidated.count) {
           await audit(tx, account.id, account.id, 'IDENTITY_VERIFICATION_INVALIDATED', now);
+          await flagActiveAttendance(tx, { accountId: account.id }, () => true);
           await tx.eligibilityReview.createMany({ data: {
             subjectId: account.id, reason: 'IDENTITY_INVALIDATED',
           } });
@@ -344,9 +361,7 @@ export class IdentityService {
   async approve(token: string | undefined, id: string): Promise<void> {
     await this.db.$transaction(async (tx) => {
       await lockAdministration(tx);
-      const actor = await this.principal(tx, token);
-      this.requireApprovalPermission(actor);
-      await lockAccount(tx, id);
+      const actor = await this.principalWithAccounts(tx, token, [id], (account) => this.requireApprovalPermission(account));
       const target = await tx.identityAccount.findFirst({
         where: { id, organizationId: actor.organizationId, role: 'VOLUNTEER' },
       });

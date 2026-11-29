@@ -483,6 +483,9 @@ model AttendanceTimesheet {
   placementId           String                 @id @db.Uuid
   state                 TimesheetState         @default(OPEN)
   day                   String
+  plannedStartsAt       DateTime               @db.Timestamptz(3)
+  plannedEndsAt         DateTime               @db.Timestamptz(3)
+  placementEndedAt      DateTime?              @db.Timestamptz(3)
   onsiteRequired        Boolean
   issues                String[]               @default([])
   validatedMilliseconds Int?

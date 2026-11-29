@@ -116,15 +116,9 @@ export class ParticipationJobs implements OnModuleInit, OnModuleDestroy {
         review.reason === 'POSITION_REQUIREMENTS_RESTORED'
         ? { positionId: review.subjectId }
         : { request: { accountId: review.subjectId } };
-    const upcoming = { ...subject, state: { in: state }, position: {
+    const where = { ...subject, state: { in: state }, position: {
       ...('position' in subject ? subject.position : {}), shift: { canceledAt: null, startsAt: { gt: new Date() } },
     } };
-    const activeAttendance: Prisma.ParticipationPlacementWhereInput = {
-      ...subject, state: 'CONFIRMED', timesheet: { state: 'OPEN', intervals: {
-        some: { endsAt: null, status: { not: 'REJECTED' } },
-      } },
-    };
-    const where = { OR: [upcoming, activeAttendance] };
     await this.db.$transaction(async (tx) => {
       const snapshot = await tx.participationPlacement.findMany({ where, include: { request: true } });
       const events = await tx.planningEvent.findMany({
@@ -144,17 +138,14 @@ export class ParticipationJobs implements OnModuleInit, OnModuleDestroy {
         SELECT id FROM "EligibilityReview" WHERE id = ${review.id}::uuid AND "processedAt" IS NULL FOR UPDATE
       `;
       if (!locked.length) return;
-      const upcomingRows = await tx.participationPlacement.findMany({ where: upcoming, include: { request: true } });
-      const activeRows = await tx.participationPlacement.findMany({ where: activeAttendance, include: { request: true } });
-      const rows = [...upcomingRows, ...activeRows];
+      const rows = await tx.participationPlacement.findMany({ where, include: { request: true } });
       if (rows.some(({ request }) => !accounts.has(request.accountId) || !lockedEvents.has(request.eventId))) {
         throw new ChangedQueue();
       }
       for (const event of events) await lockPositions(tx, rows.filter(({ request }) => request.eventId === event.id)
         .map(({ positionId }) => positionId), event.id);
       const now = await nowInDatabase(tx);
-      for (const { id } of activeRows) await this.participation.reviewActiveAttendance(tx, id, now);
-      for (const row of upcomingRows) {
+      for (const row of rows) {
         const event = lockedEvents.get(row.request.eventId);
         if (!event) throw new ChangedQueue();
         if (row.state === 'OFFERED' && row.expiresAt && row.expiresAt <= now) {

@@ -47,6 +47,9 @@ CREATE TABLE "AttendanceTimesheet" (
     "placementId" UUID NOT NULL,
     "state" "TimesheetState" NOT NULL DEFAULT 'OPEN',
     "day" TEXT NOT NULL,
+    "plannedStartsAt" TIMESTAMPTZ(3) NOT NULL,
+    "plannedEndsAt" TIMESTAMPTZ(3) NOT NULL,
+    "placementEndedAt" TIMESTAMPTZ(3),
     "onsiteRequired" BOOLEAN NOT NULL,
     "issues" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "validatedMilliseconds" INTEGER,
@@ -146,7 +149,7 @@ ALTER TABLE "AttendanceDocument" ADD CHECK (
     (NOT confirmed OR ("contractNumber" IS NOT NULL AND "contractDate" IS NOT NULL)) AND
     (NOT "minorChecksConfirmed" OR confirmed)
 );
-ALTER TABLE "AttendanceTimesheet" ADD CHECK (
+ALTER TABLE "AttendanceTimesheet" ADD CHECK ("plannedStartsAt" < "plannedEndsAt"), ADD CHECK (
     (state = 'VALIDATED' AND "validatedMilliseconds" IS NOT NULL AND "validatedMilliseconds" >= 0 AND "creditedSpans" IS NOT NULL)
     OR (state <> 'VALIDATED' AND "validatedMilliseconds" IS NULL AND "creditedSpans" IS NULL)
 );

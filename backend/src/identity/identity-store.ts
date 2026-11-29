@@ -14,6 +14,17 @@ export async function lockAccount(tx: Prisma.TransactionClient, id: string): Pro
   await tx.$queryRaw`SELECT 1::int AS locked FROM "IdentityAccount" WHERE id = ${id}::uuid FOR UPDATE`;
 }
 
+export async function lockAccounts(tx: Prisma.TransactionClient, ids: string[], organizationId: string) {
+  const unique = [...new Set(ids)];
+  if (!unique.length) return new Set<string>();
+  const accounts = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "IdentityAccount"
+    WHERE "organizationId" = ${organizationId} AND id IN (${Prisma.join(unique.map((id) => Prisma.sql`${id}::uuid`))})
+    ORDER BY id FOR UPDATE
+  `;
+  return new Set(accounts.map(({ id }) => id));
+}
+
 export async function lockAccountInRole(
   tx: Prisma.TransactionClient, id: string, organizationId: string, role: IdentityRole,
 ): Promise<boolean> {

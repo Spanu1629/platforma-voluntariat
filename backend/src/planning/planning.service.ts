@@ -6,6 +6,7 @@ import { lockAccountInRole } from '../identity/identity-store';
 import { PrismaService } from '../prisma.service';
 import { localDate, shiftTiming, type Span } from '../eligibility/eligibility-rules';
 import { auditPlanning, breakPolicy, lockEvent } from './planning-store';
+import { flagMinorAttendance } from '../attendance/attendance-store';
 import type { eventInput, locationInput, positionInput, shiftInput } from './planning-input';
 
 const publicEvent = {
@@ -296,6 +297,7 @@ export class PlanningService {
         : await tx.planningPosition.create({ data: { shiftId, roleId, capacity: data.capacity!, tasks: data.tasks } });
       if (event.publishedAt) await this.requirePublishable(tx, event);
       if (tasksChanged) {
+        await flagMinorAttendance(tx, position.id, false);
         await tx.eligibilityReview.createMany({ data: { subjectId: position.id, reason: 'POSITION_TASKS_CHANGED' } });
       }
       if (previous && previous.capacity !== position.capacity) {
@@ -330,6 +332,7 @@ export class PlanningService {
         ? (confirmed ? 'POSITION_ADEQUACY_CONFIRMED' : 'POSITION_ADEQUACY_WITHDRAWN')
         : (confirmed ? 'POSITION_SUPERVISION_CONFIRMED' : 'POSITION_SUPERVISION_WITHDRAWN');
       await auditPlanning(tx, eventId, actor.id, row.id, action);
+      if (!confirmed) await flagMinorAttendance(tx, row.id, confirmation === 'supervision');
       if (!confirmed || await tx.participationPlacement.count({
         where: { positionId: row.id, state: { in: ['CONFIRMED', 'OFFERED', 'QUEUED'] } },
       })) {

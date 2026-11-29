@@ -75,7 +75,10 @@ same order as participation. It uses the PostgreSQL clock for the scan and a
 separate signing context for the shared, minute-rotated shift QR. Retry
 identifiers return the original operation result. Breaks and on-site decisions
 refer to the visit that recorded them. Timesheet corrections append a revision
-with the coordinator's decision and preserve the original scans.
+with the coordinator's decision. Corrections require recorded attendance
+and preserve the scans and their original scheduled window. Eligibility losses
+that affect an open visit are recorded in the transaction that changes the
+relevant prerequisite.
 
 The participation scheduler uses a separate job kind for attendance deadlines.
 Confirmation schedules the first job, and the migration seeds work for existing

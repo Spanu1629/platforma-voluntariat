@@ -12,7 +12,7 @@ import type { attendanceActionInput, attendanceConfirmationInput, attendanceCorr
   attendanceDocumentInput, attendancePolicyInput } from './attendance-input';
 import { shiftQr, validShiftQr } from './attendance-qr';
 import { checkoutDeadline, inScanWindow } from './attendance-rules';
-import { attendanceIntervals, attendanceNotice, attendancePlacement, attendancePolicy, eligibleForAttendance, flagIneligibleAttendance, timesheetResult, type Placement } from './attendance-store';
+import { attendanceIntervals, attendanceNotice, attendancePlacement, attendancePolicy, eligibleForAttendance, flagActiveAttendance, flagIneligibleAttendance, timesheetResult, type Placement } from './attendance-store';
 
 type Action = ReturnType<typeof attendanceActionInput>;
 type Policy = ReturnType<typeof attendancePolicyInput>;
@@ -88,22 +88,9 @@ export class AttendanceService {
       });
       await this.audit(tx, actor.id, eventId, accountId, data.confirmed ? 'ATTENDANCE_DOCUMENTS_CONFIRMED' : 'ATTENDANCE_DOCUMENTS_UNCONFIRMED');
       if (!data.confirmed || !data.minorChecksConfirmed) {
-        const active = await tx.participationPlacement.findMany({
-          where: { state: 'CONFIRMED', request: key, timesheet: { state: 'OPEN', intervals: {
-            some: { endsAt: null, status: { not: 'REJECTED' } },
-          } } },
-          select: { id: true, positionId: true },
-        });
-        if (active.length) {
-          const profile = await tx.identityProfile.findUnique({ where: { accountId }, select: { birthDate: true } });
-          await lockPositions(tx, active.map(({ positionId }) => positionId), eventId);
-          for (const { id } of active) {
-            const row = await attendancePlacement(tx, id);
-            if (!data.confirmed || !row.startsAt || !profile?.birthDate || ageAtShift(profile.birthDate, row.startsAt) < 18) {
-              await flagIneligibleAttendance(tx, row);
-            }
-          }
-        }
+        const profile = await tx.identityProfile.findUnique({ where: { accountId }, select: { birthDate: true } });
+        await flagActiveAttendance(tx, key, (row) =>
+          !data.confirmed || !row.startsAt || !profile?.birthDate || ageAtShift(profile.birthDate, row.startsAt) < 18);
       }
       return { ...document, contractDate: document.contractDate?.toISOString().slice(0, 10) ?? null };
     });
@@ -176,7 +163,10 @@ export class AttendanceService {
           select: { id: true },
         });
         if (!sheet) await tx.attendanceTimesheet.create({
-          data: { placementId: id, day: localDate(shift.startsAt), onsiteRequired },
+          data: {
+            placementId: id, day: localDate(shift.startsAt), onsiteRequired,
+            plannedStartsAt: shift.startsAt, plannedEndsAt: shift.endsAt,
+          },
         });
         interval = await tx.attendanceInterval.create({
           data: { placementId: id, startsAt: now, status: onsiteRequired && !prior ? 'PENDING' : 'VALIDATED' },
@@ -219,7 +209,7 @@ export class AttendanceService {
       } });
       await this.audit(tx, actor.id, event.id, intervalId, data.confirmed ? 'ATTENDANCE_ONSITE_CONFIRMED' : 'ATTENDANCE_ONSITE_REJECTED', data.reason);
       const sheet = await tx.attendanceTimesheet.findUniqueOrThrow({ where: { placementId: id } });
-      const shift = timing(row);
+      const shift = { startsAt: sheet.plannedStartsAt, endsAt: sheet.plannedEndsAt };
       const policy = await attendancePolicy(tx, event.id);
       if (sheet.state === 'REVIEW' && sheet.issues.includes('PRESENCE_UNCONFIRMED') &&
           !sheet.issues.some((issue) => issue === 'ELIGIBILITY_LOST' || issue === 'PLACEMENT_ENDED') &&
@@ -235,9 +225,25 @@ export class AttendanceService {
 
   async correction(token: string | undefined, id: string, data: ReturnType<typeof attendanceCorrectionInput>) {
     return this.withPlacement(token, id, 'staff', async ({ tx, actor, row, now }) => {
-      const shift = timing(row);
       const sheet = await tx.attendanceTimesheet.findUnique({ where: { placementId: id } });
-      if (!sheet || sheet.state === 'OPEN' || now < shift.endsAt) throw new ConflictException('The timesheet is not ready for correction.');
+      if (!sheet || sheet.state === 'NO_SHOW') throw new ConflictException('A correction requires recorded attendance.');
+      const shift = { startsAt: sheet.plannedStartsAt, endsAt: sheet.plannedEndsAt };
+      if (sheet.state === 'OPEN' || now < shift.endsAt) throw new ConflictException('The timesheet is not ready for correction.');
+      if (row.state === 'CONFIRMED' && !row.canceledAt) {
+        const policy = await attendancePolicy(tx, row.eventId);
+        if (+now <= checkoutDeadline(shift, policy.checkOutAfterMinutes)) {
+          throw new ConflictException('The checkout window is still open.');
+        }
+      }
+      if (sheet.onsiteRequired && data.intervals.length && !await tx.attendanceInterval.count({
+        where: { placementId: id, status: 'VALIDATED' },
+      })) throw new ConflictException('On-site confirmation is required before crediting attendance.');
+      const placementEndedAt = Math.min(
+        +(sheet.placementEndedAt ?? Infinity), +(row.canceledAt ?? Infinity),
+      );
+      if (data.intervals.some(({ endsAt }) => +endsAt > placementEndedAt)) {
+        throw new ConflictException('A correction cannot include attendance after the placement ended.');
+      }
       if (data.intervals.some(({ endsAt }) => endsAt > now)) throw new ConflictException('A correction cannot include future presence.');
       const result = await timesheetResult(tx, row, shift, data.intervals);
       const snapshot = data.intervals.map(({ startsAt, endsAt, breaks }) => ({
@@ -363,6 +369,7 @@ export class AttendanceService {
       JOIN "ParticipationRequest" r ON r.id = p."requestId"
       JOIN "PlanningEvent" e ON e.id = r."eventId"
       WHERE e."organizationId" = ${organizationId}
+        ${eventId ? Prisma.sql`AND r."eventId" = ${eventId}::uuid` : Prisma.empty}
         AND r."accountId" IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})
         AND t.state = 'NO_SHOW' AND t.day BETWEEN ${since.toISOString().slice(0, 10)} AND ${today}
       GROUP BY r."accountId"

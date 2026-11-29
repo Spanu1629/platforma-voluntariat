@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { attendancePlacement, eligibleForAttendance, flagIneligibleAttendance, stopAttendance } from '../attendance/attendance-store';
+import { stopAttendance } from '../attendance/attendance-store';
 import type { IdentityAccount, ParticipationPlacement, ParticipationRequest, PlanningEvent, Prisma } from '../generated/prisma/client';
 import { ageAtShift, scheduleIssues, shiftTiming } from '../eligibility/eligibility-rules';
 import { EligibilityService } from '../eligibility/eligibility.service';
@@ -332,11 +332,6 @@ export class ParticipationService {
       if (typeof response === 'object' && 'issues' in response && Array.isArray(response.issues)) return response.issues as string[];
       throw error;
     }
-  }
-
-  async reviewActiveAttendance(tx: Prisma.TransactionClient, id: string, now: Date) {
-    const row = await attendancePlacement(tx, id);
-    if (!await eligibleForAttendance(tx, this.eligibility, row, now)) await flagIneligibleAttendance(tx, row);
   }
 
   definitive(issues: string[]) {

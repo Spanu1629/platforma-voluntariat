@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { flagActiveAttendance } from '../attendance/attendance-store';
 import type { Prisma, VolunteerAvailability } from '../generated/prisma/client';
 import { IdentityService } from '../identity/identity.service';
 import { accountActive, lockAccount } from '../identity/identity-store';
@@ -37,6 +38,14 @@ function availabilityView(row: VolunteerAvailability | null): Availability {
   return { weekly: row.weekly as Availability['weekly'], exceptions: row.exceptions as Availability['exceptions'] };
 }
 
+function hasAvailability(shift: { startsAt: Date; endsAt: Date }, availability: Availability) {
+  const day = localDate(shift.startsAt);
+  const weekday = new Date(day + 'T00:00:00Z').getUTCDay() || 7;
+  const weekly = availability.weekly.find((value) => value.weekday === weekday)?.intervals ?? [];
+  const exception = availability.exceptions.find((value) => value.date === day)?.intervals;
+  return coversShift(shift, weekly, exception);
+}
+
 @Injectable()
 export class EligibilityService {
   constructor(
@@ -53,6 +62,8 @@ export class EligibilityService {
       const previous = await tx.volunteerAvailability.findUnique({ where });
       if (!changes || isDeepStrictEqual(changes, availabilityView(previous))) return availabilityView(previous);
       const row = await tx.volunteerAvailability.upsert({ where, create: { ...where, ...changes }, update: changes });
+      await flagActiveAttendance(tx, where, ({ startsAt, endsAt }) =>
+        !startsAt || !endsAt || !hasAvailability({ startsAt, endsAt }, changes));
       await tx.eligibilityReview.createMany({ data: { subjectId: actor.id, reason: 'AVAILABILITY_CHANGED' } });
       return availabilityView(row);
     });
@@ -111,11 +122,7 @@ export class EligibilityService {
     const timing = shiftTiming(shift, await breakPolicy(tx, account.organizationId));
     if (!timing.valid) return { issues: [...issues, 'INVALID_SHIFT'] };
     const day = localDate(startsAt);
-    const weekday = new Date(day + 'T00:00:00Z').getUTCDay() || 7;
-    const availability = availabilityView(storedAvailability);
-    const weekly = availability.weekly.find((value) => value.weekday === weekday)?.intervals ?? [];
-    const exception = availability.exceptions.find((value) => value.date === day)?.intervals;
-    if (!coversShift(shift, weekly, exception)) issues.push('AVAILABILITY_REQUIRED');
+    if (!hasAvailability(shift, availabilityView(storedAvailability))) issues.push('AVAILABILITY_REQUIRED');
 
     if (!account.profile?.birthDate) issues.push('BIRTH_DATE_REQUIRED');
     else {

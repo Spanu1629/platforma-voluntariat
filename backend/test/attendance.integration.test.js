@@ -28,10 +28,10 @@ const tick = () => fixtures.app.get(ParticipationJobs).tick();
 
 async function setup({
   onsite = false, duration = 120, confirmDocuments = true, second = false,
-  base = start, plannedBreakMinutes = 30, existingVolunteer,
+  base = start, plannedBreakMinutes = 30, existingVolunteer, coordinatorId, volunteerId,
 } = {}) {
   const fromStart = (minutes) => new Date(+base + minutes * 60_000);
-  const coordinator = await fixtures.account('COORDINATOR');
+  const coordinator = await fixtures.account('COORDINATOR', { id: coordinatorId });
   const event = await fixtures.db.planningEvent.create({ data: {
     organizationId: 'voluntrack', title: 'Prezență sintetică', description: 'Test', publishedAt: new Date(),
   } });
@@ -48,7 +48,7 @@ async function setup({
   } });
   const participants = [];
   for (let index = 0; index < (second ? 2 : 1); index++) {
-    const volunteer = existingVolunteer ?? await fixtures.account('VOLUNTEER', { approvedAt: new Date() });
+    const volunteer = existingVolunteer ?? await fixtures.account('VOLUNTEER', { id: volunteerId, approvedAt: new Date() });
     if (!existingVolunteer) {
       const data = { accountId: volunteer.id };
       await fixtures.db.identityProfile.create({ data: { ...data, birthDate: new Date('1995-01-01') } });
@@ -232,15 +232,12 @@ test('an invalidation during active attendance is recorded before documents are 
   expect(await read(data)).toMatchObject({ state: 'REVIEW', validatedMilliseconds: null, issues: ['ELIGIBILITY_LOST'] });
 });
 
-test('durable eligibility reevaluation reaches a shift already in progress', async () => {
-  const base = new Date(+start - 11 * 86_400_000);
-  now = new Date(+base - 60 * 60_000);
-  const data = await setup({ base });
-  now = base;
+test('an eligibility change is recorded while the shift is in progress', async () => {
+  const data = await setup();
+  now = at(0);
   expect((await scan(data, command('CHECK_IN', await codeFor(data)))).status).toBe(200);
-  now = new Date(+base + 60_000);
+  now = at(1);
   await json(data.volunteer, '/eligibility/availability', 'PUT', { weekly: [], exceptions: [] });
-  await tick();
   expect(await read(data)).toMatchObject({ state: 'REVIEW', issues: ['ELIGIBILITY_LOST'] });
 });
 
@@ -364,4 +361,184 @@ test('attendance streams a committed hint without QR data and without extending 
   } finally {
     controller.abort();
   }
+});
+
+test('an unconfirmed replacement does not prevent attendance on the retained placement', async () => {
+  const data = await setup({ second: true });
+  const { coordinator, shift, participants: [source, occupant] } = data;
+  const alternate = await fixtures.db.planningPosition.create({
+    data: { shiftId: shift.id, roleId: 'materials-distribution', capacity: 1 },
+  });
+  const move = async ({ volunteer, placement }) => {
+    const proposal = await json(coordinator, `/participation/requests/${placement.requestId}/proposals`, 'POST', {
+      positionId: alternate.id, replacesId: placement.id,
+    }, 201);
+    return json(volunteer, `/participation/placements/${proposal.id}/response`, 'PUT', { accept: true });
+  };
+  const occupied = await move(occupant);
+  expect(occupied.state).toBe('CONFIRMED');
+  expect((await move(source)).state).toBe('QUEUED');
+  now = at(-10);
+  expect((await scan(source, command('CHECK_IN', await codeFor(data)))).status).toBe(200);
+  expect((await request(coordinator, `/participation/placements/${occupied.id}/withdraw`, 'PUT', {
+    reason: 'Loc eliberat',
+  })).status).toBe(204);
+  await tick();
+  expect((await json(source.volunteer, '/participation/me')).flatMap(({ placements }) => placements)
+    .some(({ state }) => state === 'OFFERED')).toBe(true);
+  now = at(1);
+  expect((await scan(source, command('CHECK_OUT', await codeFor(data)))).status).toBe(200);
+});
+
+const correctionBody = (from, to) => ({
+  reason: 'Intervalul verificat la locație.',
+  intervals: [{ startsAt: from.toISOString(), endsAt: to.toISOString(), breaks: [] }],
+});
+
+test('an open invalidated visit can still use the checkout grace and only then be corrected', async () => {
+  const data = await setup();
+  now = at(0);
+  expect((await scan(data, command('CHECK_IN', await codeFor(data)))).status).toBe(200);
+  now = at(1);
+  await json(data.coordinator, docs(data.event, data.volunteer), 'PUT', { confirmed: false, minorChecksConfirmed: false });
+  now = at(121);
+  const url = path(data.placement) + '/correction';
+  expect((await request(data.coordinator, url, 'PUT', correctionBody(at(0), at(30)))).status).toBe(409);
+  expect((await scan(data, command('CHECK_OUT', await codeFor(data)))).status).toBe(200);
+  now = at(151);
+  expect(await json(data.coordinator, url, 'PUT', correctionBody(at(0), at(30))))
+    .toMatchObject({ state: 'VALIDATED', validatedMilliseconds: 30 * 60_000 });
+});
+
+test('a no-show without verified participation prerequisites cannot be turned into credited hours', async () => {
+  const data = await setup({ confirmDocuments: false });
+  now = at(151);
+  await tick();
+  expect((await read(data)).state).toBe('NO_SHOW');
+  expect((await request(data.coordinator, path(data.placement) + '/correction', 'PUT',
+    correctionBody(at(0), at(60)))).status).toBe(409);
+  expect((await read(data)).validatedMilliseconds).toBeNull();
+});
+
+test('availability restored before the next worker tick still leaves an affected visit for review', async () => {
+  const data = await setup();
+  await fixtures.app.get(ParticipationJobs).onModuleDestroy();
+  now = at(0);
+  expect((await scan(data, command('CHECK_IN', await codeFor(data)))).status).toBe(200);
+  const url = '/eligibility/availability';
+  const current = await json(data.volunteer, url);
+  now = at(5);
+  await json(data.volunteer, url, 'PUT', { weekly: [], exceptions: [] });
+  now = at(6);
+  await json(data.volunteer, url, 'PUT', current);
+  await tick();
+  expect(await read(data)).toMatchObject({ state: 'REVIEW', issues: ['ELIGIBILITY_LOST'] });
+});
+
+test('withdrawal followed by replanning preserves the original window for timesheet corrections', async () => {
+  const data = await setup();
+  const { coordinator, placement, shift, event } = data;
+  now = at(0);
+  expect((await scan(data, command('CHECK_IN', await codeFor(data)))).status).toBe(200);
+  now = at(45);
+  expect((await request(coordinator, `/participation/placements/${placement.id}/withdraw`, 'PUT', {
+    reason: 'Reorganizare',
+  })).status).toBe(204);
+  await json(coordinator, `/planning/events/${event.id}/shifts/${shift.id}`, 'PATCH', {
+    startsAt: at(1440).toISOString(), endsAt: at(1560).toISOString(),
+  });
+  now = at(151);
+  expect(await json(coordinator, path(placement) + '/correction', 'PUT', correctionBody(at(0), at(45))))
+    .toMatchObject({ state: 'VALIDATED', validatedMilliseconds: 45 * 60_000 });
+});
+
+test('a coordinator does not learn the no-show threshold from unassigned events', async () => {
+  const data = await setup();
+  const earlier = [-1440, -2880, -4320];
+  for (const offset of earlier) {
+    now = at(offset - 60);
+    await setup({ base: at(offset), existingVolunteer: data.volunteer });
+    now = at(offset + 120);
+    await tick();
+  }
+  now = at(0);
+  const mine = await json(data.volunteer, '/attendance/me');
+  expect(mine.find(({ placementId }) => placementId === data.placement.id).repeatedNoShow).toBe(true);
+  const staff = await json(data.coordinator, `/attendance/events/${data.event.id}`);
+  expect(staff.placements).toEqual([expect.objectContaining({ placementId: data.placement.id, repeatedNoShow: false })]);
+});
+
+test('training writes acquire the volunteer first when its UUID sorts before the coordinator', async () => {
+  const data = await setup({
+    volunteerId: randomUUID().replace(/^.{8}/, '00000000'),
+    coordinatorId: randomUUID().replace(/^.{8}/, 'ffffffff'),
+  });
+  const { coordinator, volunteer, event } = data;
+  await fixtures.db.trainingPermission.create({ data: { accountId: coordinator.id } });
+  const record = await fixtures.db.trainingRecord.findFirstOrThrow({ where: { accountId: volunteer.id } });
+  now = at(0);
+  expect((await scan(data, command('CHECK_IN', await codeFor(data)))).status).toBe(200);
+  // While the ordered training lock waits on the volunteer, the coordinator must still be available.
+  const { Client } = require('pg');
+  const query = Client.prototype.query;
+  let notify;
+  const attempted = new Promise((resolve) => { notify = resolve; });
+  const spy = jest.spyOn(Client.prototype, 'query').mockImplementation(function (config, ...args) {
+    const result = query.call(this, config, ...args);
+    if (config?.text?.includes('ORDER BY id FOR UPDATE') && config.values?.includes(volunteer.id)) notify();
+    return result;
+  });
+  let write;
+  try {
+    await fixtures.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "IdentityAccount" WHERE id = ${volunteer.id}::uuid FOR UPDATE`;
+      write = request(coordinator, `/eligibility/volunteers/${volunteer.id}/trainings/${record.id}/cancel`,
+        'PUT', { reason: 'Instruire anulată la verificare.' });
+      const signal = AbortSignal.timeout(2500);
+      await Promise.race([attempted, new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }))]);
+      const read = await fixtures.request(`/attendance/events/${event.id}`, { actor: coordinator, signal });
+      expect(read.status).toBe(200);
+      await read.json();
+    });
+    expect((await write).status).toBe(204);
+    expect(await read(data)).toMatchObject({ state: 'REVIEW', issues: ['ELIGIBILITY_LOST'] });
+  } finally {
+    spy.mockRestore();
+    await write?.catch(() => undefined);
+  }
+});
+
+test.each([false, true])('an on-site visit must be validated before a correction can credit time (rejected %s)', async (rejected) => {
+  const data = await setup({ onsite: true });
+  now = at(0);
+  const first = await (await scan(data, command('CHECK_IN', await codeFor(data)))).json();
+  now = at(90);
+  expect((await scan(data, command('CHECK_OUT', await codeFor(data)))).status).toBe(200);
+  const confirmPath = path(data.placement) + `/intervals/${first.intervalId}/confirmation`;
+  if (rejected) await json(data.coordinator, confirmPath, 'PUT', { confirmed: false, reason: 'Prezență neconfirmată' });
+  now = at(151);
+  await tick();
+  expect((await request(data.coordinator, path(data.placement) + '/correction', 'PUT',
+    correctionBody(at(0), at(60)))).status).toBe(409);
+  expect((await read(data)).validatedMilliseconds).toBeNull();
+  if (!rejected) {
+    expect(await json(data.coordinator, confirmPath, 'PUT', { confirmed: true }))
+      .toMatchObject({ state: 'VALIDATED', validatedMilliseconds: 90 * 60_000 });
+  }
+});
+
+test('a recorded early scan cannot create hours for the canceled shift', async () => {
+  const data = await setup();
+  await fixtures.app.get(ParticipationJobs).onModuleDestroy();
+  now = at(-10);
+  expect((await scan(data, command('CHECK_IN', await codeFor(data)))).status).toBe(200);
+  const { coordinator, event, shift, placement } = data;
+  now = at(-5);
+  // Bulk cancellation can finish after the turn starts, but its decision was pre-start.
+  store.nowInDatabase.mockResolvedValueOnce(at(-5)).mockResolvedValueOnce(at(5));
+  expect((await request(coordinator, `/participation/events/${event.id}/shifts/${shift.id}/cancel`, 'POST',
+    { reason: 'Locație indisponibilă' })).status).toBe(204);
+  now = at(151);
+  expect((await request(coordinator, path(placement) + '/correction', 'PUT', correctionBody(at(0), at(2)))).status).toBe(409);
+  expect((await read(data)).intervals).toHaveLength(1);
 });
