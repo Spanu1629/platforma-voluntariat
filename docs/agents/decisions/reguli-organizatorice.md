@@ -38,9 +38,8 @@
 - **Source:** user · confidence high
 
 ## D-016 · Verificarea identității și evidența documentelor
-- **Status:** approved
+- **Status:** superseded-by D-042
 - **Date:** 2026-11-19
-- **Confirmed:** 2026-11-19
 - **Rule:** Permite încărcarea privată prin HTTPS a fotografiei actului în VolunTrack. Numai coordonatorul autorizat pentru verificarea respectivă o accesează și verifică identitatea și vârsta. Păstrează numai rezultatul, data și coordonatorul responsabil. Șterge fotografia imediat după aprobare sau respingere, expiră automat încărcările abandonate și auditează accesul fără conținutul actului. Exclude fotografia din backupuri, loguri, exporturi, notificări și rapoarte. CNP-ul, seria și numărul actului nu se stochează în baza de date doar pentru confirmarea identității. Asociația păstrează manual contractele, fișele și documentele minorilor. Aplicația ține doar evidența administrativă a verificării și a contractului. Participarea efectivă și check-in-ul cer documente confirmate și îndeplinirea condițiilor aplicabile.
 - **Why:** Verificarea susține eligibilitatea și previne folosirea identităților false. Interesul legitim propus și garanțiile trebuie demonstrate înainte de activarea cu date reale. [Documentația GDPR](../../privacy/GDPR.md)
 - **Evidence:** Fluxurile finale aprobate de responsabilul proiectului la 19.11.2026, consemnate la Q-010 și Q-015. [Identitate, contracte și documente](../PROJECT-BRIEF.md#identitate-contracte-și-documente)

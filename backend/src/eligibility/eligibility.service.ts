@@ -71,9 +71,9 @@ export class EligibilityService {
 
   async verifiedIdentity(accountId: string, tx: Pick<Prisma.TransactionClient, 'volunteerIdentityVerification'> = this.db) {
     const result = await tx.volunteerIdentityVerification.findUnique({
-      where: { accountId }, select: { result: true, invalidatedAt: true },
+      where: { accountId }, select: { result: true, invalidatedAt: true, physical: true },
     });
-    return result?.result === 'VERIFIED' && result.invalidatedAt === null;
+    return result?.physical === true && result.result === 'VERIFIED' && result.invalidatedAt === null;
   }
 
   async evaluatePreliminary(tx: Prisma.TransactionClient, accountId: string, positionId: string, schedule: ScheduleReader) {

@@ -7,7 +7,6 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       MIGRATOR_PASSWORD: ${MIGRATOR_PASSWORD:?Set MIGRATOR_PASSWORD}
       APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD}
-      DOCUMENTS_WORKER_PASSWORD: ${DOCUMENTS_WORKER_PASSWORD:-}
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./backend/docker/postgres/init.sh:/docker-entrypoint-initdb.d/10-voluntrack.sh:ro
@@ -45,6 +44,8 @@ services:
       IDENTITY_MAIL_FROM: ${IDENTITY_MAIL_FROM:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       IDENTITY_TRUSTED_PROXIES: ${IDENTITY_TRUSTED_PROXIES:-}
+      DOCUMENTS_DEMO: ${DOCUMENTS_DEMO:-false}
+      PRIVACY_PILOT_EVALUATED_ON: ${PRIVACY_PILOT_EVALUATED_ON:-}
     ports:
       - "127.0.0.1:${VOLUNTRACK_PORT:-3000}:3000"
     healthcheck:

@@ -44,7 +44,7 @@ participation link before writing. Profile edits invalidate an existing identity
 verification in the same transaction as the edit and audit. Changes that can
 affect future assignments leave a durable review record. Participation will
 supply the live relationships, reservations, notifications and transactional
-confirmation. The documents module supplies verified identity results under D-016. [Eligibility decisions](decisions/eligibilitate-si-planificare.md)
+confirmation. The documents module supplies physical verification results under D-042.
 
 Planning detail, shift edits, publication checks and eligibility evaluation
 await relation reads sequentially on the existing transaction connection.
@@ -88,29 +88,19 @@ time for the Bucharest day. Attendance sends private change signals in a
 separate SSE feed and keeps contract metadata and QR codes out of those signals.
 [Attendance contract](CONTRACTS.md#c-007--api-de-prezență-qr-și-pontaj)
 
-The documents module supplies the verified identity result consumed by
-eligibility. A temporary review carries the volunteer's profile revision and the
-designated coordinator. It points to an authenticated, encrypted object in a
-private filesystem that is separate from PostgreSQL and the editorial image
-store. The synthetic Docker profile mounts that filesystem in memory. Request
-authorization is checked again before data leaves the process. The decision
-revokes photo access immediately and records a durable deletion deadline.
-The worker removes the object outside its database transaction. It then checks
-the current profile and publishes through a restricted SQL function on a
-dedicated database connection. The general application role cannot invoke
-that function. Expired
-reviews and orphaned files follow the same deletion workflow.
+The documents module records in-person identity outcomes. One assigned
+coordinator records the outcome for the current volunteer profile revision.
+The SQL write checks the event, accounts and assignment under lock and records
+the result, audit and eligibility work in one transaction. The app role has
+no direct permission to publish an outcome.
 
-Certificates use the event's verified contract metadata and validated
-timesheet credits for the selected Bucharest calendar dates. The issue stores
-the source revision IDs, skills confirmed by the issuer and template version.
-The organization counter advances in the transaction that inserts the issue.
-Download verifies the current sources and authorization. Audited cancellation
-and reissue preserve each prior number. Demo and official issuance use separate
-series. Official generation checks a configured digest for the association-approved
-template profile and reads authorized identification and signer fields from a
-private register. The database keeps a keyed fingerprint of those fields and
-the approval. Both PDFs leave space for external signature. [Documents contract](CONTRACTS.md#c-008--api-de-verificare-a-identității-și-documente-de-voluntariat)
+The official certificate and report use verified profile data, the coordinator
+account, the contract reference and validated timesheet credit. Numbering is
+transactional. Official template acceptance is tied to the configured digest.
+Archive copies retain the original rendering inputs and cancellation lineage.
+The archive has restricted access and survives account closure. The Privacy
+module publishes the versioned policy and processes due records with bounded
+PostgreSQL transactions. [Documents and privacy contracts](CONTRACTS.md)
 
 The approved direction is a separate React frontend (TypeScript, Vite, Tailwind) and a NestJS modular monolith (TypeScript) with REST/OpenAPI, SSE and PostgreSQL through Prisma. Docker Compose serves local development. Jest and PostgreSQL integration tests run in GitHub Actions. D-003 and D-005 through D-009 describe the approved technical and design constraints. D-012 through D-017 record the organizational clarifications. [Scope and acceptance criteria](PROJECT-BRIEF.md)
 
@@ -125,9 +115,11 @@ The approved direction is a separate React frontend (TypeScript, Vite, Tailwind)
 
 REST governs authenticated actions. The backend enforces access by event and permission. Access roles and volunteer roles are separate concepts. Assignment, capacity and offer changes use PostgreSQL transactions. Each FIFO queue belongs to an exact role and shift. An eligible volunteer who accepts a coordinator-authorized assignment enters that queue when capacity is unavailable. Accepting a FIFO offer confirms that authorized assignment after transactional revalidation. Job state and deadlines persist in PostgreSQL. The dashboard receives SSE updates after commit and retrieves the current state through REST after reconnecting. Historical aggregates, pilot activity and synthetic data remain distinct.
 
-D-009 requires Docker locally and PostgreSQL in Docker for integration tests. It permits managed PostgreSQL for public deployment while keeping the public backend containerized. Render and Neon are candidates pending hosted verification. A sleeping process cannot deliver the next offer until it resumes. Expired offers are rejected using the stored deadline. Email delivery requires a verified sender before the pilot.
+D-009 requires Docker locally and PostgreSQL in Docker for integration tests. It permits managed PostgreSQL for public deployment while keeping the public backend containerized. D-045 selects EC2 and encrypted RDS in Frankfurt, with production verification tracked separately. A sleeping process cannot deliver the next offer until it resumes. Expired offers are rejected using the stored deadline. Email delivery requires a verified sender before the pilot.
 
-Contracts and required documents remain with the association. The identity photo is temporary and outside the profile. D-016 approves a private upload, access limited to the assigned coordinator, and immediate deletion after verification. Activation with real data requires documented evidence and tested controls. D-017 covers generation of the official certificate and activity report, with signing outside VolunTrack. [Data protection and activation checks](../privacy/GDPR.md)
+The association checks identity, age and required documents in person. VolunTrack
+stores administrative confirmations and generates unsigned PDFs for physical
+signature. [Data protection and activation checks](../privacy/GDPR.md)
 
 ## Proposed screen inventory
 

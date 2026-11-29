@@ -137,7 +137,8 @@ export class PlanningService {
     return this.db.$transaction(async (tx) => {
       const actor = await this.identity.principal(tx, token);
       this.requireStaff(actor);
-      const event = await tx.planningEvent.create({ data: { ...data, organizationId: actor.organizationId } });
+      const event = await tx.planningEvent.create({ data: { ...data, organizationId: actor.organizationId,
+        demonstration: process.env.DOCUMENTS_DEMO === 'true' } });
       if (actor.role === 'COORDINATOR') {
         await tx.planningCoordinator.create({ data: { eventId: event.id, accountId: actor.id } });
         await auditPlanning(tx, event.id, actor.id, actor.id, 'COORDINATOR_ASSIGNED');
@@ -194,8 +195,8 @@ export class PlanningService {
         await auditPlanning(tx, eventId, actor.id, accountId, 'COORDINATOR_ASSIGNED');
       } else if (!granted && assignment?.revokedAt === null) {
         await tx.planningCoordinator.update({ where, data: { revokedAt: new Date() } });
-        await tx.identityPhotoReview.updateMany({
-          where: { eventId, coordinatorId: accountId, state: 'PENDING' }, data: { coordinatorId: null, viewedAt: null },
+        await tx.identityVerificationRequest.updateMany({
+          where: { eventId, coordinatorId: accountId }, data: { coordinatorId: null },
         });
         await auditPlanning(tx, eventId, actor.id, accountId, 'COORDINATOR_REVOKED');
       }

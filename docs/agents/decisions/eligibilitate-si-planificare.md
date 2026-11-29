@@ -39,9 +39,8 @@
 
 ## D-035 · Rezultatul verificării de identitate la confirmare
 
-- **Status:** approved
+- **Status:** superseded-by D-042
 - **Date:** 2026-11-26
-- **Confirmed:** 2026-11-26
 - **Rule:** Folosește data nașterii declarată pentru evaluarea preliminară. Confirmarea repartizării cere verificarea identității și a vârstei. Modificarea numelui, prenumelui sau datei nașterii invalidează verificarea atomic și se auditează fără valori personale. Modificarea datelor de contact menține rezultatul. Invalidarea notifică voluntarul și coordonatorii responsabili și cere reevaluarea repartizărilor viitoare. Participările finalizate își păstrează evidența.
 - **Delivery:** Eligibilitatea furnizează modelul rezultatului și verificarea obligatorie. Fluxul D-016 va furniza rezultatul verificat după încărcarea privată, verificarea manuală și ștergerea fotografiei. Activarea în producție a confirmării urmează după verificarea completă a fluxului D-016. Verificarea documentelor de participare rămâne distinctă conform Q-010.
 - **Why:** Verificarea trebuie să reprezinte profilul curent, iar evaluarea preliminară poate sprijini planificarea înainte de verificarea actului.

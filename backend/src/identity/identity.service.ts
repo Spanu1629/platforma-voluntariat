@@ -7,6 +7,9 @@ import { createHash, randomBytes } from 'node:crypto';
 import { verify } from 'argon2';
 import { Prisma, type IdentityAccount, type IdentityChallengePurpose } from '../generated/prisma/client';
 import { PrismaService } from '../prisma.service';
+import { privacyVersion } from '../privacy/privacy-policy';
+import { pilotEvaluationDate } from '../privacy/privacy-pilot';
+import { localDate } from '../eligibility/eligibility-rules';
 import {
   emailAddress, equalToken, hashPassword, HOUR, MINUTE, ORGANIZATION, uuid,
 } from './identity-input';
@@ -45,15 +48,28 @@ export class IdentityService {
 
   constructor(private readonly db: PrismaService, private readonly settings: IdentitySettings) {}
 
-  async register(address: unknown, locale: string): Promise<void> {
+  async register(address: unknown, locale: string, acknowledgedVersion: unknown): Promise<void> {
+    if (typeof acknowledgedVersion !== 'string' || !acknowledgedVersion || acknowledgedVersion.length > 40) {
+      throw new BadRequestException('A privacy notice version is required.');
+    }
+    if (acknowledgedVersion !== privacyVersion) throw new ConflictException('The privacy notice has a new version.');
     const email = emailAddress(address);
+    const pilotDate = pilotEvaluationDate();
+    if (pilotDate) {
+      pilotDate.setUTCDate(pilotDate.getUTCDate() + 30);
+      if (pilotDate.toISOString().slice(0, 10) <= localDate(new Date())) {
+        throw new ConflictException('Pilot registration has closed.');
+      }
+    }
     try {
       await this.db.$transaction(async (tx) => {
+        const now = new Date();
         const { id } = await tx.identityAccount.create({
-          data: { email, locale, role: 'VOLUNTEER', organizationId: ORGANIZATION },
+          data: { email, locale, role: 'VOLUNTEER', organizationId: ORGANIZATION,
+            privacyVersion, privacyLocale: locale, privacyAcknowledgedAt: now },
           select: { id: true },
         });
-        await enqueueChallenge(tx, id, 'VERIFY_EMAIL', new Date());
+        await enqueueChallenge(tx, id, 'VERIFY_EMAIL', now);
       });
     } catch (error) {
       if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error;
@@ -66,8 +82,8 @@ export class IdentityService {
       const target = await tx.identityAccount.findUnique({ where: { email }, select: { id: true } });
       if (!target) return;
       await lockAccount(tx, target.id);
-      const account = await tx.identityAccount.findUniqueOrThrow({ where: { id: target.id } });
-      if (account.disabledAt) return;
+      const account = await tx.identityAccount.findUnique({ where: { id: target.id } });
+      if (!account || account.disabledAt) return;
       if (purpose === 'VERIFY_EMAIL' && !account.emailVerifiedAt) {
         const action = account.role === 'VOLUNTEER' ? 'VERIFY_EMAIL' : 'ACTIVATE_STAFF';
         await enqueueChallenge(tx, target.id, action, new Date());
@@ -89,7 +105,8 @@ export class IdentityService {
     const passwordHash = await hashPassword(password);
     await this.db.$transaction(async (tx) => {
       await lockAccount(tx, challenge.accountId);
-      const account = await tx.identityAccount.findUniqueOrThrow({ where: { id: challenge.accountId } });
+      const account = await tx.identityAccount.findUnique({ where: { id: challenge.accountId } });
+      if (!account) throw invalidLink();
       const now = new Date();
       const eligible = !account.disabledAt && (purpose === 'RESET_PASSWORD'
         ? accountActive(account)
@@ -142,9 +159,9 @@ export class IdentityService {
       const valid = await verify(snapshot?.passwordHash ?? dummy, password);
       if (snapshot && valid && accountActive(snapshot)) {
         await lockAccount(tx, snapshot.id);
-        const account = await tx.identityAccount.findUniqueOrThrow({ where: { id: snapshot.id } });
+        const account = await tx.identityAccount.findUnique({ where: { id: snapshot.id } });
         // A reset that wins the account lock invalidates the verified credential.
-        if (account.passwordHash === snapshot.passwordHash && accountActive(account)) {
+        if (account && account.passwordHash === snapshot.passwordHash && accountActive(account)) {
           const token = randomBytes(32).toString('base64url');
           const issuedAt = new Date();
           await tx.identitySession.create({ data: {
@@ -185,8 +202,8 @@ export class IdentityService {
     const accountId = await this.sessionAccountId(tx, token);
     const key = digest(token!);
     await lockAccount(tx, accountId);
-    const account = await tx.identityAccount.findUniqueOrThrow({ where: { id: accountId } });
-    if (!accountActive(account)) throw new UnauthorizedException();
+    const account = await tx.identityAccount.findUnique({ where: { id: accountId } });
+    if (!account || !accountActive(account)) throw new UnauthorizedException();
     if (!refreshActivity) {
       if (await this.sessionAccountId(tx, token) !== accountId) throw new UnauthorizedException();
       return account;
@@ -206,8 +223,8 @@ export class IdentityService {
     authorize: (account: IdentityAccount) => void | Promise<void>,
   ) {
     const id = await this.sessionAccountId(tx, token);
-    const hint = await tx.identityAccount.findUniqueOrThrow({ where: { id } });
-    if (!accountActive(hint)) throw new UnauthorizedException();
+    const hint = await tx.identityAccount.findUnique({ where: { id } });
+    if (!hint || !accountActive(hint)) throw new UnauthorizedException();
     await authorize(hint);
     await lockAccounts(tx, [id, ...ids], hint.organizationId);
     const actor = await this.principal(tx, token);
@@ -227,20 +244,21 @@ export class IdentityService {
     return this.db.$transaction(async (tx) => {
       const account = await this.principal(tx, token);
       const where = { accountId: account.id };
-      if (changes && account.role !== 'VOLUNTEER') throw new ForbiddenException();
+      if (changes && account.role !== 'VOLUNTEER' &&
+          (account.role !== 'COORDINATOR' || Object.keys(changes).some((key) => key !== 'firstName' && key !== 'lastName'))) {
+        throw new ForbiddenException();
+      }
       const previous = await tx.identityProfile.findUnique({ where });
       const row = changes
         ? await tx.identityProfile.upsert({ where, create: { ...where, ...changes }, update: changes })
         : previous;
-      if (changes && (row?.firstName !== (previous?.firstName ?? null) ||
+      if (changes && account.role === 'VOLUNTEER' && (row?.firstName !== (previous?.firstName ?? null) ||
         row?.lastName !== (previous?.lastName ?? null) ||
         (row?.birthDate?.getTime() ?? null) !== (previous?.birthDate?.getTime() ?? null))) {
         const now = new Date();
         await audit(tx, account.id, account.id, 'IDENTITY_PROFILE_FIELDS_CHANGED', now);
         await tx.identityProfile.update({ where, data: { identityRevision: { increment: 1 } } });
-        await tx.identityPhotoReview.updateMany({
-          where, data: { state: 'DELETING', decision: null, decidedAt: null, viewedAt: null, cleanupAt: now },
-        });
+        await tx.identityVerificationRequest.deleteMany({ where });
         const invalidated = await tx.volunteerIdentityVerification.updateMany({
           where: { accountId: account.id, result: 'VERIFIED', invalidatedAt: null },
           data: { invalidatedAt: now },
@@ -252,6 +270,9 @@ export class IdentityService {
             subjectId: account.id, reason: 'IDENTITY_INVALIDATED',
           } });
         }
+      }
+      if (changes && account.role === 'VOLUNTEER' && row?.locality !== (previous?.locality ?? null)) {
+        await tx.identityVerificationRequest.deleteMany({ where });
       }
       return { ...identityView(account), firstName: row?.firstName ?? null, lastName: row?.lastName ?? null,
         birthDate: row?.birthDate?.toISOString().slice(0, 10) ?? null, phone: row?.phone ?? null,
@@ -314,7 +335,7 @@ export class IdentityService {
       const target = await tx.identityAccount.findFirst({
         where: { id, organizationId: actor.organizationId, role: { not: 'VOLUNTEER' } },
       });
-      if (!target) throw new NotFoundException();
+      if (!target || target.closedAt) throw new NotFoundException();
 
       const now = new Date();
       const roleChanged = 'role' in change && change.role !== target.role;

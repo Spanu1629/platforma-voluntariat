@@ -32,7 +32,7 @@ async function setup(count = 2, options = {}) {
       })), exceptions: [],
     } });
     if (!options.unverified) await fixtures.db.volunteerIdentityVerification.create({ data: {
-      accountId: volunteer.id, result: 'VERIFIED', verifiedAt: new Date(), verifierId: coordinator.id,
+      accountId: volunteer.id, result: 'VERIFIED', physical: true, verifiedAt: new Date(), verifierId: coordinator.id,
     } });
     await fixtures.db.trainingRecord.create({ data: {
       accountId: volunteer.id, type: 'GENERAL', domain: 'Sintetic', trainer: 'Formator',

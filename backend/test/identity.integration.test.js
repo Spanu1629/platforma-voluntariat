@@ -118,7 +118,8 @@ async function deliveredTo(email) {
 }
 
 async function register(email = syntheticAddress(), locale = 'ro') {
-  const response = await request('/register', { method: 'POST', body: { email, locale } });
+  const { version: privacyVersion } = await (await fetch(`${url}/privacy/policy?locale=${locale}`)).json();
+  const response = await request('/register', { method: 'POST', body: { email, locale, privacyVersion } });
   expect(response.status).toBe(202);
   return email;
 }
@@ -188,7 +189,8 @@ test('registration verifies email once and grants access to the pending voluntee
 
 test('registration acknowledges duplicate addresses without replacing the pending account or sending again', async () => {
   const email = syntheticAddress();
-  const create = (body) => request('/register', { method: 'POST', body });
+  const { version: privacyVersion } = await (await fetch(`${url}/privacy/policy`)).json();
+  const create = (body) => request('/register', { method: 'POST', body: { ...body, privacyVersion } });
   expect((await create({ email, password })).status).toBe(400);
   const first = await create({ email });
   const duplicate = await create({ email, locale: 'en' });
@@ -518,7 +520,7 @@ test('OpenAPI documents the identity operations and session security', async () 
   const document = await response.json();
   expect(document.paths['/identity/register'].post.requestBody).toBeDefined();
   const registration = document.paths['/identity/register'].post.requestBody.content['application/json'].schema;
-  expect(registration.required).toEqual(['email']);
+  expect(registration.required).toEqual(['email', 'privacyVersion']);
   expect(registration.properties).not.toHaveProperty('password');
   const verification = document.paths['/identity/email/verify'].post.requestBody.content['application/json'].schema;
   expect(verification.required).toEqual(['token', 'password']);

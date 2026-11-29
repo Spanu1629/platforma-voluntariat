@@ -20,6 +20,7 @@
 - PATTERN-012 · Job PostgreSQL confirmat în tranzacția efectelor · candidate
 - PATTERN-013 · Corecții versionate peste scanări păstrate · candidate
 - PATTERN-014 · Publicarea rezultatului după eliminarea unui obiect temporar · candidate
+- PATTERN-015 · Conservarea tranzacțională a evidenței la ștergerea unui cont · candidate
 
 ---
 
@@ -91,4 +92,9 @@
 ## PATTERN-014 · Publicarea rezultatului după eliminarea unui obiect temporar
 - **Status:** candidate
 - **How:** Revocă accesul și fixează o sarcină de ștergere în tranzacția care consemnează decizia. Execută ștergerea idempotentă în afara tranzacției. Recitește revizia și confirmă rezultatul numai după verificarea eliminării.
-- **Example:** [Workerul fotografiilor temporare](../../backend/src/documents/identity-photo-worker.ts).
+- **Example:** [Migrarea istorică a fluxului foto](../../backend/prisma/migrations/20261130000000_documents/migration.sql). Fluxul foto a fost retras prin D-042.
+
+## PATTERN-015 · Conservarea tranzacțională a evidenței la ștergerea unui cont
+- **Status:** candidate
+- **How:** Sub blocarea contului și a evenimentelor, copiază în arhivă numai evidența care trebuie păstrată potrivit scopului documentat, șterge graful activ și înregistrează ștergerea pentru reaplicare după o restaurare izolată. Reia operația numai pe baza stării persistente.
+- **Example:** [Migrarea de protecție a datelor](../../backend/prisma/migrations/20261130010000_gdpr_documents/migration.sql).

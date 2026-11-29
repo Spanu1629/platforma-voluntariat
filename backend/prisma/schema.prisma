@@ -73,6 +73,10 @@ model IdentityAccount {
   disabledAt       DateTime?           @db.Timestamptz(3)
   approvedAt       DateTime?           @db.Timestamptz(3)
   canApprove       Boolean             @default(false)
+  privacyVersion   String?
+  privacyLocale    String?
+  privacyAcknowledgedAt DateTime?       @db.Timestamptz(3)
+  closedAt         DateTime?            @db.Timestamptz(3)
   profile          IdentityProfile?
   sessions         IdentitySession[]
   challenges       IdentityChallenge[]
@@ -83,10 +87,11 @@ model IdentityAccount {
   verification     VolunteerIdentityVerification?
   participationRequests ParticipationRequest[]
   attendanceDocuments AttendanceDocument[]
-  identityPhotoReviews IdentityPhotoReview[]
+  identityVerificationRequests IdentityVerificationRequest[]
   certificateIssues CertificateIssue[]
 
   @@index([organizationId, role])
+  @@index([closedAt])
 }
 
 model IdentityProfile {
@@ -149,9 +154,11 @@ model IdentityAudit {
   actorId    String   @db.Uuid
   targetId   String   @db.Uuid
   action     String
+  reference  String?
   occurredAt DateTime @db.Timestamptz(3)
 
   @@index([targetId, occurredAt])
+  @@index([occurredAt])
 }
 
 model PlanningEvent {
@@ -160,13 +167,14 @@ model PlanningEvent {
   title          String?
   description    String?
   publishedAt    DateTime?             @db.Timestamptz(3)
+  demonstration  Boolean               @default(false)
   coordinators   PlanningCoordinator[]
   locations      PlanningLocation[]
   shifts         PlanningShift[]
   participationRequests ParticipationRequest[]
   attendanceDocuments AttendanceDocument[]
   attendancePolicy AttendancePolicy?
-  identityPhotoReviews IdentityPhotoReview[]
+  identityVerificationRequests IdentityVerificationRequest[]
   certificateIssues CertificateIssue[]
 
   @@index([organizationId, publishedAt])
@@ -268,6 +276,7 @@ model PlanningAudit {
   occurredAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([eventId, occurredAt])
+  @@index([occurredAt])
 }
 
 model VolunteerAvailability {
@@ -347,6 +356,8 @@ model VolunteerIdentityVerification {
   verifiedAt    DateTime                   @db.Timestamptz(3)
   verifierId    String                     @db.Uuid
   invalidatedAt DateTime?                  @db.Timestamptz(3)
+  physical      Boolean                    @default(false)
+  locality      String?
   account       IdentityAccount            @relation(fields: [accountId], references: [id])
 }
 
@@ -447,6 +458,7 @@ model ParticipationNotice {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([accountId, id])
+  @@index([createdAt])
 }
 
 enum TimesheetState {
@@ -476,6 +488,9 @@ model AttendanceDocument {
   confirmed            Boolean
   contractNumber       String?
   contractDate         DateTime?       @db.Date
+  contractEndedOn      DateTime?       @db.Date
+  retainThrough        DateTime?       @db.Date
+  retentionReference   String?
   minorChecksConfirmed Boolean
   verifiedAt           DateTime        @db.Timestamptz(3)
   verifiedBy           String          @db.Uuid
@@ -483,6 +498,7 @@ model AttendanceDocument {
   account              IdentityAccount @relation(fields: [accountId], references: [id])
 
   @@id([eventId, accountId])
+  @@index([contractEndedOn])
 }
 
 model AttendanceTimesheet {
@@ -553,29 +569,17 @@ model AttendanceRevision {
   @@index([placementId, occurredAt])
 }
 
-enum IdentityPhotoState {
-  PENDING
-  DELETING
-}
-
-model IdentityPhotoReview {
-  id              String                      @id @db.Uuid
-  accountId       String                      @unique @db.Uuid
-  eventId         String                      @db.Uuid
+model IdentityVerificationRequest {
+  id              String          @id @default(uuid()) @db.Uuid
+  accountId       String          @unique @db.Uuid
+  eventId         String          @db.Uuid
   profileRevision Int
-  coordinatorId   String?                     @db.Uuid
-  mediaType       String
-  state           IdentityPhotoState          @default(PENDING)
-  expiresAt       DateTime                    @db.Timestamptz(3)
-  decision        IdentityVerificationResult?
-  decidedAt       DateTime?                   @db.Timestamptz(3)
-  viewedAt        DateTime?                   @db.Timestamptz(3)
-  cleanupAt       DateTime                    @db.Timestamptz(3)
-  attempts        Int                         @default(0)
-  account         IdentityAccount             @relation(fields: [accountId], references: [id])
-  event           PlanningEvent               @relation(fields: [eventId], references: [id])
+  coordinatorId   String?         @db.Uuid
+  requestedAt     DateTime        @default(now()) @db.Timestamptz(3)
+  account         IdentityAccount @relation(fields: [accountId], references: [id])
+  event           PlanningEvent   @relation(fields: [eventId], references: [id])
 
-  @@index([cleanupAt])
+  @@index([eventId, requestedAt])
 }
 
 enum CertificateMode {
@@ -618,4 +622,28 @@ model CertificateIssue {
   @@unique([organizationId, series, number])
   @@unique([eventId, accountId, mode, operationId])
   @@index([accountId, issuedAt])
+}
+
+
+model PrivacyArchive {
+  id                 String    @id @default(uuid()) @db.Uuid
+  eventId            String    @db.Uuid
+  evidence           Json
+  contractEndedOn    DateTime? @db.Date
+  retainThrough      DateTime? @db.Date
+  retentionReference String?
+  archivedAt         DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([eventId, archivedAt])
+  @@index([contractEndedOn])
+}
+
+model PrivacyErasure {
+  id        String   @id @default(uuid()) @db.Uuid
+  scope     String
+  subjectId String   @db.Uuid
+  eventId   String?  @db.Uuid
+  erasedAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([erasedAt])
 }

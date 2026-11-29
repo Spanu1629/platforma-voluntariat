@@ -21,14 +21,18 @@
 - D-031 · Administrarea, publicarea și stocarea imaginilor
 
 ### [Documente](decisions/documente.md)
-- D-040 · Verificator nominal și fotografie temporară privată
-- D-041 · Documente oficiale și demonstrative, numerotare și reemitere
+- all superseded: see [DECISIONS-SUPERSEDED.md](DECISIONS-SUPERSEDED.md)
 
 ### [Eligibilitate si planificare](decisions/eligibilitate-si-planificare.md)
 - D-032 · Ziua locală și politica de pauze planificate
 - D-033 · Planificare, acces la evenimente și poziții
 - D-034 · Acces, reînnoire și anulare pentru instruiri
-- D-035 · Rezultatul verificării de identitate la confirmare
+
+### [Gdpr documente](decisions/gdpr-documente.md)
+- D-042 · Verificarea fizică a identității și a documentelor
+- D-043 · Emitere oficială VT și semnare fizică
+- D-044 · Retenția datelor și protecția evidențelor legale
+- D-045 · Transparență, guvernanță și furnizori GDPR
 
 ### [Identitate si acces](decisions/identitate-si-acces.md)
 - D-020 · Crearea conturilor și continuitatea administrării
@@ -56,7 +60,6 @@
 - D-013 · Evidența instruirilor finalizate
 - D-014 · Repartizare propusă de coordonator și rezervări tranzacționale
 - D-015 · Validarea automată a pontajelor conforme
-- D-016 · Verificarea identității și evidența documentelor
 - D-017 · Generarea adeverințelor și semnarea externă
 
 ---
@@ -172,10 +175,9 @@
 
 - **Status:** approved
 - **Date:** 2026-11-26
-- **Confirmed:** 2026-11-26
 - **Rule:** Administratorul gestionează imaginea principală a platformei din interfața web. Coordonatorul autorizat gestionează coperta și galeria evenimentului atribuit. O imagine nouă devine vizibilă publicului autorizat după procesare și publicare explicită. Imaginile din machete sunt orientative.
 - **Storage:** Păstrează fișierele în stocare persistentă de obiecte și metadatele și asocierile în PostgreSQL. Folosește Cloudflare R2 Standard în producție, cu jurisdicția `eu` stabilită la crearea bucketului. Pentru dezvoltare și testare locală folosește o soluție compatibilă S3 în Docker. Păstrează interfața de stocare independentă de furnizor. Configurează contul, bucketurile, permisiunile și credențialele în etapa dedicată.
-- **Processing:** Validează server-side tipul real al imaginii și limitele de octeți și pixeli. Optimizează cu Sharp și elimină metadatele EXIF. Aplică limite pe imagine, galerie, volum total și frecvența operațiilor relevante, cu monitorizare și alerte de consum. Valorile se stabilesc în planul etapei dedicate. Stocarea imaginilor editoriale este separată de fotografia temporară a actului, reglementată de D-016.
+- **Processing:** Validează server-side tipul real al imaginii și limitele de octeți și pixeli. Optimizează cu Sharp și elimină metadatele EXIF. Aplică limite pe imagine, galerie, volum total și frecvența operațiilor relevante, cu monitorizare și alerte de consum. Valorile se stabilesc în planul etapei dedicate. Infrastructura editorială rămâne în domeniul D-031 după retragerea fluxului foto (D-042).
 - **Why:** Echipa asociației poate actualiza conținutul din interfață. Stocarea persistă independent de procesul aplicației, iar limitele reduc consumul accidental.
 - **Evidence:** [Cerința de produs și ordinea de livrare](PROJECT-BRIEF.md#imagini-ale-platformei-și-ale-evenimentelor) · [Jurisdicții Cloudflare R2](https://developers.cloudflare.com/r2/reference/data-location/) · [Facturare Cloudflare R2](https://developers.cloudflare.com/r2/pricing/) · [Sharp](https://sharp.pixelplumbing.com/api-constructor/)
 - **Source:** user · confidence high

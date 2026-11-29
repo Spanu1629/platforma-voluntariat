@@ -49,7 +49,7 @@ Surse pentru termenii de produs. [Cerințe aprobate](docs/agents/PROJECT-BRIEF.m
 | Pauză efectuată | Interval marcat de voluntar în timpul turei, dedus din prezență la calculul orelor. |
 | Pontaj | Evidența intervalelor de prezență și pauzelor efectuate. Pontajul complet și conform se validează automat pe baza prezenței validate. |
 | Ore de voluntariat (volunteering hours) | Timpul de prezență din interiorul turei, cu pauzele efectuate deduse o singură dată. |
-| Verificarea identității | Confirmarea identității și vârstei de către coordonatorul autorizat, pe baza fotografiei actului încărcate privat în aplicație și șterse imediat după verificare. Aplicația păstrează rezultatul, data și persoana responsabilă. |
+| Verificarea identității | Confirmarea identității și vârstei de către coordonatorul autorizat, prin prezentarea actelor fizic la asociație. Aplicația păstrează rezultatul, data și persoana responsabilă. |
 | Contract de voluntariat | Document întocmit, semnat, înregistrat și păstrat manual de asociație. VolunTrack ține evidența administrativă a contractului și a verificării documentelor. |
 | Certificat de voluntariat (volunteering certificate) | PDF numerotat, generat pe baza datelor și orelor validate. Coordonatorul autorizat descarcă certificatul și raportul anexat, le semnează extern și le înmânează voluntarului. Documentele demonstrative au serie și marcaj proprii. |
 | Raport de activitate | Document anexat certificatului de voluntariat, cu activitățile prestate, atribuțiile asumate și aptitudinile dobândite. |

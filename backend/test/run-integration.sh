@@ -6,7 +6,6 @@ project="voluntrack-test-$$"
 export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
 export MIGRATOR_PASSWORD="$(openssl rand -hex 32)"
 export APP_PASSWORD="$(openssl rand -hex 32)"
-export DOCUMENTS_WORKER_PASSWORD="$(openssl rand -hex 32)"
 export VOLUNTRACK_PORT=0
 # Keep the container used for readiness disconnected from any real mail transport.
 export IDENTITY_MAIL_TRANSPORT=disabled
@@ -14,8 +13,9 @@ export IDENTITY_PUBLIC_URL=
 export IDENTITY_SECRET=
 export IDENTITY_MAIL_FROM=
 export RESEND_API_KEY=
+export DOCUMENTS_DEMO=false
+export PRIVACY_PILOT_EVALUATED_ON=
 export IDENTITY_TRUSTED_PROXIES=
-export TEST_DOCUMENTS_WORKER_URL="postgresql://voluntrack_documents_worker:${DOCUMENTS_WORKER_PASSWORD}@db:5432/voluntrack"
 export TEST_APP_URL="postgresql://voluntrack_app:${APP_PASSWORD}@db:5432/voluntrack"
 export TEST_BACKEND_URL="http://backend:3000"
 
@@ -44,7 +44,11 @@ compose run --rm --no-deps migrate npm exec -- prisma migrate diff \
   --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code
 compose run --rm --no-deps \
   --volume "$PWD/backend/test:/app/test:ro" \
-  --env TEST_APP_URL --env TEST_BACKEND_URL --env TEST_DOCUMENTS_WORKER_URL migrate npm test
+  --env TEST_APP_URL --env TEST_BACKEND_URL migrate npm test
+
+source backend/test/restore-privacy.sh
+verify_restore
+verify_upgrade
 
 url="http://$(compose port backend 3000)/health/ready"
 backend_id="$(compose ps -q backend)"
