@@ -15,6 +15,7 @@
 - C-005 · API de planificare, disponibilitate și integrarea eligibilității · provided
 - C-006 · API de participare, repartizare și listă de așteptare · provided
 - C-007 · API de prezență, QR și pontaj · provided
+- C-008 · API de verificare a identității și documente de voluntariat · provided
 - C-003 · Livrarea tranzacțională prin Resend · external
 
 ---
@@ -76,6 +77,15 @@
 - **Updates:** `GET /attendance/updates` livrează semnale autentificate după commit. La conectare și reconectare clientul recitește REST. Datele despre documente și QR-ul brut nu apar în semnale.
 - **Consumers:** [Teste HTTP și PostgreSQL](../../backend/test/attendance.integration.test.js), C-006 pentru confirmarea și închiderea repartizării și clientul care va consuma OpenAPI.
 - **Evidence:** D-038, D-039 și aprobarea planului Prezență, QR și pontaj la 29.11.2026.
+
+## C-008 · API de verificare a identității și documente de voluntariat
+- **Status:** approved
+- **Confirmed:** 2026-11-29
+- **Interface:** API privat sub `/documents`, descris în OpenAPI. Încărcarea fotografiei acceptă corp binar JPEG sau PNG. Verificatorul desemnat citește fotografia prin backend și consemnează decizia. Proprietarul citește starea. Sesiunea și protecția CSRF urmează C-004.
+- **Verification:** Accesul urmează D-040. Ștergerea este persistentă și se reia după restart. Rezultatul devine eligibil pentru consum numai după ștergere și validarea reviziei curente.
+- **Issuance:** Operatorii autorizați emit, anulează și reemit setul conform D-041. Backendul alege modul demonstrativ sau oficial pe baza configurației. Numerele sunt separate pe serie. O cheie de operație reluată întoarce aceeași emitere în cadrul modului. Coordonatorul atribuit descarcă ambele PDF-uri prin backend. Sursa corectată cere anulare și reemitere cu număr nou. Emiterea oficială completează șabloanele validate, lasă spații pentru semnare externă și livrează PDF-uri fără marcaj demonstrativ. Actele oficiale pot fi generate numai pentru configurația și sursele aprobate de asociație.
+- **Consumers:** [Teste HTTP și PostgreSQL](../../backend/test/documents.integration.test.js), eligibilitatea, participarea, prezența și clientul care consumă OpenAPI.
+- **Evidence:** D-040, D-041 și aprobarea planului Documente.
 
 ## Consumed
 No provider interfaces have been identified.

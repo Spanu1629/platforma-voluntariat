@@ -25,6 +25,8 @@
 - Q-014 · Cum se leagă lista de așteptare FIFO de repartizarea decisă de coordonator? · _answered_
 - Q-015 · Cum se încarcă, verifică și șterge fotografia actului? · _answered_
 - Q-020 · Cum validăm compatibilitatea cu AWS RDS și pg 9?
+- Q-021 · Ce stocare temporară și ce retenție aprobă asociația pentru acte reale?
+- Q-022 · Ce șabloane, surse și semnatari aprobă asociația pentru emiterea oficială?
 
 ### [Identitate si acces](questions/identitate-si-acces.md)
 - Q-016 · Cum se activează și se administrează conturile privilegiate? · _answered_
@@ -152,3 +154,18 @@
 - **Who answers:** Responsabilul proiectului confirmă disponibilitatea mediului de staging și momentul validării.
 - **Proposed answer:** Pe RDS, verifică readiness, starea migrărilor și citirile tranzacționale cu rolurile distincte, CA AWS și `sslmode=verify-full`. Verifică respingerea unui CA greșit. Pentru pg 9, repetă suita PostgreSQL cu versiuni Prisma compatibile când sunt disponibile.
 - **Answer:** Pending. Validările sunt amânate până la disponibilitatea mediului și a versiunilor.
+
+
+## Q-021 · Ce stocare temporară și ce retenție aprobă asociația pentru acte reale?
+- **Status:** open
+- **Blocks:** Activarea fluxului pentru acte reale.
+- **Who answers:** Asociația și responsabilul proiectului.
+- **Answer:** Pending pentru furnizor, durata maximă, datele vizibile și probele de ștergere. D-040 aprobă parametrii probei sintetice.
+- **Recorded as:** [Criteriile de activare](../privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale).
+
+## Q-022 · Ce șabloane, surse și semnatari aprobă asociația pentru emiterea oficială?
+- **Status:** open
+- **Blocks:** Activarea emiterii oficiale.
+- **Who answers:** Asociația și responsabilul proiectului.
+- **Answer:** Pending pentru șabloane, sursele câmpurilor, seriile și semnatarii autorizați. D-041 aprobă implementarea ambelor moduri și condiționează activarea emiterii oficiale de aceste confirmări.
+- **Recorded as:** [D-041](decisions/documente.md#d-041--documente-oficiale-și-demonstrative-numerotare-și-reemitere).

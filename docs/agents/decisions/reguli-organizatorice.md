@@ -49,6 +49,7 @@
 ## D-017 · Generarea adeverințelor și semnarea externă
 - **Status:** approved
 - **Date:** 2026-11-19
+- **Confirmed:** 2026-11-29
 - **Rule:** Generează PDF-urile certificatului de voluntariat și raportului de activitate pe baza datelor și orelor validate, cu informațiile legal aplicabile. Coordonatorul autorizat le descarcă, le semnează în afara aplicației și le înmânează voluntarului. Fluxul nu include semnătură electronică sau încărcarea documentelor semnate. Păstrează numerotarea, auditul, anularea justificată, reemiterea cu număr nou și legătura cu documentul anterior. Folosește serie distinctă și marcajul „DEMONSTRAȚIE — nu atestă activitate de voluntariat” pentru pilot.
 - **Why:** Aplicația generează documentele, iar asociația asigură semnarea și eliberarea.
 - **Evidence:** Fluxul final aprobat de responsabilul proiectului la 19.11.2026, consemnat la Q-013. [Documente și statistici](../PROJECT-BRIEF.md#comunicare-documente-și-statistici)

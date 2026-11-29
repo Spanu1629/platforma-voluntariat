@@ -20,6 +20,10 @@
 - D-019 · Fundal pentru secțiunile care grupează carduri
 - D-031 · Administrarea, publicarea și stocarea imaginilor
 
+### [Documente](decisions/documente.md)
+- D-040 · Verificator nominal și fotografie temporară privată
+- D-041 · Documente oficiale și demonstrative, numerotare și reemitere
+
 ### [Eligibilitate si planificare](decisions/eligibilitate-si-planificare.md)
 - D-032 · Ziua locală și politica de pauze planificate
 - D-033 · Planificare, acces la evenimente și poziții

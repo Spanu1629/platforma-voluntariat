@@ -170,7 +170,11 @@ export class PlanningService {
 
   async assign(token: string | undefined, eventId: string, accountId: string, granted: boolean): Promise<void> {
     await this.db.$transaction(async (tx) => {
-      const actor = await this.identity.principal(tx, token);
+      const actorId = await this.identity.sessionAccountId(tx, token);
+      const hint = await tx.identityAccount.findUniqueOrThrow({ where: { id: actorId }, select: { role: true } });
+      const actor = hint.role === 'ADMIN'
+        ? await this.identity.principalWithAccounts(tx, token, [accountId], (account) => this.requireStaff(account))
+        : await this.identity.principal(tx, token);
       this.requireStaff(actor);
       if (actor.role !== 'ADMIN') {
         await this.authorizeEvent(tx, eventId, actor);
@@ -190,6 +194,9 @@ export class PlanningService {
         await auditPlanning(tx, eventId, actor.id, accountId, 'COORDINATOR_ASSIGNED');
       } else if (!granted && assignment?.revokedAt === null) {
         await tx.planningCoordinator.update({ where, data: { revokedAt: new Date() } });
+        await tx.identityPhotoReview.updateMany({
+          where: { eventId, coordinatorId: accountId, state: 'PENDING' }, data: { coordinatorId: null, viewedAt: null },
+        });
         await auditPlanning(tx, eventId, actor.id, accountId, 'COORDINATOR_REVOKED');
       }
     });

@@ -19,10 +19,19 @@ function integration() {
     process.env.IDENTITY_PUBLIC_URL = origin;
     process.env.IDENTITY_SECRET = randomBytes(32).toString('hex');
     process.env.IDENTITY_MAIL_TRANSPORT = 'disabled';
+    await start();
+  });
+
+  async function start() {
     app = await createApplication({ logger: false, abortOnError: false });
     await app.listen(0, '127.0.0.1');
     url = await app.getUrl();
-  });
+  }
+
+  async function restart() {
+    await app?.close();
+    await start();
+  }
 
   afterAll(async () => {
     await app?.close();
@@ -43,7 +52,7 @@ function integration() {
     return { id: row.id, raw, cookie: `__Host-voluntrack-session=${raw}` };
   }
 
-  async function request(path, { method = 'GET', actor, body, signal, csrf = true } = {}) {
+  async function request(path, { method = 'GET', actor, body, raw, contentType, signal, csrf = true } = {}) {
     const jar = actor ? [actor.cookie] : [];
     const headers = { Origin: origin };
     if (method !== 'GET' && csrf) {
@@ -53,8 +62,8 @@ function integration() {
       headers['X-CSRF-Token'] = (await proof.json()).token;
     }
     if (jar.length) headers.Cookie = jar.join('; ');
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
-    return fetch(url + path, { method, headers, signal, body: body === undefined ? undefined : JSON.stringify(body) });
+    if (raw !== undefined || body !== undefined) headers['Content-Type'] = contentType ?? 'application/json';
+    return fetch(url + path, { method, headers, signal, body: raw ?? (body === undefined ? undefined : JSON.stringify(body)) });
   }
 
   async function json(path, options, status = 200) {
@@ -63,7 +72,7 @@ function integration() {
     return response.json();
   }
 
-  return { get db() { return db; }, get app() { return app; }, account, request, json };
+  return { get db() { return db; }, get app() { return app; }, account, request, json, restart };
 }
 
 async function observeTransactionQueries(action) {

@@ -237,6 +237,10 @@ export class IdentityService {
         (row?.birthDate?.getTime() ?? null) !== (previous?.birthDate?.getTime() ?? null))) {
         const now = new Date();
         await audit(tx, account.id, account.id, 'IDENTITY_PROFILE_FIELDS_CHANGED', now);
+        await tx.identityProfile.update({ where, data: { identityRevision: { increment: 1 } } });
+        await tx.identityPhotoReview.updateMany({
+          where, data: { state: 'DELETING', decision: null, decidedAt: null, viewedAt: null, cleanupAt: now },
+        });
         const invalidated = await tx.volunteerIdentityVerification.updateMany({
           where: { accountId: account.id, result: 'VERIFIED', invalidatedAt: null },
           data: { invalidatedAt: now },
@@ -306,9 +310,7 @@ export class IdentityService {
   async changeStaff(token: string | undefined, id: string, change: { disabled: boolean } | { role: 'ADMIN' | 'COORDINATOR' }) {
     await this.db.$transaction(async (tx) => {
       await lockAdministration(tx);
-      const actor = await this.principal(tx, token);
-      this.requireAdmin(actor);
-      await lockAccount(tx, id);
+      const actor = await this.principalWithAccounts(tx, token, [id], (account) => this.requireAdmin(account));
       const target = await tx.identityAccount.findFirst({
         where: { id, organizationId: actor.organizationId, role: { not: 'VOLUNTEER' } },
       });
@@ -345,8 +347,7 @@ export class IdentityService {
   async setDelegation(token: string | undefined, id: string, granted: boolean): Promise<void> {
     await this.db.$transaction(async (tx) => {
       await lockAdministration(tx);
-      const actor = await this.principal(tx, token);
-      this.requireAdmin(actor);
+      const actor = await this.principalWithAccounts(tx, token, [id], (account) => this.requireAdmin(account));
       const result = await tx.identityAccount.updateMany({
         where: { id, organizationId: actor.organizationId, role: 'COORDINATOR', canApprove: !granted },
         data: { canApprove: granted },

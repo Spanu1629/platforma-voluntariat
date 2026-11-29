@@ -1,0 +1,9 @@
+services:
+  backend:
+    environment:
+      DOCUMENTS_DEMO: "true"
+      DOCUMENTS_PHOTO_DIR: /run/voluntrack-documents
+      DOCUMENTS_PHOTO_KEY: ${DOCUMENTS_PHOTO_KEY:?Set a separate key for synthetic photos}
+      DOCUMENTS_WORKER_URL: postgresql://voluntrack_documents_worker:${DOCUMENTS_WORKER_PASSWORD:?Set the synthetic documents worker password}@db:5432/voluntrack
+    tmpfs:
+      - /run/voluntrack-documents:uid=1000,gid=1000,mode=0700,size=64m,nosuid,nodev,noexec

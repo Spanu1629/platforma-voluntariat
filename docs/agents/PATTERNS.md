@@ -19,6 +19,7 @@
 - PATTERN-011 · Blocarea contului în organizație înaintea evenimentului · candidate
 - PATTERN-012 · Job PostgreSQL confirmat în tranzacția efectelor · candidate
 - PATTERN-013 · Corecții versionate peste scanări păstrate · candidate
+- PATTERN-014 · Publicarea rezultatului după eliminarea unui obiect temporar · candidate
 
 ---
 
@@ -86,3 +87,8 @@
 - **Status:** candidate
 - **How:** Păstrează momentele înregistrate de scanări. Scrie intervalele corectate, autorul, motivul și rezultatul recalculării într-o revizie nouă. Actualizează starea pontajului în aceeași tranzacție, sub blocarea care protejează cumulul zilnic.
 - **Example:** [Corecția pontajului](../../backend/src/attendance/attendance.service.ts) și [testele de integrare](../../backend/test/attendance.integration.test.js).
+
+## PATTERN-014 · Publicarea rezultatului după eliminarea unui obiect temporar
+- **Status:** candidate
+- **How:** Revocă accesul și fixează o sarcină de ștergere în tranzacția care consemnează decizia. Execută ștergerea idempotentă în afara tranzacției. Recitește revizia și confirmă rezultatul numai după verificarea eliminării.
+- **Example:** [Workerul fotografiilor temporare](../../backend/src/documents/identity-photo-worker.ts).

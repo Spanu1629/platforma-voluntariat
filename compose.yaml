@@ -7,6 +7,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       MIGRATOR_PASSWORD: ${MIGRATOR_PASSWORD:?Set MIGRATOR_PASSWORD}
       APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD}
+      DOCUMENTS_WORKER_PASSWORD: ${DOCUMENTS_WORKER_PASSWORD:-}
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./backend/docker/postgres/init.sh:/docker-entrypoint-initdb.d/10-voluntrack.sh:ro
