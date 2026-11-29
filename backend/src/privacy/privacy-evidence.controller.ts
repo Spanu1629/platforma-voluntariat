@@ -100,13 +100,13 @@ export class PrivacyEvidenceController {
       const { endedOn, hold } = retentionInput(body, now, true);
       const retainThrough = hold?.retainThrough ?? null;
       const retentionReference = hold?.retentionReference ?? null;
-      const [{ updated }] = await tx.$queryRaw<{ updated: boolean }[]>`
-        SELECT public.privacy_archive_set_retention(${eventId}::uuid, ${id}::uuid, ${endedOn}::date,
-          ${retainThrough}::date, ${retentionReference}::text, ${hold !== undefined}::boolean) AS updated
+      const [updated] = await tx.$queryRaw<{ endedOn: Date; retainThrough: Date | null }[]>`
+        SELECT * FROM public.privacy_archive_set_retention(${eventId}::uuid, ${id}::uuid, ${endedOn}::date,
+          ${retainThrough}::date, ${retentionReference}::text, ${hold !== undefined}::boolean)
       `;
       if (!updated) throw new NotFoundException();
       await auditPlanning(tx, eventId, actor.id, id, 'ARCHIVE_RETENTION_UPDATED');
-      return { endedOn: endedOn.toISOString().slice(0, 10), retainThrough: retainThrough?.toISOString().slice(0, 10) ?? null };
+      return { endedOn: updated.endedOn.toISOString().slice(0, 10), retainThrough: updated.retainThrough?.toISOString().slice(0, 10) ?? null };
     });
   }
 
@@ -129,7 +129,7 @@ export class PrivacyEvidenceController {
     const evidence = await this.readEvidence(request, eventId, archiveId, ['ADMIN', 'COORDINATOR']);
     const record = evidence.issues?.find((issue) => issue.id === id && issue.mode === 'OFFICIAL');
     const snapshot = record?.snapshot as unknown as CertificateSnapshot | undefined;
-    if (!record || !snapshot?.official || record.canceledAt) throw new NotFoundException();
+    if (!record || (!snapshot?.official && !snapshot?.legacyPdfs) || record.canceledAt) throw new NotFoundException();
     const row = { ...record, issuedAt: new Date(record.issuedAt), from: new Date(record.from), to: new Date(record.to) };
     const bytes = await certificatePdf(row, snapshot, kind, snapshot.official);
     await this.readEvidence(request, eventId, archiveId, ['ADMIN', 'COORDINATOR']);

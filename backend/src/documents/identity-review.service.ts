@@ -11,10 +11,19 @@ function view(row: IdentityVerificationRequest) {
   return { id: row.id, eventId: row.eventId, accountId: row.accountId, coordinatorId: row.coordinatorId, profileRevision: row.profileRevision, requestedAt: row.requestedAt };
 }
 
-async function openParticipation(tx: Prisma.TransactionClient, eventId: string, accountId: string) {
-  if (!await tx.participationRequest.findFirst({ where: { eventId, accountId, closedAt: null }, select: { id: true } })) {
-    throw new NotFoundException();
-  }
+function verificationParticipation(eventId: string): Prisma.ParticipationRequestWhereInput {
+  return { eventId, OR: [
+    { closedAt: null },
+    { placements: { some: { timesheet: { is: { OR: [
+      { validatedMilliseconds: { gt: 0 } }, { intervals: { some: {} } },
+    ] } } } } },
+  ] };
+}
+
+async function requireParticipation(tx: Prisma.TransactionClient, eventId: string, accountId: string) {
+  if (!await tx.participationRequest.findFirst({
+    where: { ...verificationParticipation(eventId), accountId }, select: { id: true },
+  })) throw new NotFoundException();
 }
 
 @Injectable()
@@ -24,7 +33,7 @@ export class IdentityReviewService {
   async start(token: string | undefined, eventId: string) {
     return this.db.$transaction(async (tx) => {
       const { actor, now } = await documentScope(tx, this.identity, token, eventId, [], ['VOLUNTEER']);
-      await openParticipation(tx, eventId, actor.id);
+      await requireParticipation(tx, eventId, actor.id);
       const profile = await tx.identityProfile.findUnique({ where: { accountId: actor.id } });
       if (!profile?.firstName || !profile.lastName || !profile.birthDate) throw new ConflictException('Complete the identity profile.');
       const current = await tx.volunteerIdentityVerification.findUnique({ where: { accountId: actor.id } });
@@ -34,7 +43,7 @@ export class IdentityReviewService {
       const pending = await tx.identityVerificationRequest.findUnique({ where: { accountId: actor.id } });
       if (pending?.profileRevision === profile.identityRevision) {
         const stillOpen = await tx.participationRequest.findFirst({
-          where: { eventId: pending.eventId, accountId: actor.id, closedAt: null }, select: { id: true },
+          where: { ...verificationParticipation(pending.eventId), accountId: actor.id }, select: { id: true },
         });
         if (stillOpen) throw new ConflictException('An identity review is already in progress.');
       }
@@ -54,7 +63,7 @@ export class IdentityReviewService {
       const result = await tx.volunteerIdentityVerification.findUnique({ where: { accountId: actor.id } });
       const request = await tx.identityVerificationRequest.findUnique({ where: { accountId: actor.id } });
       const pending = request && await tx.participationRequest.findFirst({
-        where: { eventId: request.eventId, accountId: actor.id, closedAt: null }, select: { id: true },
+        where: { ...verificationParticipation(request.eventId), accountId: actor.id }, select: { id: true },
       });
       return {
         result: result && (!result.physical || result.invalidatedAt) ? 'INVALIDATED' : result?.result ?? null,
@@ -69,7 +78,8 @@ export class IdentityReviewService {
       const { actor } = await documentScope(tx, this.identity, token, eventId, [], ['ADMIN', 'COORDINATOR']);
       const rows = await tx.identityVerificationRequest.findMany({
         where: {
-          eventId, account: { participationRequests: { some: { eventId, closedAt: null } } },
+          eventId, account: { disabledAt: null, activatedAt: { not: null }, emailVerifiedAt: { not: null },
+            participationRequests: { some: verificationParticipation(eventId) } },
           ...(actor.role === 'COORDINATOR' ? { coordinatorId: actor.id } : {}),
         },
         orderBy: { requestedAt: 'asc' },
@@ -125,7 +135,9 @@ export class IdentityReviewService {
       const row = await tx.identityVerificationRequest.findUnique({ where: { id } });
       if (!row ||
           (actor.role === 'COORDINATOR' && actor.id !== row.coordinatorId)) throw new NotFoundException();
-      await openParticipation(tx, hint.eventId, row.accountId);
+      const volunteer = await tx.identityAccount.findUnique({ where: { id: row.accountId } });
+      if (!volunteer || !accountActive(volunteer)) throw new NotFoundException();
+      await requireParticipation(tx, hint.eventId, row.accountId);
       const profile = await tx.identityProfile.findUnique({
         where: { accountId: row.accountId }, select: { identityRevision: true },
       });

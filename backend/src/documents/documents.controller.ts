@@ -75,7 +75,7 @@ export class DocumentsController {
   }
 
   @Post('identity/events/:eventId/requests')
-  @ApiOperation({ summary: 'Request an in-person identity verification for a current participation.' })
+  @ApiOperation({ summary: 'Request an in-person identity verification for a current participation or documented attendance.' })
   @ApiHeader(csrf)
   @ApiBody({ schema: object({}) })
   @ApiResponse({ status: 201, schema: reviewView })

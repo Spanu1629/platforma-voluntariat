@@ -165,11 +165,14 @@ export class CertificatesService {
   }> {
     if (row.canceledAt) return { status: 'CANCELED' };
     const context = await certificateContext(tx, row.eventId, row.accountId);
-    const { skills: _skills, milliseconds: _milliseconds, activities: previous, officialFingerprint: _legacy, official, ...original } = snapshot(row);
+    const { skills: _skills, milliseconds: _milliseconds, activities: previous, officialFingerprint: _legacy, official, legacyPdfs, ...original } = snapshot(row);
     if (!isDeepStrictEqual(context, original)) return { status: 'STALE' };
     const activities = await certificateCredits(tx, row.eventId, row.accountId, row);
     if (!isDeepStrictEqual(activities, previous)) return { status: 'STALE' };
     if (row.mode === 'DEMO') return { status: 'ISSUED' };
+    if (row.templateVersion === templateVersion && legacyPdfs?.certificate && legacyPdfs.report) {
+      return { status: 'ISSUED' };
+    }
     if (!official || authority.mode !== 'OFFICIAL') return { status: 'STALE' };
     const currentFields = await this.policy.officialFields(tx, authority, { ...row, coordinatorId: official.coordinatorId });
     return currentFields && isDeepStrictEqual(currentFields, official)

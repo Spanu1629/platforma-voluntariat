@@ -8,8 +8,8 @@ export const demoSeries = 'DEMO';
 export const templateVersion = 1;
 export const officialTemplateVersion = 2;
 
-export function documentNumber(row: Pick<CertificateIssue, 'mode' | 'series' | 'number'>) {
-  return row.series + '-' + (row.mode === 'OFFICIAL' ? String(row.number).padStart(4, '0') : row.number);
+export function documentNumber(row: Pick<CertificateIssue, 'mode' | 'series' | 'number' | 'templateVersion'>) {
+  return row.series + '-' + (row.mode === 'OFFICIAL' && row.templateVersion === officialTemplateVersion ? String(row.number).padStart(4, '0') : row.number);
 }
 export const demoMark = 'DEMONSTRAȚIE — nu atestă activitate de voluntariat';
 export type PdfKind = 'certificate' | 'report';
@@ -24,6 +24,11 @@ function duration(milliseconds: number) {
 }
 
 export async function certificatePdf(row: CertificateIssue, snapshot: CertificateSnapshot, kind: PdfKind, official?: OfficialPdfFields) {
+  if (row.mode === 'OFFICIAL' && row.templateVersion === templateVersion) {
+    const original = snapshot.legacyPdfs?.[kind];
+    if (!original?.startsWith('JVBERi0')) throw new Error('Original official document is missing.');
+    return Buffer.from(original, 'base64');
+  }
   if (row.mode === 'OFFICIAL' ? row.templateVersion !== officialTemplateVersion || !official : row.templateVersion !== templateVersion) {
     throw new Error('Unsupported certificate template version or mode.');
   }

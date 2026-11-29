@@ -21,6 +21,7 @@ export type CertificateSnapshot = {
   skills: string[];
   official?: OfficialPdfFields;
   officialFingerprint?: string;
+  legacyPdfs?: { certificate: string; report: string };
 };
 
 export function dateString(value: Date) { return value.toISOString().slice(0, 10); }

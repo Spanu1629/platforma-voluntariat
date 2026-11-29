@@ -1,5 +1,19 @@
 BEGIN;
 
+-- Version 1 did not persist the official PDF fields. Preserve the originals
+-- before removing the old rendering source if the feature was ever used.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM "CertificateIssue" c WHERE c.mode = 'OFFICIAL' AND c."templateVersion" = 1
+      AND (coalesce(left(c.snapshot->'legacyPdfs'->>'certificate', 7), '') <> 'JVBERi0'
+        OR coalesce(left(c.snapshot->'legacyPdfs'->>'report', 7), '') <> 'JVBERi0')
+  ) THEN
+    RAISE EXCEPTION 'Import the original official PDFs before migrating. See docs/privacy/restore.md.';
+  END IF;
+END;
+$$;
+
 ALTER TABLE "IdentityAccount"
   ADD COLUMN "privacyVersion" TEXT,
   ADD COLUMN "privacyLocale" TEXT,
@@ -67,11 +81,20 @@ BEGIN
   JOIN public."IdentityAccount" v ON v.id = r."accountId" AND v."organizationId" = e."organizationId"
   JOIN public."IdentityAccount" c ON c.id = reviewer AND c."organizationId" = e."organizationId"
   JOIN public."PlanningCoordinator" pc ON pc."eventId" = e.id AND pc."accountId" = c.id AND pc."revokedAt" IS NULL
-  JOIN public."ParticipationRequest" pr ON pr."eventId" = e.id AND pr."accountId" = v.id AND pr."closedAt" IS NULL
   WHERE r.id = review_id AND r."coordinatorId" = reviewer AND r."profileRevision" = revision
     AND v.role = 'VOLUNTEER' AND v."disabledAt" IS NULL AND v."activatedAt" IS NOT NULL AND v."emailVerifiedAt" IS NOT NULL
     AND c.role = 'COORDINATOR' AND c."disabledAt" IS NULL AND c."activatedAt" IS NOT NULL AND c."emailVerifiedAt" IS NOT NULL
-    AND p."firstName" IS NOT NULL AND p."lastName" IS NOT NULL AND p."birthDate" IS NOT NULL;
+    AND p."firstName" IS NOT NULL AND p."lastName" IS NOT NULL AND p."birthDate" IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM public."ParticipationRequest" pr
+      WHERE pr."eventId" = e.id AND pr."accountId" = v.id AND (pr."closedAt" IS NULL OR EXISTS (
+        SELECT 1 FROM public."ParticipationPlacement" pl
+        JOIN public."AttendanceTimesheet" t ON t."placementId" = pl.id
+        WHERE pl."requestId" = pr.id AND (t."validatedMilliseconds" > 0 OR EXISTS (
+          SELECT 1 FROM public."AttendanceInterval" i WHERE i."placementId" = pl.id
+        ))
+      ))
+    );
   IF NOT FOUND THEN RETURN false; END IF;
 
   INSERT INTO public."VolunteerIdentityVerification" ("accountId", result, "verifiedAt", "verifierId", physical, locality)
@@ -200,7 +223,12 @@ BEGIN
         (SELECT jsonb_agg(jsonb_build_object(
           'day', t.day, 'state', t.state, 'plannedStartsAt', t."plannedStartsAt",
           'plannedEndsAt', t."plannedEndsAt", 'validatedMilliseconds', t."validatedMilliseconds",
-          'creditedSpans', t."creditedSpans", 'position', role.name,
+          'creditedSpans', t."creditedSpans", 'position', role.name, 'issues', t.issues,
+          'intervals', (SELECT jsonb_agg(to_jsonb(i) - 'placementId' || jsonb_build_object(
+              'breaks', (SELECT jsonb_agg(to_jsonb(b) - 'intervalId' ORDER BY b."startsAt", b.id)
+                FROM public."AttendanceBreak" b WHERE b."intervalId" = i.id)
+            ) ORDER BY i."startsAt", i.id)
+            FROM public."AttendanceInterval" i WHERE i."placementId" = t."placementId"),
           'revisions', (SELECT jsonb_agg(jsonb_build_object('occurredAt', x."occurredAt", 'intervals', x.intervals,
             'validatedMilliseconds', x."validatedMilliseconds", 'reason', x.reason, 'actorId', x."actorId") ORDER BY x."occurredAt")
             FROM public."AttendanceRevision" x WHERE x."placementId" = t."placementId")
@@ -211,13 +239,15 @@ BEGIN
         JOIN public."PlanningPosition" pos ON pos.id = pl."positionId"
         JOIN public."PlanningRole" role ON role.id = pos."roleId"
         WHERE r."eventId" = event_id AND r."accountId" = selected.id
-          AND (t.state = 'VALIDATED' OR t."validatedMilliseconds" IS NOT NULL)) AS timesheets,
+          AND (t.state = 'VALIDATED' OR t."validatedMilliseconds" IS NOT NULL OR EXISTS (
+            SELECT 1 FROM public."AttendanceInterval" i WHERE i."placementId" = t."placementId"
+          ))) AS timesheets,
         (SELECT jsonb_agg(to_jsonb(c) - 'accountId' - 'operationId' ORDER BY c.number)
          FROM public."CertificateIssue" c WHERE c."accountId" = selected.id AND c."eventId" = event_id
            AND c.mode = 'OFFICIAL') AS issues
     ) evidence
     JOIN public."PlanningEvent" event ON event.id = event_id AND NOT event.demonstration
-    WHERE ((d.confirmed AND d."contractNumber" IS NOT NULL) OR evidence.timesheets IS NOT NULL OR evidence.issues IS NOT NULL)
+    WHERE ((d."contractNumber" IS NOT NULL AND d."contractDate" IS NOT NULL) OR evidence.timesheets IS NOT NULL OR evidence.issues IS NOT NULL)
       AND (d."contractEndedOn" IS NULL OR d."contractEndedOn" + INTERVAL '5 years' > current_day OR d."retainThrough" >= current_day);
 
     PERFORM public.privacy_clear_attendance(subject, event_id);
@@ -341,21 +371,34 @@ LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
   FOR SHARE
 $$;
 CREATE FUNCTION public.privacy_archive_set_retention(event_id uuid, archive_id uuid, ended_on date,
-  retain_through date, reference text, change_hold boolean) RETURNS boolean
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
-BEGIN
-  UPDATE public."PrivacyArchive" SET "contractEndedOn" = ended_on,
-    "retainThrough" = CASE WHEN change_hold THEN retain_through ELSE "retainThrough" END,
-    "retentionReference" = CASE WHEN change_hold THEN reference ELSE "retentionReference" END
-  WHERE id = archive_id AND "eventId" = event_id
-    AND (evidence->'contract'->>'contractDate' IS NULL OR ended_on >= (evidence->'contract'->>'contractDate')::date);
-  RETURN FOUND;
-END;
+  retain_through date, reference text, change_hold boolean)
+RETURNS TABLE ("endedOn" date, "retainThrough" date)
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
+  UPDATE public."PrivacyArchive" AS a SET "contractEndedOn" = ended_on,
+    "retainThrough" = CASE WHEN change_hold THEN retain_through ELSE a."retainThrough" END,
+    "retentionReference" = CASE WHEN change_hold THEN reference ELSE a."retentionReference" END
+  WHERE a.id = archive_id AND a."eventId" = event_id
+    AND (a.evidence->'contract'->>'contractDate' IS NULL OR ended_on >= (a.evidence->'contract'->>'contractDate')::date)
+  RETURNING a."contractEndedOn", a."retainThrough"
 $$;
 REVOKE ALL ON FUNCTION public.privacy_archive_list(uuid), public.privacy_archive_read(uuid, uuid),
   public.privacy_archive_set_retention(uuid, uuid, date, date, text, boolean) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.privacy_archive_list(uuid), public.privacy_archive_read(uuid, uuid),
   public.privacy_archive_set_retention(uuid, uuid, date, date, text, boolean) TO voluntrack_app;
+
+-- The owner runs this after verifying that the upgraded database was dedicated to the pilot.
+CREATE FUNCTION public.privacy_classify_existing_pilot() RETURNS void
+LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+BEGIN
+  LOCK TABLE public."PlanningEvent", public."CertificateIssue" IN SHARE ROW EXCLUSIVE MODE;
+  IF EXISTS (SELECT 1 FROM public."CertificateIssue" WHERE mode = 'OFFICIAL')
+    OR EXISTS (SELECT 1 FROM public."PrivacyArchive") THEN
+    RAISE EXCEPTION 'A database with official issues cannot be classified as a pilot.';
+  END IF;
+  UPDATE public."PlanningEvent" SET demonstration = true WHERE NOT demonstration;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.privacy_classify_existing_pilot() FROM PUBLIC;
 
 CREATE FUNCTION public.privacy_retire_pilot(evaluated_on date) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
@@ -368,10 +411,11 @@ BEGIN
     OR NOT EXISTS (SELECT 1 FROM public."PlanningEvent" WHERE demonstration)
     OR EXISTS (SELECT 1 FROM public."PlanningEvent" WHERE NOT demonstration)
     OR EXISTS (SELECT 1 FROM public."CertificateIssue" WHERE mode = 'OFFICIAL')
+    OR EXISTS (SELECT 1 FROM public."PrivacyArchive")
   THEN RETURN false; END IF;
 
-  SELECT a.id INTO subject FROM public."IdentityAccount" a WHERE role = 'VOLUNTEER'
-    ORDER BY a.id LIMIT 1 FOR UPDATE SKIP LOCKED;
+  SELECT a.id INTO subject FROM public."IdentityAccount" a
+    ORDER BY CASE a.role WHEN 'VOLUNTEER' THEN 0 WHEN 'COORDINATOR' THEN 1 ELSE 2 END, a.id LIMIT 1 FOR UPDATE SKIP LOCKED;
   IF NOT FOUND THEN RETURN false; END IF;
 
   UPDATE public."IdentityAccount" SET "closedAt" = moment, "disabledAt" = moment, "passwordHash" = NULL WHERE id = subject;
