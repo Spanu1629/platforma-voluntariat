@@ -27,8 +27,9 @@ export class TrainingService {
 
   async setPermission(token: string | undefined, id: string, granted: boolean): Promise<void> {
     await this.db.$transaction(async (tx) => {
-      const actor = await this.identity.principal(tx, token);
-      if (actor.role !== 'ADMIN') throw new ForbiddenException();
+      const actor = await this.identity.principalWithAccounts(tx, token, [id], (account) => {
+        if (account.role !== 'ADMIN') throw new ForbiddenException();
+      });
       if (!await lockAccountInRole(tx, id, actor.organizationId, 'COORDINATOR')) throw new NotFoundException();
       const result = granted
         ? await tx.trainingPermission.createMany({ data: { accountId: id }, skipDuplicates: true })

@@ -44,8 +44,7 @@ participation link before writing. Profile edits invalidate an existing identity
 verification in the same transaction as the edit and audit. Changes that can
 affect future assignments leave a durable review record. Participation will
 supply the live relationships, reservations, notifications and transactional
-confirmation. The dedicated D-016 delivery will supply verified identity
-results. [Eligibility decisions](decisions/eligibilitate-si-planificare.md)
+confirmation. The documents module supplies verified identity results under D-016. [Eligibility decisions](decisions/eligibilitate-si-planificare.md)
 
 Planning detail, shift edits, publication checks and eligibility evaluation
 await relation reads sequentially on the existing transaction connection.
@@ -88,6 +87,26 @@ and manual validation lock the volunteer's account before checking credited
 time for the Bucharest day. Attendance sends private change signals in a
 separate SSE feed and keeps contract metadata and QR codes out of those signals.
 [Attendance contract](CONTRACTS.md#c-007--api-de-prezență-qr-și-pontaj)
+
+The documents module supplies the verified identity result consumed by
+eligibility. A temporary review carries the volunteer's profile revision and the
+designated coordinator. It points to an authenticated, encrypted object in a
+private filesystem that is separate from PostgreSQL and the editorial image
+store. The synthetic Docker profile mounts that filesystem in memory. Request
+authorization is checked again before data leaves the process. The decision
+revokes photo access immediately and records a durable deletion deadline.
+The worker removes the object outside its database transaction. It then checks
+the current profile and publishes through a restricted SQL function on a
+dedicated database connection. The general application role cannot invoke
+that function. Expired
+reviews and orphaned files follow the same deletion workflow.
+
+Demo certificates use the event's verified contract metadata and validated
+timesheet credits for the selected Bucharest calendar dates. The issue stores
+the source revision IDs, skills confirmed by the issuer and template version.
+The organization counter advances in the transaction that inserts the issue.
+Download verifies the current sources and authorization. Audited cancellation
+and reissue preserve each prior number. [Documents contract](CONTRACTS.md#c-008--api-de-verificare-a-identității-și-documente-de-voluntariat)
 
 The approved direction is a separate React frontend (TypeScript, Vite, Tailwind) and a NestJS modular monolith (TypeScript) with REST/OpenAPI, SSE and PostgreSQL through Prisma. Docker Compose serves local development. Jest and PostgreSQL integration tests run in GitHub Actions. D-003 and D-005 through D-009 describe the approved technical and design constraints. D-012 through D-017 record the organizational clarifications. [Scope and acceptance criteria](PROJECT-BRIEF.md)
 

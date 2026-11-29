@@ -83,6 +83,8 @@ model IdentityAccount {
   verification     VolunteerIdentityVerification?
   participationRequests ParticipationRequest[]
   attendanceDocuments AttendanceDocument[]
+  identityPhotoReviews IdentityPhotoReview[]
+  certificateIssues CertificateIssue[]
 
   @@index([organizationId, role])
 }
@@ -92,6 +94,7 @@ model IdentityProfile {
   firstName String?
   lastName  String?
   birthDate DateTime?       @db.Date
+  identityRevision Int    @default(0)
   phone     String?
   locality  String?
   account   IdentityAccount @relation(fields: [accountId], references: [id])
@@ -163,6 +166,8 @@ model PlanningEvent {
   participationRequests ParticipationRequest[]
   attendanceDocuments AttendanceDocument[]
   attendancePolicy AttendancePolicy?
+  identityPhotoReviews IdentityPhotoReview[]
+  certificateIssues CertificateIssue[]
 
   @@index([organizationId, publishedAt])
 }
@@ -347,6 +352,7 @@ model VolunteerIdentityVerification {
 
 enum EligibilityReviewReason {
   IDENTITY_INVALIDATED
+  IDENTITY_VERIFIED
   TRAINING_CANCELED
   SHIFT_DATE_CHANGED
   POSITION_TASKS_CHANGED
@@ -545,4 +551,65 @@ model AttendanceRevision {
   timesheet             AttendanceTimesheet @relation(fields: [placementId], references: [placementId])
 
   @@index([placementId, occurredAt])
+}
+
+enum IdentityPhotoState {
+  PENDING
+  DELETING
+}
+
+model IdentityPhotoReview {
+  id              String                      @id @db.Uuid
+  accountId       String                      @unique @db.Uuid
+  eventId         String                      @db.Uuid
+  profileRevision Int
+  coordinatorId   String?                     @db.Uuid
+  mediaType       String
+  state           IdentityPhotoState          @default(PENDING)
+  expiresAt       DateTime                    @db.Timestamptz(3)
+  decision        IdentityVerificationResult?
+  decidedAt       DateTime?                   @db.Timestamptz(3)
+  viewedAt        DateTime?                   @db.Timestamptz(3)
+  cleanupAt       DateTime                    @db.Timestamptz(3)
+  attempts        Int                         @default(0)
+  account         IdentityAccount             @relation(fields: [accountId], references: [id])
+  event           PlanningEvent               @relation(fields: [eventId], references: [id])
+
+  @@index([cleanupAt])
+}
+
+model CertificateCounter {
+  organizationId String
+  series         String
+  lastNumber     Int
+
+  @@id([organizationId, series])
+}
+
+model CertificateIssue {
+  id             String            @id @default(uuid()) @db.Uuid
+  organizationId String
+  eventId        String            @db.Uuid
+  accountId      String            @db.Uuid
+  series         String
+  number         Int
+  operationId    String            @db.Uuid
+  issuedAt       DateTime          @db.Timestamptz(3)
+  issuedBy       String            @db.Uuid
+  from           DateTime          @db.Date
+  to             DateTime          @db.Date
+  snapshot       Json
+  templateVersion Int
+  canceledAt     DateTime?         @db.Timestamptz(3)
+  canceledBy     String?           @db.Uuid
+  cancellationReason String?
+  replacesId     String?           @unique @db.Uuid
+  replaces       CertificateIssue? @relation("CertificateReplacement", fields: [replacesId], references: [id], onDelete: Restrict)
+  replacement    CertificateIssue? @relation("CertificateReplacement")
+  account        IdentityAccount   @relation(fields: [accountId], references: [id])
+  event          PlanningEvent     @relation(fields: [eventId], references: [id])
+
+  @@unique([organizationId, series, number])
+  @@unique([eventId, accountId, operationId])
+  @@index([accountId, issuedAt])
 }

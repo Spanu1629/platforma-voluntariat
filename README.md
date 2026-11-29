@@ -2,7 +2,7 @@
 
 VolunTrack este un proiect universitar pentru coordonarea voluntarilor Asociației „Mâini Mici, Suflete Mari”. Aplicația web va acoperi planificarea turelor, înscrierea voluntarilor, evidența prezenței și validarea orelor pentru o singură organizație. Asociația organizează evenimente caritabile și activități pentru copii și familii în Dumbrăveni, Mediaș și Sibiu. La data documentării, organizatorii comunicau direct programul și responsabilitățile. [Informații furnizate de asociație](INTERVIEW.md)
 
-**Stadiu.** Fundația backendului include NestJS, PostgreSQL și Prisma în Docker Compose, migrarea inițială, seed-ul istoric și verificările de integrare. Repository-ul conține și trei machete aprobate local, DS-003, DS-004 și DS-005. Backendul include API-urile de identitate și acces, planificare, participare și prezență. Validarea emailurilor reale în staging și deploy-ul public sunt etape ulterioare. [Registrul de design](docs/design/registry.yaml) · [Scope-ul și clarificările aprobate](docs/agents/PROJECT-BRIEF.md)
+**Stadiu.** Fundația backendului include NestJS, PostgreSQL și Prisma în Docker Compose, migrarea inițială, seed-ul istoric și verificările de integrare. Repository-ul conține și trei machete aprobate local, DS-003, DS-004 și DS-005. Backendul include API-urile de identitate și acces, planificare, participare, prezență și documente (mod demonstrativ). Validarea emailurilor reale în staging și deploy-ul public sunt etape ulterioare. [Registrul de design](docs/design/registry.yaml) · [Scope-ul și clarificările aprobate](docs/agents/PROJECT-BRIEF.md)
 
 ## Funcționalități planificate
 
@@ -190,6 +190,31 @@ pentru coordonatorul atribuit. Notificările se citesc prin
 semnalează modificările confirmate. Joburile PostgreSQL reiau lucrul după
 restart. Confirmările cu date reale depind de verificarea D-016.
 [Contractul de participare](docs/agents/CONTRACTS.md#c-006--api-de-participare-repartizare-și-listă-de-așteptare)
+
+## Probă locală pentru Documente
+
+Folosește numai fotografii și date fictive. Modul este dezactivat implicit.
+Pornește serviciul cu setările de identitate din secțiunea de testare locală
+și adaugă profilul de stocare temporară. Cheia separată poate fi generată în
+mediul shell pentru durata probei.
+
+```bash
+export DOCUMENTS_PHOTO_KEY="$(openssl rand -hex 32)"
+export DOCUMENTS_WORKER_PASSWORD="$(openssl rand -hex 32)"
+docker compose -p voluntrack-documents-demo -f compose.yaml -f compose.documents.local.yaml up -d --build --wait
+```
+
+Folosește un volum PostgreSQL nou pentru proiectul demonstrativ. Inițializarea
+creează rolul de curățare, iar migrarea îi acordă doar execuția procedurii
+de finalizare. Păstrează aceleași credențiale până la încheierea probei.
+Profilul montează directorul pentru fotografii într-un `tmpfs` privat al
+backendului. O recreare a containerului pierde fișierele temporare, iar joburile
+din PostgreSQL pot elimina cazurile expirate și publica doar deciziile deja
+înregistrate care îndeplinesc condițiile. Rutele livrează fotografia direct
+verificatorului desemnat. Înainte de trimitere, maschează în fișierul fictiv
+identificatorii, adresa, semnătura și codurile care pot reproduce aceste date.
+Voluntarul vede starea verificării. Coordonatorul atribuit descarcă cele două
+PDF-uri demonstrative. [C-008](docs/agents/CONTRACTS.md#c-008--api-de-verificare-a-identității-și-documente-de-voluntariat) · [Criteriile de activare](docs/privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale)
 
 ## Verificarea backendului
 
