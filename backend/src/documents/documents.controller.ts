@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, Get, HttpCode, NotFoundException, Param, PayloadTooLargeException,
+  BadRequestException, Body, Controller, Get, HttpCode, MethodNotAllowedException, NotFoundException, Param, PayloadTooLargeException,
   Post, Put, Req, Res, StreamableFile, UseFilters, UseGuards,
 } from '@nestjs/common';
 import { ApiBody, ApiConsumes, ApiHeader, ApiOperation, ApiProduces, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
@@ -129,6 +129,7 @@ export class DocumentsController {
   @ApiProduces(...photoTypes)
   @ApiResponse({ status: 200, schema: binary })
   async photo(@Req() req: Request, @Param('id') review: string) {
+    if (req.method !== 'GET') throw new MethodNotAllowedException();
     const { bytes, mediaType } = await this.reviews.photo(session(req), accountId(review));
     return new StreamableFile(bytes, { type: mediaType, length: bytes.length });
   }

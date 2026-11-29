@@ -19,10 +19,19 @@ function integration() {
     process.env.IDENTITY_PUBLIC_URL = origin;
     process.env.IDENTITY_SECRET = randomBytes(32).toString('hex');
     process.env.IDENTITY_MAIL_TRANSPORT = 'disabled';
+    await start();
+  });
+
+  async function start() {
     app = await createApplication({ logger: false, abortOnError: false });
     await app.listen(0, '127.0.0.1');
     url = await app.getUrl();
-  });
+  }
+
+  async function restart() {
+    await app?.close();
+    await start();
+  }
 
   afterAll(async () => {
     await app?.close();
@@ -63,7 +72,7 @@ function integration() {
     return response.json();
   }
 
-  return { get db() { return db; }, get app() { return app; }, account, request, json };
+  return { get db() { return db; }, get app() { return app; }, account, request, json, restart };
 }
 
 async function observeTransactionQueries(action) {

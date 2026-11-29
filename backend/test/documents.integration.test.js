@@ -96,6 +96,7 @@ test('only the designated coordinator reads an image, and approval publishes the
   expect((await upload(data)).status).toBe(409);
   expect((await request(data.coordinator, review(id) + '/photo')).status).toBe(404);
   await assign(data, id);
+  expect((await request(data.coordinator, review(id) + '/photo', 'HEAD')).status).toBe(405);
   expect((await request(data.coordinator, review(id) + '/decision', 'PUT', { result: 'VERIFIED' })).status).toBe(409);
   for (const actor of [data.volunteer, data.peer, data.administrator]) {
     expect((await request(actor, review(id) + '/photo')).status).toBe(404);

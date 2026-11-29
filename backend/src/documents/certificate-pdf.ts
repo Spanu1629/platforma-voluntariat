@@ -1,5 +1,6 @@
 import PDFDocument from 'pdfkit';
 import type { OfficialPdfFields } from './certificate-policy';
+import { localDate } from '../eligibility/eligibility-rules';
 import type { CertificateIssue } from '../generated/prisma/client';
 import { dateString, type CertificateSnapshot } from './certificate-source';
 
@@ -38,7 +39,7 @@ export async function certificatePdf(row: CertificateIssue, snapshot: Certificat
   try {
     mark();
     pdf.font(bold).fontSize(20).text(title).moveDown(0.3);
-    pdf.font(regular).fontSize(10).text(`${official?.hostName ?? 'VolunTrack'} • ${row.series}-${row.number} • ${dateString(row.issuedAt)}`).moveDown();
+    pdf.font(regular).fontSize(10).text(`${official?.hostName ?? 'VolunTrack'} • ${row.series}-${row.number} • ${localDate(row.issuedAt)}`).moveDown();
     if (official) pdf.text(official.hostIdentification).moveDown();
     pdf.text(`Voluntar: ${snapshot.volunteerName}`);
     if (official) pdf.text(`Identificare voluntar: ${official.volunteerIdentification}`);

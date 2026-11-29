@@ -1,4 +1,4 @@
-const { createHash, randomUUID } = require('node:crypto');
+const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { mkdtemp, rm, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
@@ -31,12 +31,14 @@ beforeAll(async () => {
   process.env.DOCUMENTS_OFFICIAL_TEMPLATE_FILE = bundleFile;
   process.env.DOCUMENTS_OFFICIAL_TEMPLATE_SHA256 = createHash('sha256').update(bundle).digest('hex');
   process.env.DOCUMENTS_OFFICIAL_REGISTER_FILE = registerFile;
+  process.env.DOCUMENTS_OFFICIAL_FINGERPRINT_KEY = randomBytes(32).toString('hex');
 });
 
 afterAll(async () => {
   delete process.env.DOCUMENTS_OFFICIAL_TEMPLATE_FILE;
   delete process.env.DOCUMENTS_OFFICIAL_TEMPLATE_SHA256;
   delete process.env.DOCUMENTS_OFFICIAL_REGISTER_FILE;
+  delete process.env.DOCUMENTS_OFFICIAL_FINGERPRINT_KEY;
   if (directory) await rm(directory, { recursive: true, force: true });
 });
 const fixtures = integration();
@@ -91,10 +93,20 @@ test('official issuance rejects unapproved template bytes and missing register f
   }
   expect((await fixtures.request(data.issuePath, options)).status).toBe(409);
   await register(data);
-  const issue = await fixtures.json(data.issuePath, options, 201);
+  await fixtures.app.get(require('../dist/participation/participation-jobs').ParticipationJobs).onModuleDestroy();
+  const clock = jest.spyOn(require('../dist/participation/participation-store'), 'nowInDatabase')
+    .mockResolvedValueOnce(new Date('2027-02-17T22:30:00Z'));
+  let issue;
+  try {
+    issue = await fixtures.json(data.issuePath, options, 201);
+  } finally {
+    clock.mockRestore();
+  }
   expect(issue).toMatchObject({ mode: 'OFFICIAL', series: 'CERT', status: 'ISSUED', validatedMilliseconds: 3600000 });
   const stored = await fixtures.db.certificateIssue.findUniqueOrThrow({ where: { id: issue.id } });
   expect(JSON.stringify(stored.snapshot)).not.toContain('ID-SINTETIC-99');
+  process.env.IDENTITY_SECRET = randomBytes(32).toString('hex');
+  await fixtures.restart();
   for (const [kind, title] of [['certificate', 'Certificat de voluntariat aprobat'], ['report', 'Raport de activitate aprobat']]) {
     const response = await fixtures.request(`/documents/certificates/${issue.id}/pdf/${kind}`, { actor: data.coordinator });
     expect(response.status).toBe(200);
@@ -103,7 +115,7 @@ test('official issuance rejects unapproved template bytes and missing register f
     expect(parsed.status).toBe(0);
     const text = parsed.stdout.replace(/\s+/g, ' ');
     for (const expected of [title, 'Asociația Sintetică', 'Registru sintetic 123', 'Ana Sintetică',
-      'ID-SINTETIC-99', 'SINTETIC-17', 'Coordonator Sintetic', 'Reprezentant Sintetic', 'Semnătură']) {
+      '2027-02-18', 'ID-SINTETIC-99', 'SINTETIC-17', 'Coordonator Sintetic', 'Reprezentant Sintetic', 'Semnătură']) {
       expect(text).toContain(expected);
     }
     expect(text).not.toContain('DEMONSTRAȚIE');

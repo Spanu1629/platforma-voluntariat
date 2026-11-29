@@ -220,7 +220,7 @@ PDF-uri demonstrative. [C-008](docs/agents/CONTRACTS.md#c-008--api-de-verificare
 
 Asociația aprobă ambele șabloane randate, sursele câmpurilor de identificare,
 seria și persoanele autorizate să semneze. Pentru activare, montează fișierele
-de configurare în backend cu acces restrâns și configurează aceste trei
+de configurare în backend cu acces restrâns și configurează următoarele
 variabile. Profilul demonstrativ rulează separat.
 
 | Variabilă | Valoare |
@@ -228,6 +228,7 @@ variabile. Profilul demonstrativ rulează separat.
 | `DOCUMENTS_OFFICIAL_TEMPLATE_FILE` | Calea absolută a profilului JSON aprobat. Câmpurile sunt `approvalReference`, `rendererVersion` (versiunea actuală 1), `organizationId`, `series`, `hostName`, `hostIdentification`, `legalRepresentative`, `responsibilityStatement`, `certificateTitle` și `reportTitle`. |
 | `DOCUMENTS_OFFICIAL_TEMPLATE_SHA256` | Amprenta SHA-256 a fișierului exact validat de asociație. Seteaz-o din evidența aprobării. |
 | `DOCUMENTS_OFFICIAL_REGISTER_FILE` | Calea absolută a registrului JSON din evidențele autorizate, cu permisiuni de citire doar pentru proprietar. În `volunteers`, cheia este ID-ul intern al voluntarului și valoarea conține `identification`. În `coordinators`, cheia este ID-ul evenimentului, iar valoarea conține `accountId` și `name` ale coordonatorului autorizat. |
+| `DOCUMENTS_OFFICIAL_FINGERPRINT_KEY` | Cheie de 32 de octeți în hex pentru verificarea surselor la descărcare. Păstreaz-o în administratorul de secrete, stabilă la reporniri și independentă de cheia de sesiune. Înlocuirea ei marchează emiterile anterioare pentru reemitere. |
 
 Emiterea verifică amprenta, organizația și atribuirea coordonatorului. Completează
 ambele PDF-uri cu datele aprobate, contractul și orele validate. Documentele

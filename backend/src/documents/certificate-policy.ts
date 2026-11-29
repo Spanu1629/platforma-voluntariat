@@ -1,11 +1,10 @@
 import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import type { CertificateMode, Prisma } from '../generated/prisma/client';
 import { equalToken, input, uuid } from '../identity/identity-input';
-import { IdentitySettings } from '../identity/identity-settings';
 import { accountActive } from '../identity/identity-store';
 import { text } from '../planning/planning-input';
 import { demoSeries, templateVersion } from './certificate-pdf';
@@ -70,13 +69,13 @@ export class CertificatePolicy {
   private readonly approval = process.env.DOCUMENTS_OFFICIAL_TEMPLATE_SHA256;
   private readonly registerFile = process.env.DOCUMENTS_OFFICIAL_REGISTER_FILE;
   private readonly demo = process.env.DOCUMENTS_DEMO === 'true';
-
-  constructor(private readonly identitySettings: IdentitySettings) {}
+  private readonly fingerprintKey = process.env.DOCUMENTS_OFFICIAL_FINGERPRINT_KEY;
 
   mode(): CertificateMode {
-    const official = this.templateFile || this.approval || this.registerFile;
+    const official = this.templateFile || this.approval || this.registerFile || this.fingerprintKey;
     if (this.demo && !official) return 'DEMO';
-    if (!this.demo && this.templateFile && this.approval && this.registerFile) return 'OFFICIAL';
+    if (!this.demo && this.templateFile && this.approval && this.registerFile &&
+        this.fingerprintKey && /^[a-f0-9]{64}$/i.test(this.fingerprintKey)) return 'OFFICIAL';
     throw unavailable();
   }
 
@@ -131,8 +130,9 @@ export class CertificatePolicy {
       if (!account || !accountActive(account)) return null;
       const fields = { ...authority.template, coordinatorName: text(coordinator.name, 200),
         volunteerIdentification: text(volunteer.identification, 600) };
-      return { fields, fingerprint: this.identitySettings.signature('certificate',
-        JSON.stringify([authority.approvedDigest, account.id, fields])) };
+      const fingerprint = createHmac('sha256', Buffer.from(this.fingerprintKey!, 'hex'))
+        .update(JSON.stringify([authority.approvedDigest, account.id, fields])).digest('hex');
+      return { fields, fingerprint };
     } catch (error) {
       if (error instanceof BadRequestException) return null;
       throw error;
