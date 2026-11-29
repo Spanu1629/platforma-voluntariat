@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma, type ParticipationJobKind, type ParticipationPlacement, type PlacementState } from '../generated/prisma/client';
+export { lockAccounts } from '../identity/identity-store';
 import { breakPolicy } from '../planning/planning-store';
 import { localDate, shiftTiming, type ScheduledShift } from '../eligibility/eligibility-rules';
 
@@ -16,17 +17,6 @@ export function placementView({ id, requestId, positionId, replacesId, state, ex
 export async function nowInDatabase(tx: Prisma.TransactionClient): Promise<Date> {
   const [{ now }] = await tx.$queryRaw<{ now: Date }[]>`SELECT clock_timestamp() AS now`;
   return now;
-}
-
-export async function lockAccounts(tx: Prisma.TransactionClient, ids: string[], organizationId: string) {
-  const unique = [...new Set(ids)];
-  if (!unique.length) return new Set<string>();
-  const accounts = await tx.$queryRaw<{ id: string }[]>`
-    SELECT id FROM "IdentityAccount"
-    WHERE "organizationId" = ${organizationId} AND id IN (${Prisma.join(unique.map((id) => Prisma.sql`${id}::uuid`))})
-    ORDER BY id FOR UPDATE
-  `;
-  return new Set(accounts.map(({ id }) => id));
 }
 
 export async function lockPositions(tx: Prisma.TransactionClient, ids: string[], eventId: string) {

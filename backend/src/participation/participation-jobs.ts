@@ -1,4 +1,5 @@
 import { Injectable, Logger, type OnModuleInit, type OnModuleDestroy } from '@nestjs/common';
+import { runAttendanceJob } from '../attendance/attendance-store';
 import type { EligibilityReview, ParticipationJob, PlacementState, PlanningEvent, Prisma } from '../generated/prisma/client';
 import { lockEvent } from '../planning/planning-store';
 import { PrismaService } from '../prisma.service';
@@ -56,6 +57,7 @@ export class ParticipationJobs implements OnModuleInit, OnModuleDestroy {
 
   private async runJob(job: ParticipationJob) {
     await this.db.$transaction(async (tx) => {
+      if (job.kind === 'ATTENDANCE') return runAttendanceJob(tx, job.targetId);
       const position = job.kind === 'POSITION' ? await positionFacts(tx, job.targetId) : null;
       const eventId = position?.shift.eventId ?? job.targetId;
       const { organizationId } = await tx.planningEvent.findUniqueOrThrow({ where: { id: eventId } });

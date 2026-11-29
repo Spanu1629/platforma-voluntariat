@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { flagActiveAttendance } from '../attendance/attendance-store';
 import type { Prisma, TrainingAction, TrainingType } from '../generated/prisma/client';
 import { uuid } from '../identity/identity-input';
 import { IdentityService } from '../identity/identity.service';
@@ -60,6 +61,7 @@ export class TrainingService {
       } });
       if (previous) {
         await tx.trainingRecord.update({ where: { id: previous.id }, data: { supersededById: record.id } });
+        await this.flagMissingTraining(tx, id);
       }
       await this.history(tx, record.id, eventId, actorId, now, 'CONFIRMED');
       await tx.eligibilityReview.createMany({ data: { subjectId: id, reason: 'TRAINING_CHANGED' } });
@@ -84,6 +86,7 @@ export class TrainingService {
       if (row.canceledAt) return;
       await tx.trainingRecord.update({ where: { id: trainingId }, data: { canceledAt: now } });
       await this.history(tx, trainingId, eventId, actorId, now, 'CANCELED', explanation);
+      await this.flagMissingTraining(tx, id);
       await tx.eligibilityReview.createMany({ data: { subjectId: id, reason: 'TRAINING_CANCELED' } });
     });
   }
@@ -98,6 +101,14 @@ export class TrainingService {
     const roleIds = new Set(records.flatMap(({ type, roles }) =>
       type === 'SPECIALIZED' ? roles.map(({ roleId }) => roleId) : []));
     return { general: records.some(({ type }) => type === 'GENERAL'), roleIds: [...roleIds].sort() };
+  }
+
+  private async flagMissingTraining(tx: Prisma.TransactionClient, accountId: string) {
+    await flagActiveAttendance(tx, { accountId }, async ({ startsAt, roleId, specializedTraining }) => {
+      if (!startsAt) return true;
+      const qualifications = await this.qualifications(accountId, tx, new Date(localDate(startsAt) + 'T00:00:00Z'));
+      return !qualifications.general || (specializedTraining && !qualifications.roleIds.includes(roleId));
+    });
   }
 
   private async record(tx: Prisma.TransactionClient, accountId: string, id: string) {
@@ -121,9 +132,10 @@ export class TrainingService {
     }) => Promise<T>,
   ): Promise<T> {
     return this.db.$transaction(async (tx) => {
-      const actor = await this.identity.principal(tx, token);
-      if (actor.role !== 'COORDINATOR' ||
-        !await tx.trainingPermission.findUnique({ where: { accountId: actor.id } })) throw new ForbiddenException();
+      const actor = await this.identity.principalWithAccounts(tx, token, [id], async (account) => {
+        if (account.role !== 'COORDINATOR' ||
+          !await tx.trainingPermission.findUnique({ where: { accountId: account.id } })) throw new ForbiddenException();
+      });
       if (!await lockAccountInRole(tx, id, actor.organizationId, 'VOLUNTEER')) throw new NotFoundException();
       const links = await readLinks(tx, id);
       const now = new Date();

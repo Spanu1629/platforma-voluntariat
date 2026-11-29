@@ -43,6 +43,10 @@
 - D-036 · Ciclul solicitării, propunerilor și publicării
 - D-037 · Eligibilitate FIFO, oferte și schimbarea repartizării
 
+### [Prezenta qr si pontaj](decisions/prezenta-qr-si-pontaj.md)
+- D-038 · Scanarea QR și confirmarea prezenței
+- D-039 · Calculul pontajului și documentele administrative de participare
+
 ### [Reguli organizatorice](decisions/reguli-organizatorice.md)
 - D-012 · Eligibilitatea de vârstă și programul voluntarilor
 - D-013 · Evidența instruirilor finalizate

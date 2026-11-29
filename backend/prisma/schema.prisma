@@ -82,6 +82,7 @@ model IdentityAccount {
   trainings        TrainingRecord[]
   verification     VolunteerIdentityVerification?
   participationRequests ParticipationRequest[]
+  attendanceDocuments AttendanceDocument[]
 
   @@index([organizationId, role])
 }
@@ -160,6 +161,8 @@ model PlanningEvent {
   locations      PlanningLocation[]
   shifts         PlanningShift[]
   participationRequests ParticipationRequest[]
+  attendanceDocuments AttendanceDocument[]
+  attendancePolicy AttendancePolicy?
 
   @@index([organizationId, publishedAt])
 }
@@ -246,6 +249,8 @@ model PlanningPolicy {
   breakThresholdMinutes Int
   minimumBreakMinutes   Int
   offerDurationMinutes  Int @default(720)
+  noShowThreshold       Int @default(3)
+  noShowLookbackDays    Int @default(90)
 }
 
 model PlanningAudit {
@@ -380,6 +385,7 @@ enum PlacementState {
 enum ParticipationJobKind {
   POSITION
   EVENT
+  ATTENDANCE
 }
 
 model ParticipationRequest {
@@ -411,6 +417,7 @@ model ParticipationPlacement {
   position PlanningPosition @relation(fields: [positionId], references: [id])
   replaces ParticipationPlacement? @relation("Replacement", fields: [replacesId], references: [id])
   replacements ParticipationPlacement[] @relation("Replacement")
+  timesheet AttendanceTimesheet?
 
   @@index([positionId, state, queueOrder])
   @@index([requestId, state])
@@ -434,4 +441,108 @@ model ParticipationNotice {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([accountId, id])
+}
+
+enum TimesheetState {
+  OPEN
+  REVIEW
+  VALIDATED
+  NO_SHOW
+}
+
+enum AttendanceIntervalStatus {
+  PENDING
+  VALIDATED
+  REJECTED
+}
+
+model AttendancePolicy {
+  eventId              String        @id @db.Uuid
+  onsiteRequired       Boolean       @default(false)
+  checkInBeforeMinutes Int           @default(15)
+  checkOutAfterMinutes Int          @default(30)
+  event                PlanningEvent @relation(fields: [eventId], references: [id])
+}
+
+model AttendanceDocument {
+  eventId              String          @db.Uuid
+  accountId            String          @db.Uuid
+  confirmed            Boolean
+  contractNumber       String?
+  contractDate         DateTime?       @db.Date
+  minorChecksConfirmed Boolean
+  verifiedAt           DateTime        @db.Timestamptz(3)
+  verifiedBy           String          @db.Uuid
+  event                PlanningEvent   @relation(fields: [eventId], references: [id])
+  account              IdentityAccount @relation(fields: [accountId], references: [id])
+
+  @@id([eventId, accountId])
+}
+
+model AttendanceTimesheet {
+  placementId           String                 @id @db.Uuid
+  state                 TimesheetState         @default(OPEN)
+  day                   String
+  plannedStartsAt       DateTime               @db.Timestamptz(3)
+  plannedEndsAt         DateTime               @db.Timestamptz(3)
+  placementEndedAt      DateTime?              @db.Timestamptz(3)
+  onsiteRequired        Boolean
+  issues                String[]               @default([])
+  validatedMilliseconds Int?
+  creditedSpans         Json?
+  placement             ParticipationPlacement @relation(fields: [placementId], references: [id])
+  intervals             AttendanceInterval[]
+  operations            AttendanceOperation[]
+  revisions             AttendanceRevision[]
+
+  @@index([day, state])
+}
+
+model AttendanceInterval {
+  id          String                   @id @default(uuid()) @db.Uuid
+  placementId String                   @db.Uuid
+  startsAt    DateTime                 @db.Timestamptz(3)
+  endsAt      DateTime?                @db.Timestamptz(3)
+  status      AttendanceIntervalStatus
+  decidedAt   DateTime?                @db.Timestamptz(3)
+  decidedBy   String?                  @db.Uuid
+  reason      String?
+  timesheet   AttendanceTimesheet      @relation(fields: [placementId], references: [placementId])
+  breaks      AttendanceBreak[]
+
+  @@index([placementId, startsAt])
+}
+
+model AttendanceBreak {
+  id         String             @id @default(uuid()) @db.Uuid
+  intervalId String             @db.Uuid
+  startsAt   DateTime           @db.Timestamptz(3)
+  endsAt     DateTime?          @db.Timestamptz(3)
+  interval   AttendanceInterval @relation(fields: [intervalId], references: [id])
+
+  @@index([intervalId, startsAt])
+}
+
+model AttendanceOperation {
+  placementId String              @db.Uuid
+  id          String              @db.Uuid
+  digest      String
+  result      Json
+  timesheet   AttendanceTimesheet @relation(fields: [placementId], references: [placementId])
+
+  @@id([placementId, id])
+}
+
+model AttendanceRevision {
+  id                    String              @id @default(uuid()) @db.Uuid
+  placementId           String              @db.Uuid
+  actorId               String              @db.Uuid
+  reason                String
+  occurredAt            DateTime            @db.Timestamptz(3)
+  intervals             Json
+  validatedMilliseconds Int?
+  issues                String[]
+  timesheet             AttendanceTimesheet @relation(fields: [placementId], references: [placementId])
+
+  @@index([placementId, occurredAt])
 }

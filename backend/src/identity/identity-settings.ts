@@ -39,7 +39,7 @@ export class IdentitySettings {
     this.secret = Buffer.from(secret, 'hex');
   }
 
-  signature(context: 'csrf' | 'challenge' | 'login', value: string): string {
+  signature(context: 'csrf' | 'challenge' | 'login' | 'attendance-qr', value: string): string {
     if (!this.secret) throw new ServiceUnavailableException('Identity is not configured.');
     return createHmac('sha256', this.secret).update(context + ':' + value).digest('base64url');
   }
