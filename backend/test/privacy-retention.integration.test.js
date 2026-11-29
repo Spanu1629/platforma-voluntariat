@@ -107,9 +107,10 @@ test('an administrator can preserve only the evidence covered by a legal hold an
   expect(await fixtures.json(archive + '/' + id + '/evidence', { actor: admin })).toMatchObject({
     contract: { contractNumber: 'SINT-HOLD' },
   });
-  await fixtures.json(archive + '/' + id + '/retention', {
+  const revised = await fixtures.json(archive + '/' + id + '/retention', {
     actor: admin, method: 'PUT', body: { endedOn: '2020-03-01' },
   });
+  expect(revised.retainThrough).toBe(hold.retainThrough);
   await runRetention();
   expect(await fixtures.json(archive, { actor: admin })).toHaveLength(1);
   await fixtures.json(archive + '/' + id + '/retention', {
@@ -137,4 +138,39 @@ test('the last active administrator cannot close their account', async () => {
   const admin = await fixtures.account('ADMIN', { organizationId: 'privacy-last-admin-fixture' });
   expect((await fixtures.request('/identity/account', { actor: admin, method: 'DELETE' })).status).toBe(409);
   expect((await fixtures.request('/identity/profile', { actor: admin })).status).toBe(200);
+});
+
+test('erasure preserves a review timesheet and its original attendance intervals and breaks', async () => {
+  const account = await fixtures.account('VOLUNTEER');
+  const coordinator = await fixtures.account('COORDINATOR');
+  const eventId = await eventFor(account, coordinator, 'SINT-REVIEW');
+  const from = new Date('2026-02-10T10:00:00.000Z');
+  const until = new Date('2026-02-10T12:00:00.000Z');
+  const location = await fixtures.db.planningLocation.create({ data: { eventId, name: 'Loc sintetic' } });
+  const shift = await fixtures.db.planningShift.create({ data: { eventId, locationId: location.id, startsAt: from, endsAt: until } });
+  const position = await fixtures.db.planningPosition.create({ data: { shiftId: shift.id, capacity: 1, roleId: 'ticket-checking' } });
+  const registration = await fixtures.db.participationRequest.create({ data: { eventId, accountId: account.id } });
+  const placement = await fixtures.db.participationPlacement.create({ data: {
+    requestId: registration.id, positionId: position.id, proposedBy: coordinator.id, state: 'CONFIRMED',
+  } });
+  const result = await fixtures.db.attendanceTimesheet.create({ data: {
+    placementId: placement.id, day: '2026-02-10', state: 'REVIEW', plannedStartsAt: from, plannedEndsAt: until,
+    onsiteRequired: false, issues: ['ELIGIBILITY_LOST'],
+  } });
+  const interval = await fixtures.db.attendanceInterval.create({ data: {
+    placementId: result.placementId, startsAt: from, endsAt: until, status: 'VALIDATED',
+  } });
+  await fixtures.db.attendanceBreak.create({ data: { intervalId: interval.id, startsAt: from, endsAt: new Date(+from + 1800000) } });
+  expect((await fixtures.request('/identity/account', { actor: account, method: 'DELETE' })).status).toBe(204);
+  await fixtures.db.$executeRaw`
+    UPDATE "IdentityAccount" SET "closedAt" = CURRENT_TIMESTAMP - INTERVAL '31 days',
+      "disabledAt" = CURRENT_TIMESTAMP - INTERVAL '31 days' WHERE id = ${account.id}::uuid
+  `;
+  await runRetention();
+  const [{ evidence }] = await fixtures.db.$queryRaw`
+    SELECT evidence FROM "PrivacyArchive" WHERE "eventId" = ${eventId}::uuid
+  `;
+  expect(evidence.timesheets).toEqual([expect.objectContaining({ state: 'REVIEW', validatedMilliseconds: null,
+    intervals: [expect.objectContaining({ status: 'VALIDATED', breaks: [expect.objectContaining({ startsAt: expect.any(String) })] })],
+  })]);
 });

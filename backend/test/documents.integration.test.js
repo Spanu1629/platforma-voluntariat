@@ -156,6 +156,20 @@ test('concurrent issuers in separate events share a unique counter and a revised
     .toEqual([expect.objectContaining({ id: a.id, status: 'STALE' })]);
 });
 
+test('a volunteer can reverify after the participation request closes when they have attendance evidence', async () => {
+  const data = await setup({ award: true, admin: true });
+  await fixtures.db.participationRequest.updateMany({
+    where: { eventId: data.event.id, accountId: data.volunteer.id }, data: { closedAt: end },
+  });
+  const path = `/documents/identity/events/${data.event.id}/requests`;
+  const review = await json(data.volunteer, path, 'POST', {}, 201);
+  const pending = `/documents/identity/requests/${review.id}`;
+  await json(data.administrator, pending + '/assignment', 'PUT', { coordinatorId: data.coordinator.id }, 200);
+  expect((await request(data.coordinator, pending + '/decision', 'PUT', {
+    result: 'VERIFIED', profileRevision: review.profileRevision,
+  })).status).toBe(204);
+});
+
 test('the app cannot directly write a verification, and the dedicated photo schema is gone', async () => {
   const { Client } = require('pg');
   const app = new Client({ connectionString: process.env.TEST_APP_URL });

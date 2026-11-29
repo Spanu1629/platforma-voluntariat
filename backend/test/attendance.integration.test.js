@@ -240,6 +240,26 @@ test('persistent jobs mark a no-show once and leave missing exits for correction
   expect((await json(missing.volunteer, '/participation/notifications')).every(({ kind }) => !kind.startsWith('ATTENDANCE_'))).toBe(true);
 });
 
+test('replacing a contract clears the former contract cutoff and respects an existing legal hold', async () => {
+  const data = await setup();
+  const { coordinator, event, volunteer } = data;
+  const admin = await fixtures.account('ADMIN');
+  adminAccounts.add(admin.id);
+  const contract = `/privacy/events/${event.id}/volunteers/${volunteer.id}/contract-retention`;
+  const evaluated = now.toISOString().slice(0, 10);
+  await json(coordinator, contract, 'PUT', { endedOn: evaluated });
+  const body = { confirmed: true, contractNumber: 'TEST-NEW', contractDate: '2026-02-01', minorChecksConfirmed: false };
+  await json(coordinator, docs(event, volunteer), 'PUT', body);
+  const where = { eventId_accountId: { eventId: event.id, accountId: volunteer.id } };
+  expect((await fixtures.db.attendanceDocument.findUniqueOrThrow({ where })).contractEndedOn).toBeNull();
+  await json(admin, contract, 'PUT', { endedOn: evaluated, hold: { retainThrough: evaluated, reference: 'SINT-17' } });
+  expect((await request(coordinator, docs(event, volunteer), 'PUT', { ...body, contractNumber: 'TEST-THIRD' })).status).toBe(409);
+  await json(coordinator, docs(event, volunteer), 'PUT', { confirmed: false, minorChecksConfirmed: false });
+  expect(await fixtures.db.attendanceDocument.findUniqueOrThrow({ where })).toMatchObject({
+    confirmed: false, contractNumber: 'TEST-NEW', retentionReference: 'SINT-17',
+  });
+});
+
 test('an invalidation during active attendance is recorded before documents are restored', async () => {
   const data = await setup();
   const { coordinator, event, volunteer } = data;

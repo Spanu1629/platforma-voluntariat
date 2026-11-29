@@ -79,9 +79,12 @@ SQL
     sql voluntrack_pilot_test >/dev/null
   sql voluntrack_pilot_test >/dev/null <<'SQL'
 INSERT INTO "IdentityAccount" (id, "organizationId", email, role, locale)
-VALUES ('8b15d955-a7e7-4c94-a87a-0c7c6011cb59', 'voluntrack', 'fixture-pilot@example.invalid', 'VOLUNTEER', 'ro');
-INSERT INTO "PlanningEvent" (id, "organizationId", demonstration)
-VALUES ('692d0e88-e903-476f-b131-c8162deaf9f2', 'voluntrack', true);
+VALUES ('8b15d955-a7e7-4c94-a87a-0c7c6011cb59', 'voluntrack', 'fixture-pilot@example.invalid', 'VOLUNTEER', 'ro'),
+  ('115220db-6bdc-4f91-8f01-62a6b920c351', 'voluntrack', 'fixture-staff@example.invalid', 'COORDINATOR', 'ro'),
+  ('26a9cd50-a7ed-4f4f-b7f8-05289560b929', 'voluntrack', 'fixture-admin@example.invalid', 'ADMIN', 'ro');
+INSERT INTO "PlanningEvent" (id, "organizationId")
+VALUES ('692d0e88-e903-476f-b131-c8162deaf9f2', 'voluntrack');
+SELECT public.privacy_classify_existing_pilot();
 DO $$
 BEGIN
   IF public.privacy_retire_pilot((CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Bucharest')::date - 29) THEN
@@ -90,8 +93,11 @@ BEGIN
   IF NOT public.privacy_retire_pilot((CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Bucharest')::date - 30) THEN
     RAISE EXCEPTION 'The isolated pilot did not start retirement at its deadline.';
   END IF;
-  IF EXISTS (SELECT 1 FROM "IdentityAccount" WHERE email = 'fixture-pilot@example.invalid') THEN
-    RAISE EXCEPTION 'The isolated pilot retained the retired account.';
+  WHILE public.privacy_retire_pilot((CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Bucharest')::date - 30) LOOP
+    NULL;
+  END LOOP;
+  IF EXISTS (SELECT 1 FROM "IdentityAccount") THEN
+    RAISE EXCEPTION 'The isolated pilot retained personal data after its deadline.';
   END IF;
 END $$;
 SQL
@@ -122,6 +128,32 @@ VALUES ('8b15d955-a7e7-4c94-a87a-0c7c6011cb59', 'voluntrack', 'fixture-upgrade@e
 INSERT INTO "VolunteerIdentityVerification" ("accountId", result, "verifiedAt", "verifierId")
 VALUES ('8b15d955-a7e7-4c94-a87a-0c7c6011cb59', 'VERIFIED', CURRENT_TIMESTAMP, '77ac0ec3-47a7-492b-ab5b-a7c3e7e297df');
 SQL
+  } | sql voluntrack_upgrade_test >/dev/null
+  sql voluntrack_upgrade_test >/dev/null <<'SQL'
+INSERT INTO "PlanningEvent" (id, "organizationId")
+VALUES ('692d0e88-e903-476f-b131-c8162deaf9f2', 'voluntrack');
+INSERT INTO "CertificateIssue" (id, "organizationId", "eventId", "accountId", series, mode, number,
+  "operationId", "issuedAt", "issuedBy", "from", "to", snapshot, "templateVersion")
+VALUES ('9cfb7aba-5bbf-418d-826b-62cc6be45737', 'voluntrack', '692d0e88-e903-476f-b131-c8162deaf9f2',
+  '8b15d955-a7e7-4c94-a87a-0c7c6011cb59', 'LEGACY', 'OFFICIAL', 1, '4a8d5f60-370c-4c58-a9b5-cd07e5cc4d08',
+  CURRENT_TIMESTAMP, '77ac0ec3-47a7-492b-ab5b-a7c3e7e297df', CURRENT_DATE, CURRENT_DATE,
+  '{"officialFingerprint":"synthetic"}', 1);
+SQL
+  if {
+    printf '%s\n' 'SET ROLE voluntrack_migrator;'
+    cat backend/prisma/migrations/20261130010000_gdpr_documents/migration.sql
+  } | sql voluntrack_upgrade_test > /dev/null; then
+    printf 'Expected upgrade to reject an official issue without originals.\n' >&2
+    return 1
+  fi
+  sql voluntrack_upgrade_test >/dev/null <<'SQL'
+UPDATE "CertificateIssue" SET snapshot = snapshot || jsonb_build_object('legacyPdfs', jsonb_build_object(
+  'certificate', encode(convert_to('%PDF-1.4 synthetic certificate', 'UTF8'), 'base64'),
+  'report', encode(convert_to('%PDF-1.4 synthetic report', 'UTF8'), 'base64')))
+WHERE id = '9cfb7aba-5bbf-418d-826b-62cc6be45737';
+SQL
+  {
+    printf '%s\n' 'SET ROLE voluntrack_migrator;'
     cat backend/prisma/migrations/20261130010000_gdpr_documents/migration.sql
     cat <<'SQL'
 DO $$
@@ -131,7 +163,9 @@ BEGIN
     OR has_schema_privilege('voluntrack_documents_worker', 'public', 'USAGE')
     OR NOT EXISTS (SELECT 1 FROM "VolunteerIdentityVerification"
       WHERE "accountId" = '8b15d955-a7e7-4c94-a87a-0c7c6011cb59' AND NOT physical AND "invalidatedAt" IS NOT NULL)
-  THEN RAISE EXCEPTION 'The upgrade preserved legacy photo access or accepted an unverified provenance.';
+    OR NOT EXISTS (SELECT 1 FROM "CertificateIssue" WHERE id = '9cfb7aba-5bbf-418d-826b-62cc6be45737'
+      AND snapshot->'legacyPdfs'->>'certificate' IS NOT NULL)
+  THEN RAISE EXCEPTION 'The upgrade lost an official copy, preserved legacy photo access or accepted an unverified provenance.';
   END IF;
 END $$;
 SQL
