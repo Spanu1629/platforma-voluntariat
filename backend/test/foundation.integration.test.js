@@ -62,6 +62,7 @@ test('deploy applies the exact historical and identity migrations', async () => 
     { migration_name: '20261128000000_participation_waitlist' },
     { migration_name: '20261129000000_attendance_timesheets' },
     { migration_name: '20261130000000_documents' },
+    { migration_name: '20261130010000_gdpr_documents' },
   ]);
 });
 

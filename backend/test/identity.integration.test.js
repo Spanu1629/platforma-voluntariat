@@ -200,6 +200,42 @@ test('registration acknowledges duplicate addresses without replacing the pendin
   expect(await migrator.identityMailJob.count({ where: { challenge: { accountId: account.id } } })).toBe(1);
 });
 
+test('registration requires the current privacy version and records the acknowledged language atomically', async () => {
+  const policy = await fetch(`${url}/privacy/policy?locale=en`);
+  expect(policy.status).toBe(200);
+  const { version, locale, notice, minors } = await policy.json();
+  expect(locale).toBe('en');
+  expect(notice).toContain('mainimici.sufletemari@gmail.com');
+  expect(minors).toBeTruthy();
+  const email = syntheticAddress();
+  const create = (body) => request('/register', { method: 'POST', body: { email, locale, ...body } });
+  expect((await create({})).status).toBe(400);
+  expect((await create({ privacyVersion: 'obsolete' })).status).toBe(409);
+  expect(await migrator.identityAccount.count({ where: { email } })).toBe(0);
+  expect((await create({ privacyVersion: version })).status).toBe(202);
+  const rows = await migrator.$queryRaw`
+    SELECT "privacyVersion", "privacyLocale", "privacyAcknowledgedAt", "createdAt"
+    FROM "IdentityAccount" a JOIN "IdentityChallenge" c ON c."accountId" = a.id
+    WHERE a.email = ${email}
+  `;
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ privacyVersion: version, privacyLocale: 'en',
+    privacyAcknowledgedAt: rows[0].createdAt });
+  expect((await fetch(`${url}/privacy/policy?locale=ro`)).status).toBe(200);
+});
+
+test('account closure immediately revokes sessions from the closed account', async () => {
+  const person = await volunteer();
+  const result = await request('/account', { method: 'DELETE', session: person.session });
+  expect(result.status).toBe(204);
+  expect(result.headers.get('cache-control')).toContain('no-store');
+  expect((await request('/profile', { session: person.session })).status).toBe(401);
+  expect((await login(person.email)).status).toBe(401);
+  const rows = await migrator.$queryRaw`SELECT "closedAt", "disabledAt" FROM "IdentityAccount" WHERE email = ${person.email}`;
+  expect(rows[0].closedAt).toBeInstanceOf(Date);
+  expect(rows[0].disabledAt).toEqual(rows[0].closedAt);
+});
+
 test('verification replaces a password hash from a previously registered pending account', async () => {
   const { hashPassword } = require('../dist/identity/identity-input');
   const previousPassword = `B2${randomBytes(16).toString('hex')}`;
