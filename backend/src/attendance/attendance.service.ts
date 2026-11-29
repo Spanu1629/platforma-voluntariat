@@ -82,9 +82,29 @@ export class AttendanceService {
     return this.staffEvent(token, eventId, [accountId], async ({ tx, actor, event, now }) => {
       await this.documentScope(tx, event, accountId);
       const key = { eventId, accountId };
+      const where = { eventId_accountId: key };
+      const previous = await tx.attendanceDocument.findUnique({ where });
       const values = { ...data, verifiedAt: now, verifiedBy: actor.id };
+      if (!data.confirmed && previous?.contractNumber && previous.contractDate) {
+        values.contractNumber = previous.contractNumber;
+        values.contractDate = previous.contractDate;
+      }
+      const replaced = previous && (previous.contractNumber !== values.contractNumber ||
+        previous.contractDate?.getTime() !== values.contractDate?.getTime());
+      if (replaced) {
+        const today = localDate(now);
+        if (previous.retainThrough && previous.retainThrough.toISOString().slice(0, 10) >= today) {
+          throw new ConflictException('Review the legal hold before replacing the contract.');
+        }
+        if (previous.contractEndedOn) {
+          const [{ due }] = await tx.$queryRaw<{ due: boolean }[]>`
+            SELECT ${previous.contractEndedOn}::date + INTERVAL '5 years' <= ${today}::date AS due
+          `;
+          if (due) throw new ConflictException('Expired evidence must be erased before replacing the contract.');
+        }
+      }
       const document = await tx.attendanceDocument.upsert({
-        where: { eventId_accountId: key }, update: values, create: { ...key, ...values },
+        where, update: { ...values, ...(replaced && { contractEndedOn: null, retainThrough: null, retentionReference: null }) }, create: { ...key, ...values },
       });
       await this.audit(tx, actor.id, eventId, accountId, data.confirmed ? 'ATTENDANCE_DOCUMENTS_CONFIRMED' : 'ATTENDANCE_DOCUMENTS_UNCONFIRMED');
       if (!data.confirmed || !data.minorChecksConfirmed) {

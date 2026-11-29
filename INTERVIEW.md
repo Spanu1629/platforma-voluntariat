@@ -104,3 +104,15 @@ Clarificările provin din conversația de proiect și actualizează regulile fun
 - Voluntarul solicită participarea, iar coordonatorul propune rolul și tura. Acceptarea este urmată de confirmarea automată dacă sunt îndeplinite condițiile. Retragerea individuală cere minimum o oră înainte de tură. Dacă locul lipsește, acceptarea propunerii înscrie voluntarul eligibil în coada FIFO a rolului și turei autorizate. Acceptarea ofertei pentru locul eliberat confirmă aceeași repartizare după reverificare. Pontajele complete și conforme se validează automat, separat de confirmarea prezenței. [Înscrieri, prezență și ore](docs/agents/PROJECT-BRIEF.md#înscrieri-prezență-și-ore)
 - Asociația gestionează contractele, fișele și documentele minorilor în afara aplicației. Coordonatorul le verifică înainte de participare și păstrează în aplicație evidența verificării. Responsabilul proiectului declară că asociația îndeplinește condițiile aplicabile minorilor. Verificările înainte de activarea cu persoane reale sunt documentate separat. [Identitate și documente](docs/agents/PROJECT-BRIEF.md#identitate-contracte-și-documente) · [Verificări GDPR](docs/privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale)
 - Responsabilul proiectului a aprobat încărcarea privată a fotografiei actului pentru verificarea identității și vârstei, cu ștergere după verificare. VolunTrack generează certificatul de voluntariat și raportul de activitate. Coordonatorul autorizat descarcă documentele, le semnează în afara aplicației și le înmânează voluntarului. [Cadrul GDPR](docs/privacy/GDPR.md) · [Documentele de voluntariat](docs/agents/PROJECT-BRIEF.md#comunicare-documente-și-statistici)
+
+## 15. Aprobările comunicate la 30.11.2026
+
+Responsabilul proiectului a consemnat că el și Manu Roxana, reprezentantul legal al Asociației Mâini Mici Suflete Mari, au aprobat documentația GDPR existentă și deciziile etapei consolidate. Această consemnare reflectă aprobarea transmisă în proiect. Probele tehnice, documentele furnizorilor și validările efective sunt urmărite separat.
+
+- Identitatea, vârsta și documentele minorilor se verifică fizic. Coordonatorul autorizat consemnează rezultatul, data și persoana responsabilă.
+- Asociația a aprobat modelele PDF prezentate, seria VT de la VT-0001, sursele din conturi și semnarea fizică. Contractele rămân la asociație. Numărul și data preluate apar în PDF. Asociația poate completa CNP-ul pe hârtie.
+- Asociația aprobă politica de retenție, informarea RO/EN și pentru minori, temeiurile diferențiate, găzduirea și furnizorii enumerați în D-045, evaluarea DPIA și procedurile pentru drepturi și incidente.
+- VolunTrack deservește activitatea reală a asociației. Seedul din 20.12.2025 și pilotul cu minimum 15 colegi sunt categorii distincte. Pilotul folosește evidențe demonstrative.
+- Aprobarea implementării etapei consolidate amână interfața și aprobările vizuale pentru etapa dedicată.
+
+[Deciziile aprobate](docs/agents/decisions/gdpr-documente.md) · [Guvernanță și dovezi înainte de producție](docs/privacy/GDPR.md)

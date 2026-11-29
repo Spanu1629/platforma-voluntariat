@@ -1,20 +1,12 @@
-const { randomBytes, randomUUID } = require('node:crypto');
-const { mkdtemp, readdir, readFile, rm } = require('node:fs/promises');
-const { tmpdir } = require('node:os');
-const { join } = require('node:path');
+const { randomUUID } = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { integration, observeTransactionQueries } = require('./eligibility-fixtures');
 
 jest.setTimeout(30000);
-let photoDir;
 const administrators = [];
 const volunteerIds = [];
 beforeAll(async () => {
-  photoDir = await mkdtemp(join(tmpdir(), 'voluntrack-synthetic-photos-'));
-  process.env.DOCUMENTS_WORKER_URL = process.env.TEST_DOCUMENTS_WORKER_URL;
   process.env.DOCUMENTS_DEMO = 'true';
-  process.env.DOCUMENTS_PHOTO_DIR = photoDir;
-  process.env.DOCUMENTS_PHOTO_KEY = randomBytes(32).toString('hex');
 });
 afterAll(async () => {
   if (fixtures.db && volunteerIds.length) {
@@ -24,18 +16,14 @@ afterAll(async () => {
     await fixtures.db.identitySession.deleteMany({ where: { accountId: { in: administrators } } });
     await fixtures.db.identityAccount.deleteMany({ where: { id: { in: administrators } } });
   }
-  if (photoDir) await rm(photoDir, { recursive: true, force: true });
-  delete process.env.DOCUMENTS_WORKER_URL;
   delete process.env.DOCUMENTS_DEMO;
-  delete process.env.DOCUMENTS_PHOTO_DIR;
-  delete process.env.DOCUMENTS_PHOTO_KEY;
 });
 const fixtures = integration();
 const day = '2027-02-14';
 const start = new Date(day + 'T08:00:00Z');
 const end = new Date(day + 'T10:00:00Z');
-const jpeg = async () => require('sharp')({ create: { width: 12, height: 8, channels: 3, background: 'white' } }).jpeg().toBuffer();
-const review = (id) => '/documents/identity/reviews/' + id;
+const issue = (data) => `/documents/events/${data.event.id}/volunteers/${data.volunteer.id}/certificates`;
+const issueBody = () => ({ from: day, to: day, skills: ['Comunicare și organizare'], operationId: randomUUID() });
 const certificate = (id) => '/documents/certificates/' + id;
 const request = (actor, path, method, body) => fixtures.request(path, { actor, method, body });
 const json = (actor, path, method, body, status) => fixtures.json(path, { actor, method, body }, status);
@@ -78,63 +66,31 @@ async function setup({ award = false, admin = false } = {}) {
   return { ...result, placement };
 }
 
-async function upload(data, raw, contentType = 'image/jpeg') {
-  return fixtures.request(`/documents/identity/events/${data.event.id}/reviews`,
-    { actor: data.volunteer, method: 'POST', raw: raw ?? await jpeg(), contentType });
-}
-
-async function assign(data, id) {
-  return json(data.administrator, review(id) + '/assignment', 'PUT', { coordinatorId: data.coordinator.id });
-}
-
-test('only the designated coordinator reads an image, and approval publishes the constrained verified result after deletion', async () => {
-  expect((await request(undefined, '/documents/identity/me')).status).toBe(401);
+test('only the designated coordinator records the physical outcome for the reviewed profile revision', async () => {
   const data = await setup({ admin: true });
-  const response = await upload(data);
-  expect(response.status).toBe(201);
-  const { id } = await response.json();
-  expect((await upload(data)).status).toBe(409);
-  expect((await request(data.coordinator, review(id) + '/photo')).status).toBe(404);
-  await assign(data, id);
-  expect((await request(data.coordinator, review(id) + '/photo', 'HEAD')).status).toBe(405);
-  expect((await request(data.coordinator, review(id) + '/decision', 'PUT', { result: 'VERIFIED' })).status).toBe(409);
-  for (const actor of [data.volunteer, data.peer, data.administrator]) {
-    expect((await request(actor, review(id) + '/photo')).status).toBe(404);
-  }
-  const image = await request(data.coordinator, review(id) + '/photo');
-  expect(image.status).toBe(200);
-  expect(image.headers.get('cache-control')).toBe('no-store');
-  expect(image.headers.get('content-type')).toContain('image/jpeg');
-  expect(Buffer.from(await image.arrayBuffer()).subarray(0, 2)).toEqual(Buffer.from([255,216]));
-  expect((await request(data.peer, review(id) + '/decision', 'PUT', { result: 'VERIFIED' })).status).toBe(404);
-  expect((await request(data.coordinator, review(id) + '/decision', 'PUT', { result: 'VERIFIED' })).status).toBe(202);
-  expect((await request(data.coordinator, review(id) + '/photo')).status).toBe(404);
-  const { IdentityPhotoWorker } = require('../dist/documents/identity-photo-worker');
-  await fixtures.app.get(IdentityPhotoWorker).tick();
-  expect(await json(data.volunteer, '/documents/identity/me')).toMatchObject({ result: 'VERIFIED', pending: null });
+  const path = `/documents/identity/events/${data.event.id}/requests`;
+  const oldPath = `/documents/identity/events/${data.event.id}/reviews`;
+  const review = await json(data.volunteer, path, 'POST', {}, 201);
+  const reviewPath = `/documents/identity/requests/${review.id}`;
+  expect((await request(data.volunteer, oldPath, 'POST', {})).status).toBe(404);
+  expect((await request(data.volunteer, path, 'POST', { photo: 'synthetic' })).status).toBe(400);
+  await json(data.administrator, reviewPath + '/assignment', 'PUT', { coordinatorId: data.coordinator.id }, 200);
+  expect((await request(data.coordinator, reviewPath + '/photo')).status).toBe(404);
+  const decision = { result: 'VERIFIED', profileRevision: review.profileRevision };
+  expect((await request(data.peer, reviewPath + '/decision', 'PUT', decision)).status).toBe(404);
+  expect((await request(data.coordinator, reviewPath + '/decision', 'PUT', { ...decision, profileRevision: 9 })).status).toBe(409);
+  expect((await request(data.coordinator, reviewPath + '/decision', 'PUT', decision)).status).toBe(204);
+  expect(await json(data.volunteer, '/documents/identity/me')).toMatchObject({
+    result: 'VERIFIED', verifierId: data.coordinator.id, pending: null,
+  });
   expect(await fixtures.db.volunteerIdentityVerification.findUnique({ where: { accountId: data.volunteer.id } }))
-    .toMatchObject({ result: 'VERIFIED', verifierId: data.coordinator.id });
-  expect(await readdir(photoDir)).not.toContain(id);
+    .toMatchObject({ result: 'VERIFIED', physical: true });
+  expect((await request(data.volunteer, '/identity/profile', 'PATCH', { phone: '+40000000000' })).status).toBe(200);
+  expect(await json(data.volunteer, '/documents/identity/me')).toMatchObject({ result: 'VERIFIED' });
+  expect((await request(data.volunteer, '/identity/profile', 'PATCH', { firstName: 'Actualizat' })).status).toBe(200);
+  expect(await json(data.volunteer, '/documents/identity/me')).toMatchObject({ result: 'INVALIDATED' });
 });
 
-test('photo limits and profile mutation invalidate the pending review while contact edits preserve it', async () => {
-  expect((await request(undefined, '/documents/identity/me')).status).toBe(401);
-  const data = await setup({ admin: true });
-  expect((await upload(data, Buffer.from('not an image'))).status).toBe(400);
-  const tooWide = await require('sharp')({ create: { width: 4100, height: 4100, channels: 3, background: 'white' } }).jpeg().toBuffer();
-  expect((await upload(data, tooWide)).status).toBe(400);
-  expect((await upload(data, Buffer.alloc(5 * 1024 * 1024 + 1))).status).toBe(413);
-  const { id } = await (await upload(data)).json();
-  await assign(data, id);
-  await json(data.volunteer, '/identity/profile', 'PATCH', { phone: '0700000000' });
-  expect((await request(data.coordinator, review(id) + '/photo')).status).toBe(200);
-  await json(data.volunteer, '/identity/profile', 'PATCH', { firstName: 'Alt nume sintetic' });
-  expect((await request(data.coordinator, review(id) + '/photo')).status).toBe(404);
-  expect((await request(data.coordinator, review(id) + '/decision', 'PUT', { result: 'VERIFIED' })).status).toBe(404);
-});
-
-const issue = (data) => `/documents/events/${data.event.id}/volunteers/${data.volunteer.id}/certificates`;
-const issueBody = () => ({ from: day, to: day, skills: ['Comunicare și organizare'], operationId: randomUUID() });
 function pdfText(pdf) {
   const result = spawnSync('pdftotext', ['-', '-'], { input: pdf, encoding: 'utf8' });
   expect(result.error).toBeUndefined();
@@ -189,57 +145,6 @@ test('certificate writes reject unauthorized issuers, review timesheets and requ
   expect((await request(data.coordinator, issue(data), 'POST', issueBody())).status).toBe(409);
 });
 
-test('failed photo deletion leaves the result unpublished, then the next worker completes it', async () => {
-  const data = await setup({ admin: true });
-  const { id } = await (await upload(data)).json();
-  await assign(data, id);
-  expect((await request(data.coordinator, review(id) + '/photo')).status).toBe(200);
-  const stored = await readFile(join(photoDir, id));
-  expect(stored.subarray(0, 2)).not.toEqual(Buffer.from([255,216]));
-  const { IdentityPhotoStore } = require('../dist/documents/identity-photo-store');
-  const { IdentityPhotoWorker } = require('../dist/documents/identity-photo-worker');
-  const { PrismaService } = require('../dist/prisma.service');
-  const store = fixtures.app.get(IdentityPhotoStore);
-  const deletion = jest.spyOn(store, 'remove').mockRejectedValueOnce(new Error('Synthetic store unavailable.'));
-  try {
-    expect((await request(data.coordinator, review(id) + '/decision', 'PUT', { result: 'REJECTED' })).status).toBe(202);
-    expect((await request(data.coordinator, review(id) + '/photo')).status).toBe(404);
-    expect(await fixtures.db.volunteerIdentityVerification.findUnique({ where: { accountId: data.volunteer.id } })).toBeNull();
-    expect(await readdir(photoDir)).toContain(id);
-  } finally {
-    deletion.mockRestore();
-  }
-  await fixtures.db.identityPhotoReview.update({ where: { id }, data: { cleanupAt: new Date(0) } });
-  const restarted = new IdentityPhotoWorker(fixtures.app.get(PrismaService), store);
-  try {
-    await restarted.tick();
-  } finally {
-    await restarted.onModuleDestroy();
-  }
-  expect(await readdir(photoDir)).not.toContain(id);
-  expect(await json(data.volunteer, '/documents/identity/me')).toMatchObject({ result: 'REJECTED', pending: null });
-});
-
-test('a revoked event coordinator needs a new designation, and expired objects are removed', async () => {
-  const data = await setup({ admin: true });
-  const { id } = await (await upload(data)).json();
-  await assign(data, id);
-  const assignment = `/planning/events/${data.event.id}/coordinators/${data.coordinator.id}`;
-  expect((await request(data.administrator, assignment, 'DELETE')).status).toBe(204);
-  expect((await request(data.coordinator, review(id) + '/photo')).status).toBe(404);
-  expect((await request(data.administrator, assignment, 'PUT')).status).toBe(204);
-  expect((await request(data.coordinator, review(id) + '/photo')).status).toBe(404);
-  await assign(data, id);
-  const record = await fixtures.db.identityPhotoReview.findUniqueOrThrow({ where: { id } });
-  expect(+record.expiresAt - Date.now()).toBeGreaterThan(23 * 60 * 60_000);
-  expect(+record.expiresAt - Date.now()).toBeLessThanOrEqual(24 * 60 * 60_000);
-  await fixtures.db.identityPhotoReview.update({ where: { id }, data: { expiresAt: new Date(0), cleanupAt: new Date(0) } });
-  expect((await request(data.coordinator, review(id) + '/photo')).status).toBe(404);
-  await fixtures.app.get(require('../dist/documents/identity-photo-worker').IdentityPhotoWorker).tick();
-  expect(await readdir(photoDir)).not.toContain(id);
-  expect(await json(data.volunteer, '/documents/identity/me')).toMatchObject({ result: null, pending: null });
-});
-
 test('concurrent issuers in separate events share a unique counter and a revised profile stales the issue', async () => {
   const first = await setup({ award: true });
   const second = await setup({ award: true });
@@ -251,22 +156,62 @@ test('concurrent issuers in separate events share a unique counter and a revised
     .toEqual([expect.objectContaining({ id: a.id, status: 'STALE' })]);
 });
 
-test('the ordinary application connection cannot publish and the cleanup role can only invoke its procedure', async () => {
+test('a volunteer can reverify after the participation request closes when they have attendance evidence', async () => {
+  const data = await setup({ award: true, admin: true });
+  await fixtures.db.participationRequest.updateMany({
+    where: { eventId: data.event.id, accountId: data.volunteer.id }, data: { closedAt: end },
+  });
+  const path = `/documents/identity/events/${data.event.id}/requests`;
+  const review = await json(data.volunteer, path, 'POST', {}, 201);
+  const pending = `/documents/identity/requests/${review.id}`;
+  await json(data.administrator, pending + '/assignment', 'PUT', { coordinatorId: data.coordinator.id }, 200);
+  expect((await request(data.coordinator, pending + '/decision', 'PUT', {
+    result: 'VERIFIED', profileRevision: review.profileRevision,
+  })).status).toBe(204);
+});
+
+test('a pending historical review may be moved to a current event', async () => {
+  const data = await setup({ award: true, admin: true });
+  await fixtures.db.participationRequest.updateMany({
+    where: { eventId: data.event.id, accountId: data.volunteer.id }, data: { closedAt: end },
+  });
+  const old = await json(data.volunteer, `/documents/identity/events/${data.event.id}/requests`, 'POST', {}, 201);
+  const event = await fixtures.db.planningEvent.create({ data: { organizationId: 'voluntrack' } });
+  await fixtures.db.participationRequest.create({ data: { accountId: data.volunteer.id, eventId: event.id } });
+  const next = await json(data.volunteer, `/documents/identity/events/${event.id}/requests`, 'POST', {}, 201);
+  expect(next.eventId).toBe(event.id);
+  expect(await fixtures.db.identityVerificationRequest.findUnique({ where: { id: old.id } })).toBeNull();
+});
+
+test('the app cannot directly write a verification, and the dedicated photo schema is gone', async () => {
   const { Client } = require('pg');
   const app = new Client({ connectionString: process.env.TEST_APP_URL });
-  const worker = new Client({ connectionString: process.env.TEST_DOCUMENTS_WORKER_URL });
   await app.connect();
   try {
-    await worker.connect();
-    const sql = `SELECT has_function_privilege(current_user, 'public.finish_document_photo_cleanup(uuid, integer)', 'EXECUTE') AS publishes,
-                        has_table_privilege(current_user, 'public."IdentityPhotoReview"', 'SELECT') AS reads_cases,
-                        has_table_privilege(current_user, 'public."VolunteerIdentityVerification"', 'INSERT') AS writes_results`;
-    expect((await app.query(sql)).rows).toEqual([{ publishes: false, reads_cases: true, writes_results: false }]);
-    expect((await worker.query(sql)).rows).toEqual([{ publishes: true, reads_cases: false, writes_results: false }]);
+    const { rows } = await app.query(`
+      SELECT to_regclass('public."IdentityPhotoReview"') AS photo_table,
+        to_regprocedure('public.finish_document_photo_cleanup(uuid, integer)') AS photo_function,
+        has_table_privilege(current_user, 'public."VolunteerIdentityVerification"', 'INSERT') AS writes_results,
+        has_column_privilege(current_user, 'public."VolunteerIdentityVerification"', 'result', 'UPDATE') AS changes_result
+    `);
+    expect(rows).toEqual([{ photo_table: null, photo_function: null, writes_results: false, changes_result: false }]);
   } finally {
     await app.end();
-    await worker.end();
   }
+});
+
+test('revoked coordinators cannot certify the physical check after revocation', async () => {
+  const data = await setup({ admin: true });
+  const review = await json(data.volunteer, `/documents/identity/events/${data.event.id}/requests`, 'POST', {}, 201);
+  const path = `/documents/identity/requests/${review.id}`;
+  await json(data.administrator, path + '/assignment', 'PUT', { coordinatorId: data.coordinator.id }, 200);
+  await fixtures.db.planningCoordinator.update({
+    where: { eventId_accountId: { eventId: data.event.id, accountId: data.coordinator.id } }, data: { revokedAt: new Date() },
+  });
+  const decision = { result: 'VERIFIED', profileRevision: review.profileRevision };
+  expect((await request(data.coordinator, path + '/decision', 'PUT', decision)).status).toBe(404);
+  await json(data.administrator, path + '/assignment', 'PUT', { coordinatorId: data.peer.id }, 200);
+  expect((await request(data.peer, path + '/decision', 'PUT', decision)).status).toBe(204);
 });
 
 test('both documents preserve validated time below one minute', async () => {

@@ -80,11 +80,12 @@ export class IdentityController {
   @Post('register')
   @HttpCode(202)
   @Write('Register a volunteer and request email verification.', 202)
-  @ApiBody({ schema: { type: 'object', required: ['email'], additionalProperties: false,
-    properties: { email, locale } } })
+  @ApiBody({ schema: { type: 'object', required: ['email', 'privacyVersion'], additionalProperties: false,
+    properties: { email, locale, privacyVersion: { type: 'string', maxLength: 40 } } } })
+  @ApiResponse({ status: 409, description: 'The current privacy notice must be displayed and acknowledged.' })
   async register(@Body() body: unknown): Promise<void> {
-    const values = input(body, ['email', 'locale']);
-    await this.identity.register(values.email, localeInput(values.locale));
+    const values = input(body, ['email', 'locale', 'privacyVersion']);
+    await this.identity.register(values.email, localeInput(values.locale), values.privacyVersion);
   }
 
   @Post('email/request')

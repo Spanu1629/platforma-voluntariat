@@ -25,8 +25,9 @@
 - Q-014 · Cum se leagă lista de așteptare FIFO de repartizarea decisă de coordonator? · _answered_
 - Q-015 · Cum se încarcă, verifică și șterge fotografia actului? · _answered_
 - Q-020 · Cum validăm compatibilitatea cu AWS RDS și pg 9?
-- Q-021 · Ce stocare temporară și ce retenție aprobă asociația pentru acte reale?
+- Q-021 · Ce stocare temporară și ce retenție aprobă asociația pentru acte reale? · _answered_
 - Q-022 · Ce șabloane, surse și semnatari aprobă asociația pentru emiterea oficială?
+- Q-023 · Ce dovezi produc conturile, transferurile și restaurarea din staging?
 
 ### [Identitate si acces](questions/identitate-si-acces.md)
 - Q-016 · Cum se activează și se administrează conturile privilegiate? · _answered_
@@ -65,7 +66,7 @@
 - **Status:** open
 - **Blocks:** Deployment and release configuration.
 - **Who answers:** Project owner; partner organization or laboratory staff where applicable.
-- **Proposed answer:** Public HTTPS with a containerized backend and managed PostgreSQL permitted under D-009. Render and Neon are candidates for the application and database. Validate suspension, restart, SSE and persistence before the pilot.
+- **Proposed answer:** Public HTTPS with a containerized backend and managed PostgreSQL permitted under D-009. D-045 consemnează furnizorii producției. Rămân de verificat conturile și livrarea, restartul, SSE și persistența.
 - **Confirmed choice:** 2026-11-26 — Cloudflare R2 Standard with the `eu` jurisdiction for production editorial images. Use S3-compatible storage in Docker for local development and testing. The dedicated delivery configures the account, buckets and credentials.
 - **Answer:** Pending for application hosting, the production database provider, versioning and releases.
 - **Recorded as:** [D-031](DECISIONS.md#d-031--administrarea-publicarea-și-stocarea-imaginilor), for image storage.
@@ -113,7 +114,7 @@
 - **Status:** answered
 - **Who answers:** Responsabilul proiectului.
 - **Answer:** 2026-11-19 — Asociația întocmește și păstrează manual contractele, acordurile parentale unde sunt necesare și celelalte acte obligatorii. Coordonatorul le verifică înainte de participare și înregistrează în VolunTrack rezultatul, data și persoana responsabilă. Actele justificative nu se încarcă. Documentele neconfirmate sau condițiile legale neîndeplinite blochează participarea efectivă și check-in-ul. Responsabilul proiectului declară că organizația îndeplinește condițiile aplicabile. Declarația consemnează poziția sa.
-- **Recorded as:** [D-012 și D-016](decisions/reguli-organizatorice.md) · [Criterii de acceptare înainte de folosirea datelor reale](../privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale).
+- **Recorded as:** [D-012](decisions/reguli-organizatorice.md) și [D-042](decisions/gdpr-documente.md) · [Criterii de acceptare înainte de folosirea datelor reale](../privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale).
 - **Confirmed:** 2026-11-19
 
 ## Q-011 · Ce expeditor va livra emailurile reale ale pilotului?
@@ -145,7 +146,7 @@
 - **Status:** answered
 - **Who answers:** Responsabilul proiectului.
 - **Answer:** 2026-11-19 — Încărcarea în VolunTrack este aprobată pentru verificarea identității și vârstei. Fotografia se transmite privat prin HTTPS și este accesibilă exclusiv coordonatorului autorizat pentru verificare. După aprobare sau respingere se șterge imediat, iar încărcările abandonate expiră automat. Rămân rezultatul, data și coordonatorul responsabil. Fotografia este exclusă din backupuri, loguri, exporturi, notificări și rapoarte. Accesul și operațiunile sunt auditate fără conținutul actului.
-- **Recorded as:** [D-016](decisions/reguli-organizatorice.md#d-016--verificarea-identității-și-evidența-documentelor) · [Politica de prelucrare și evaluarea temeiului propus](../privacy/GDPR.md) · [Verificări obligatorii înainte de activarea cu date reale](../privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale).
+- **Superseded answer:** 2026-11-30 — Răspunsul anterior rămâne ca istoric. Aprobarea curentă retrage integral colectarea fotografiilor. [D-042](decisions/gdpr-documente.md#d-042--verificarea-fizică-a-identității-și-a-documentelor).
 - **Confirmed:** 2026-11-19
 
 ## Q-020 · Cum validăm compatibilitatea cu AWS RDS și pg 9?
@@ -157,15 +158,21 @@
 
 
 ## Q-021 · Ce stocare temporară și ce retenție aprobă asociația pentru acte reale?
-- **Status:** open
-- **Blocks:** Activarea fluxului pentru acte reale.
+- **Status:** answered
 - **Who answers:** Asociația și responsabilul proiectului.
-- **Answer:** Pending pentru furnizor, durata maximă, datele vizibile și probele de ștergere. D-040 aprobă parametrii probei sintetice.
-- **Recorded as:** [Criteriile de activare](../privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale).
+- **Answer:** 2026-11-30 — Neaplicabilă. Asociația verifică fizic identitatea și vârsta, iar aplicația păstrează confirmarea administrativă.
+- **Recorded as:** D-042.
 
 ## Q-022 · Ce șabloane, surse și semnatari aprobă asociația pentru emiterea oficială?
 - **Status:** open
 - **Blocks:** Activarea emiterii oficiale.
 - **Who answers:** Asociația și responsabilul proiectului.
-- **Answer:** Pending pentru șabloane, sursele câmpurilor, seriile și semnatarii autorizați. D-041 aprobă implementarea ambelor moduri și condiționează activarea emiterii oficiale de aceste confirmări.
-- **Recorded as:** [D-041](decisions/documente.md#d-041--documente-oficiale-și-demonstrative-numerotare-și-reemitere).
+- **Answer:** 2026-11-30 — Aprobarea de către Manu Roxana a modelelor prezentate, a surselor, seriei VT începând cu VT-0001 și a semnării fizice a fost comunicată de responsabilul proiectului. Se așteaptă exemplarele aprobate pentru comparația de fidelitate și probele privind câmpurile legale, emiterea și contractele care acoperă mai multe evenimente.
+- **Recorded as:** [D-043](decisions/gdpr-documente.md#d-043--emitere-oficială-vt-și-semnare-fizică).
+
+## Q-023 · Ce dovezi produc conturile, transferurile și restaurarea din staging?
+- **Status:** open
+- **Blocks:** Activarea cu date reale și documentarea finală a fluxurilor furnizorilor.
+- **Who answers:** Asociația și responsabilul proiectului, prin verificarea conturilor instalate.
+- **Proposed answer:** Verificăm contractele și accesul organizațional, inclusiv tipul contului pentru cererile GDPR, mecanismele de transfer, regiunea și setările efective, copierea registrului de ștergeri și restaurarea izolată.
+- **Recorded as:** [Criteriile de activare](../privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale).

@@ -42,6 +42,7 @@ const tick = () => fixtures.app.get(ParticipationJobs).tick();
 async function setup({
   onsite = false, duration = 120, confirmDocuments = true, second = false,
   base = start, plannedBreakMinutes = 30, existingVolunteer, coordinatorId, volunteerId,
+  birthDate = new Date('1995-01-01'), adequateForMinors = false,
 } = {}) {
   const fromStart = (minutes) => new Date(+base + minutes * 60_000);
   const coordinator = await fixtures.account('COORDINATOR', { id: coordinatorId });
@@ -59,6 +60,7 @@ async function setup({
   } });
   const position = await fixtures.db.planningPosition.create({ data: {
     shiftId: shift.id, roleId: 'ticket-checking', capacity: second ? 2 : 1,
+    ...(adequateForMinors && { adequacyConfirmedAt: new Date(), adequacyConfirmedBy: coordinator.id }),
   } });
   const participants = [];
   for (let index = 0; index < (second ? 2 : 1); index++) {
@@ -66,14 +68,14 @@ async function setup({
     reviewSubjects.add(volunteer.id);
     if (!existingVolunteer) {
       const data = { accountId: volunteer.id };
-      await fixtures.db.identityProfile.create({ data: { ...data, birthDate: new Date('1995-01-01') } });
+      await fixtures.db.identityProfile.create({ data: { ...data, birthDate } });
       await fixtures.db.volunteerAvailability.create({ data: {
         ...data, weekly: Array.from({ length: 7 }, (_, day) => ({
           weekday: day + 1, intervals: [{ startMinute: 0, endMinute: 1440 }],
         })), exceptions: [],
       } });
       await fixtures.db.volunteerIdentityVerification.create({ data: {
-        ...data, result: 'VERIFIED', verifiedAt: new Date(), verifierId: coordinator.id,
+        ...data, result: 'VERIFIED', physical: true, verifiedAt: new Date(), verifierId: coordinator.id,
       } });
       await fixtures.db.trainingRecord.create({ data: {
         ...data, type: 'GENERAL', domain: 'Sintetic', trainer: 'Formator',
@@ -143,6 +145,18 @@ test('a shared signed code rotates and only assigned staff and eligible document
   expect(await (await scan(data, requestBody)).json()).toEqual(firstReply);
   expect((await scan(data, { ...requestBody, action: 'CHECK_OUT' })).status).toBe(409);
   expect((await read(data)).intervals).toHaveLength(1);
+});
+
+test('a minor with verified identity cannot check in until staff confirm the physical participation documents', async () => {
+  const birthDate = new Date(start);
+  birthDate.setUTCFullYear(birthDate.getUTCFullYear() - 17);
+  const data = await setup({ birthDate, adequateForMinors: true });
+  now = at(0);
+  expect((await scan(data, command('CHECK_IN', await codeFor(data)))).status).toBe(409);
+  await json(data.coordinator, docs(data.event, data.volunteer), 'PUT', {
+    confirmed: true, contractNumber: 'TEST-MINOR', contractDate: '2026-01-01', minorChecksConfirmed: true,
+  });
+  expect((await scan(data, command('CHECK_IN', await codeFor(data)))).status).toBe(200);
 });
 
 test('on-site rejection allows a new scan, confirmation preserves the scan time, and checkout closes an open pause', async () => {
@@ -224,6 +238,49 @@ test('persistent jobs mark a no-show once and leave missing exits for correction
   expect(correction.intervals).toEqual(sheet.intervals);
   expect(correction.revisions).toHaveLength(1);
   expect((await json(missing.volunteer, '/participation/notifications')).every(({ kind }) => !kind.startsWith('ATTENDANCE_'))).toBe(true);
+});
+
+test('replacing a contract clears the former contract cutoff and respects an existing legal hold', async () => {
+  const data = await setup();
+  const { coordinator, event, volunteer } = data;
+  const admin = await fixtures.account('ADMIN');
+  adminAccounts.add(admin.id);
+  const contract = `/privacy/events/${event.id}/volunteers/${volunteer.id}/contract-retention`;
+  const evaluated = now.toISOString().slice(0, 10);
+  await json(coordinator, contract, 'PUT', { endedOn: evaluated });
+  const body = { confirmed: true, contractNumber: 'TEST-NEW', contractDate: '2026-02-01', minorChecksConfirmed: false };
+  await json(coordinator, docs(event, volunteer), 'PUT', body);
+  const where = { eventId_accountId: { eventId: event.id, accountId: volunteer.id } };
+  expect((await fixtures.db.attendanceDocument.findUniqueOrThrow({ where })).contractEndedOn).toBeNull();
+  await json(admin, contract, 'PUT', { endedOn: evaluated, hold: { retainThrough: evaluated, reference: 'SINT-17' } });
+  expect((await request(coordinator, docs(event, volunteer), 'PUT', { ...body, contractNumber: 'TEST-THIRD' })).status).toBe(409);
+  await json(coordinator, docs(event, volunteer), 'PUT', { confirmed: false, minorChecksConfirmed: false });
+  expect(await fixtures.db.attendanceDocument.findUniqueOrThrow({ where })).toMatchObject({
+    confirmed: false, contractNumber: 'TEST-NEW', retentionReference: 'SINT-17',
+  });
+  now = new Date(+now + 86_400_000);
+  await json(coordinator, docs(event, volunteer), 'PUT', { ...body, contractNumber: 'TEST-THIRD' });
+  expect(await fixtures.db.attendanceDocument.findUniqueOrThrow({ where })).toMatchObject({
+    contractNumber: 'TEST-THIRD', contractEndedOn: null, retainThrough: null, retentionReference: null,
+  });
+});
+
+test('a replacement cannot hide attendance already due for erasure', async () => {
+  const data = await setup();
+  const { coordinator, event, volunteer } = data;
+  const where = { eventId_accountId: { eventId: event.id, accountId: volunteer.id } };
+  await fixtures.db.attendanceDocument.update({ where, data: {
+    contractDate: new Date('2019-02-01'), contractEndedOn: new Date('2020-02-01'),
+    retainThrough: new Date('2025-01-02'), retentionReference: 'SINT-EXPIRED',
+  } });
+  const path = docs(event, volunteer);
+  const replacement = { confirmed: true, contractNumber: 'REPLACEMENT', contractDate: '2026-01-01', minorChecksConfirmed: false };
+  expect((await request(coordinator, path, 'PUT', replacement)).status).toBe(409);
+  expect((await fixtures.db.attendanceDocument.findUniqueOrThrow({ where })).contractEndedOn).toEqual(new Date('2020-02-01'));
+  const { PrivacyRetention } = require('../dist/privacy/privacy-retention');
+  await fixtures.app.get(PrivacyRetention).tick();
+  await json(coordinator, path, 'PUT', replacement);
+  expect((await fixtures.db.attendanceDocument.findUniqueOrThrow({ where })).contractNumber).toBe('REPLACEMENT');
 });
 
 test('an invalidation during active attendance is recorded before documents are restored', async () => {

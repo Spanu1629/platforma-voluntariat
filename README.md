@@ -12,7 +12,7 @@ VolunTrack este un proiect universitar pentru coordonarea voluntarilor Asociați
 | Evenimente și ture | Ciorne și publicare, locații, ture, roluri și capacități. Modificările esențiale ale unei ture cu înscrieri, oferte sau intrări în așteptare cer anulare motivată, notificare și recreare. |
 | Înscrieri și repartizare | Solicitare la nivel de eveniment, repartizare propusă de coordonator și confirmare automată după acceptare și reverificare. Dacă poziția este ocupată, acceptarea propunerii înscrie voluntarul eligibil în coada FIFO a rolului și turei autorizate. |
 | Prezență și ore | Check-in și check-out prin QR temporar, confirmare opțională la locație, pauze, calculul orelor și corecții auditate. Pontajele conforme se validează automat, iar tabloul de prezență se actualizează în timp real. |
-| Identitate și documente | Verificare privată a identității, cu ștergerea fotografiei după verificare. Asociația gestionează manual contractele și actele, iar aplicația păstrează evidența verificării. |
+| Identitate și documente | Verificare fizică a identității și vârstei, cu rezultat consemnat de coordonatorul autorizat. Asociația gestionează manual contractele și actele, iar aplicația păstrează evidența verificării. |
 | Comunicare | Interfață și șabloane de sistem în română și engleză, anunțuri în aplicație și prin email, conversații private text pe eveniment. |
 | Adeverințe și statistici | Certificat de voluntariat și raport de activitate în PDF, după validarea orelor, cu numerotare și semnare externă. Statistici pentru voluntari activi și neprezentări, cu prag configurabil pentru neprezentări repetate. |
 
@@ -22,7 +22,7 @@ VolunTrack este un proiect universitar pentru coordonarea voluntarilor Asociați
 - Limitele zilnice efective sunt de 4 ore pentru minori și 8 ore pentru adulți, cumulate pe organizație în fusul `Europe/Bucharest`. Pentru adulți, 6–8 ore sunt recomandate și sunt permise ture de 1–3 ore. Turele nu se suprapun, au minimum 30 de minute între ele, iar cele de minimum 4 ore cer o pauză de cel puțin 30 de minute. [Reguli de program](docs/agents/PROJECT-BRIEF.md#conturi-eligibilitate-și-planificare)
 - Sistemul oferă automat locul eliberat primului voluntar eligibil din coada FIFO a combinației rol–tură. Acceptarea ofertei confirmă repartizarea deja autorizată, după reverificare tranzacțională. Oferta rezervă locul în exclusivitate, implicit 12 ore și cel târziu până la începutul turei. Voluntarul se poate retrage singur cu cel puțin o oră înainte de tură. Schimbarea turei sau rolului cere accept și reverificare. [Înscrieri și repartizare](docs/agents/PROJECT-BRIEF.md#înscrieri-prezență-și-ore) · [Q-014](docs/agents/OPEN-QUESTIONS.md#q-014--cum-se-leagă-lista-de-așteptare-fifo-de-repartizarea-decisă-de-coordonator)
 - QR-ul comun, semnat, se rotește la 60 de secunde. Confirmarea opțională la locație păstrează ora scanării. Validarea prezenței și validarea pontajului sunt distincte. Calculul reflectă timpul efectiv din tură, inclusiv întârzierile și plecările anticipate, și scade doar pauzele efectuate. [Prezență și ore](docs/agents/PROJECT-BRIEF.md#înscrieri-prezență-și-ore)
-- Participarea efectivă și check-in-ul cer documente confirmate. Asociația gestionează actele justificative în afara aplicației. Încărcarea privată a fotografiei actului este aprobată pentru verificarea identității și vârstei. Activarea cu date reale depinde de validarea temeiului, a garanțiilor și a verificărilor de acceptare. [Identitate, contracte și documente](docs/agents/PROJECT-BRIEF.md#identitate-contracte-și-documente) · [Verificări GDPR](docs/privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale)
+- Participarea efectivă și check-in-ul cer documente confirmate. Asociația gestionează actele justificative în afara aplicației. Identitatea și vârsta se verifică fizic la asociație. Activarea cu date reale depinde de validarea temeiului, a garanțiilor și a verificărilor de acceptare. [Identitate, contracte și documente](docs/agents/PROJECT-BRIEF.md#identitate-contracte-și-documente) · [Verificări GDPR](docs/privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale)
 
 ## Stack și arhitectură
 
@@ -133,7 +133,7 @@ validarea Compose pentru a evita afișarea configurației cu secrete.
 1. Cere `GET /identity/csrf` și păstrează cookie-ul emis. La fiecare POST
    trimite acel cookie, `Origin: https://localhost:3443` și valoarea
    `token` din răspuns în headerul `X-CSRF-Token`.
-2. Trimite `POST /identity/register` cu `email` și, opțional, `locale` în
+2. Trimite `POST /identity/register` cu `email`, versiunea acceptată din `GET /privacy/policy` în `privacyVersion` și, opțional, `locale` în
    corpul JSON. Așteaptă HTTP 202 și mesajul de verificare. În
    `POST /identity/email/verify` trimite în JSON `token` cu valoarea de după
    `#token=` din link și `password` cu parola inițială. Așteaptă HTTP 204.
@@ -177,7 +177,7 @@ Migrarea inițializează catalogul de roluri și politica de pauze în PostgreSQ
 Serviciul de instruiri și evaluatorul sunt verificate cu date sintetice. Modulul
 de înscrieri va conecta stările reale de participare și va activa rutele de
 gestionare a instruirilor. Confirmarea repartizării va depinde de rezultatul
-verificării D-016. [Contractul backend](docs/agents/CONTRACTS.md#c-005--api-de-planificare-disponibilitate-și-integrarea-eligibilității)
+verificării fizice din D-042. [Contractul backend](docs/agents/CONTRACTS.md#c-005--api-de-planificare-disponibilitate-și-integrarea-eligibilității)
 
 ## Înscrieri și listă de așteptare
 
@@ -188,53 +188,29 @@ propunerile de rol și tură, repartizările, retragerile și ofertele FIFO.
 pentru coordonatorul atribuit. Notificările se citesc prin
 `GET /participation/notifications`, iar fluxul `GET /participation/updates`
 semnalează modificările confirmate. Joburile PostgreSQL reiau lucrul după
-restart. Confirmările cu date reale depind de verificarea D-016.
+restart. Confirmările cu date reale urmează D-042 și criteriile de activare GDPR.
 [Contractul de participare](docs/agents/CONTRACTS.md#c-006--api-de-participare-repartizare-și-listă-de-așteptare)
 
-## Probă locală pentru Documente
+## Documente și GDPR
 
-Folosește numai fotografii și date fictive. Modul este dezactivat implicit.
-Pornește serviciul cu setările de identitate din secțiunea de testare locală
-și adaugă profilul de stocare temporară. Cheia separată poate fi generată în
-mediul shell pentru durata probei.
+Pentru o probă, pornește un proiect Compose separat, cu propriul volum
+PostgreSQL și `DOCUMENTS_DEMO=true`. Folosește date sintetice în testele
+tehnice. Seria demonstrativă este separată de VT.
 
-```bash
-export DOCUMENTS_PHOTO_KEY="$(openssl rand -hex 32)"
-export DOCUMENTS_WORKER_PASSWORD="$(openssl rand -hex 32)"
-docker compose -p voluntrack-documents-demo -f compose.yaml -f compose.documents.local.yaml up -d --build --wait
-```
+Pentru emiterea oficială, montează manifestul versiunii aprobate și setează
+`DOCUMENTS_OFFICIAL_TEMPLATE_FILE` (calea absolută) și
+`DOCUMENTS_OFFICIAL_TEMPLATE_SHA256` (amprenta exactă din evidența aprobării).
+Manifestul conține `approvalReference`, `rendererVersion` (2),
+`organizationId` (`voluntrack`), `certificateTitle` și `reportTitle`.
+Aprobarea modelelor a fost comunicată. Activarea cere verificarea exemplarului
+aprobat și a condițiilor din Q-022. PDF-urile folosesc profilul verificat,
+contul coordonatorului, referința contractului și evidența orelor. Se semnează
+fizic la asociație.
 
-Folosește un volum PostgreSQL nou pentru proiectul demonstrativ. Inițializarea
-creează rolul de curățare, iar migrarea îi acordă doar execuția procedurii
-de finalizare. Păstrează aceleași credențiale până la încheierea probei.
-Profilul montează directorul pentru fotografii într-un `tmpfs` privat al
-backendului. O recreare a containerului pierde fișierele temporare, iar joburile
-din PostgreSQL pot elimina cazurile expirate și publica doar deciziile deja
-înregistrate care îndeplinesc condițiile. Rutele livrează fotografia direct
-verificatorului desemnat. Înainte de trimitere, maschează în fișierul fictiv
-identificatorii, adresa, semnătura și codurile care pot reproduce aceste date.
-Voluntarul vede starea verificării. Coordonatorul atribuit descarcă cele două
-PDF-uri demonstrative. [C-008](docs/agents/CONTRACTS.md#c-008--api-de-verificare-a-identității-și-documente-de-voluntariat) · [Criteriile de activare](docs/privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale)
-
-### Activarea emiterii oficiale
-
-Asociația aprobă ambele șabloane randate, sursele câmpurilor de identificare,
-seria și persoanele autorizate să semneze. Pentru activare, montează fișierele
-de configurare în backend cu acces restrâns și configurează următoarele
-variabile. Profilul demonstrativ rulează separat.
-
-| Variabilă | Valoare |
-|---|---|
-| `DOCUMENTS_OFFICIAL_TEMPLATE_FILE` | Calea absolută a profilului JSON aprobat. Câmpurile sunt `approvalReference`, `rendererVersion` (versiunea actuală 1), `organizationId`, `series`, `hostName`, `hostIdentification`, `legalRepresentative`, `responsibilityStatement`, `certificateTitle` și `reportTitle`. |
-| `DOCUMENTS_OFFICIAL_TEMPLATE_SHA256` | Amprenta SHA-256 a fișierului exact validat de asociație. Seteaz-o din evidența aprobării. |
-| `DOCUMENTS_OFFICIAL_REGISTER_FILE` | Calea absolută a registrului JSON din evidențele autorizate, cu permisiuni de citire doar pentru proprietar. În `volunteers`, cheia este ID-ul intern al voluntarului și valoarea conține `identification`. În `coordinators`, cheia este ID-ul evenimentului, iar valoarea conține `accountId` și `name` ale coordonatorului autorizat. |
-| `DOCUMENTS_OFFICIAL_FINGERPRINT_KEY` | Cheie de 32 de octeți în hex pentru verificarea surselor la descărcare. Păstreaz-o în administratorul de secrete, stabilă la reporniri și independentă de cheia de sesiune. Înlocuirea ei marchează emiterile anterioare pentru reemitere. |
-
-Emiterea verifică amprenta, organizația și atribuirea coordonatorului. Completează
-ambele PDF-uri cu datele aprobate, contractul și orele validate. Documentele
-oficiale au serie proprie și spații pentru semnare externă. Registrul rămâne în
-afara Git. Actualizarea unei surse afectează descărcarea emiterii anterioare și
-cere anulare motivată și reemitere. [Criteriile de activare](docs/privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale)
+Backendul oferă politica versionată și contractul de luare la cunoștință,
+confirmările fizice, închiderea contului și arhiva cu retenție. Integrarea
+frontend urmează [ghidul de integrare](docs/privacy/frontend.md) și [contractele API](docs/agents/CONTRACTS.md).
+[Politica GDPR și lansarea](docs/privacy/GDPR.md)
 
 ## Verificarea backendului
 

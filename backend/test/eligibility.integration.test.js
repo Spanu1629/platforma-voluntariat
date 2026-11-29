@@ -170,7 +170,7 @@ test('profile changes invalidate verified identity atomically while contact chan
   expect(await service.verifiedIdentity(volunteer.id)).toBe(false);
   const verifier = await testDb.account('COORDINATOR');
   await testDb.db.volunteerIdentityVerification.create({ data: {
-    accountId: volunteer.id, result: 'VERIFIED', verifiedAt: new Date(), verifierId: verifier.id,
+    accountId: volunteer.id, result: 'VERIFIED', physical: true, verifiedAt: new Date(), verifierId: verifier.id,
   } });
   await edit({ phone: '0000000000' });
   expect(await service.verifiedIdentity(volunteer.id)).toBe(true);
@@ -258,7 +258,7 @@ test('eligibility uses live profile, availability, requirements and a verified r
     status: 409, response: { issues: ['IDENTITY_VERIFICATION_REQUIRED'] },
   });
   await testDb.db.volunteerIdentityVerification.create({ data: {
-    accountId: volunteer.id, result: 'VERIFIED', verifiedAt: new Date(), verifierId: coordinator.id,
+    accountId: volunteer.id, result: 'VERIFIED', physical: true, verifiedAt: new Date(), verifierId: coordinator.id,
   } });
   const { transactions } = await observeTransactionQueries(async () => {
     await preliminary();

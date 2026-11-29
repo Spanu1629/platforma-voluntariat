@@ -118,7 +118,8 @@ async function deliveredTo(email) {
 }
 
 async function register(email = syntheticAddress(), locale = 'ro') {
-  const response = await request('/register', { method: 'POST', body: { email, locale } });
+  const { version: privacyVersion } = await (await fetch(`${url}/privacy/policy?locale=${locale}`)).json();
+  const response = await request('/register', { method: 'POST', body: { email, locale, privacyVersion } });
   expect(response.status).toBe(202);
   return email;
 }
@@ -188,7 +189,8 @@ test('registration verifies email once and grants access to the pending voluntee
 
 test('registration acknowledges duplicate addresses without replacing the pending account or sending again', async () => {
   const email = syntheticAddress();
-  const create = (body) => request('/register', { method: 'POST', body });
+  const { version: privacyVersion } = await (await fetch(`${url}/privacy/policy`)).json();
+  const create = (body) => request('/register', { method: 'POST', body: { ...body, privacyVersion } });
   expect((await create({ email, password })).status).toBe(400);
   const first = await create({ email });
   const duplicate = await create({ email, locale: 'en' });
@@ -198,6 +200,42 @@ test('registration acknowledges duplicate addresses without replacing the pendin
   const account = await migrator.identityAccount.findUniqueOrThrow({ where: { email } });
   expect(account).toMatchObject({ locale: 'ro', passwordHash: null });
   expect(await migrator.identityMailJob.count({ where: { challenge: { accountId: account.id } } })).toBe(1);
+});
+
+test('registration requires the current privacy version and records the acknowledged language atomically', async () => {
+  const policy = await fetch(`${url}/privacy/policy?locale=en`);
+  expect(policy.status).toBe(200);
+  const { version, locale, notice, minors } = await policy.json();
+  expect(locale).toBe('en');
+  expect(notice).toContain('mainimici.sufletemari@gmail.com');
+  expect(minors).toBeTruthy();
+  const email = syntheticAddress();
+  const create = (body) => request('/register', { method: 'POST', body: { email, locale, ...body } });
+  expect((await create({})).status).toBe(400);
+  expect((await create({ privacyVersion: 'obsolete' })).status).toBe(409);
+  expect(await migrator.identityAccount.count({ where: { email } })).toBe(0);
+  expect((await create({ privacyVersion: version })).status).toBe(202);
+  const rows = await migrator.$queryRaw`
+    SELECT "privacyVersion", "privacyLocale", "privacyAcknowledgedAt", "createdAt"
+    FROM "IdentityAccount" a JOIN "IdentityChallenge" c ON c."accountId" = a.id
+    WHERE a.email = ${email}
+  `;
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ privacyVersion: version, privacyLocale: 'en',
+    privacyAcknowledgedAt: rows[0].createdAt });
+  expect((await fetch(`${url}/privacy/policy?locale=ro`)).status).toBe(200);
+});
+
+test('account closure immediately revokes sessions from the closed account', async () => {
+  const person = await volunteer();
+  const result = await request('/account', { method: 'DELETE', session: person.session });
+  expect(result.status).toBe(204);
+  expect(result.headers.get('cache-control')).toContain('no-store');
+  expect((await request('/profile', { session: person.session })).status).toBe(401);
+  expect((await login(person.email)).status).toBe(401);
+  const rows = await migrator.$queryRaw`SELECT "closedAt", "disabledAt" FROM "IdentityAccount" WHERE email = ${person.email}`;
+  expect(rows[0].closedAt).toBeInstanceOf(Date);
+  expect(rows[0].disabledAt).toEqual(rows[0].closedAt);
 });
 
 test('verification replaces a password hash from a previously registered pending account', async () => {
@@ -482,7 +520,7 @@ test('OpenAPI documents the identity operations and session security', async () 
   const document = await response.json();
   expect(document.paths['/identity/register'].post.requestBody).toBeDefined();
   const registration = document.paths['/identity/register'].post.requestBody.content['application/json'].schema;
-  expect(registration.required).toEqual(['email']);
+  expect(registration.required).toEqual(['email', 'privacyVersion']);
   expect(registration.properties).not.toHaveProperty('password');
   const verification = document.paths['/identity/email/verify'].post.requestBody.content['application/json'].schema;
   expect(verification.required).toEqual(['token', 'password']);

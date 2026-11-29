@@ -181,6 +181,32 @@ export class ParticipationService {
       });
   }
 
+  async closeForAccount(tx: Prisma.TransactionClient, account: IdentityAccount, now: Date) {
+    const requests = await tx.participationRequest.findMany({
+      where: { accountId: account.id }, orderBy: [{ eventId: 'asc' }, { id: 'asc' }],
+    });
+    let lockedEvent: string | undefined;
+    for (const request of requests) {
+      if (lockedEvent !== request.eventId) {
+        await lockEvent(tx, request.eventId, account.organizationId);
+        lockedEvent = request.eventId;
+      }
+      const placements = await tx.participationPlacement.findMany({
+        where: { requestId: request.id, state: { in: liveStates } },
+      });
+      await lockPositions(tx, placements.map(({ positionId }) => positionId), request.eventId);
+      for (const row of placements) {
+        if (row.state === 'CONFIRMED') {
+          const { shift } = await positionFacts(tx, row.positionId);
+          if (shift.endsAt && shift.endsAt <= now) continue;
+        }
+        await this.updateState(tx, row, 'WITHDRAWN', request, account.id);
+        if (row.state === 'OFFERED' || row.state === 'CONFIRMED') await scheduleJob(tx, 'POSITION', row.positionId, now);
+      }
+      if (!request.closedAt) await tx.participationRequest.update({ where: { id: request.id }, data: { closedAt: now } });
+    }
+  }
+
   async withdrawPlacement(token: string | undefined, id: string, reason?: string) {
     await this.scoped(token, (tx, actor) => this.placementScope(tx, id, actor, false, true), async ({ tx, actor, event, now }) => {
       const row = await this.placement(tx, id);

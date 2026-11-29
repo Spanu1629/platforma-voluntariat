@@ -10,5 +10,6 @@ import { ParticipationService } from './participation.service';
   imports: [PrismaModule, IdentityModule, EligibilityModule],
   controllers: [ParticipationController, ParticipationTrainingController],
   providers: [ParticipationJobs, ParticipationService],
+  exports: [ParticipationService],
 })
 export class ParticipationModule {}

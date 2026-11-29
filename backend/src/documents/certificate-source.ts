@@ -1,4 +1,5 @@
 import type { Prisma } from '../generated/prisma/client';
+import type { OfficialPdfFields } from './certificate-policy';
 
 export type Period = { from: Date; to: Date };
 type Activity = {
@@ -18,6 +19,7 @@ export type CertificateSnapshot = {
   milliseconds: number;
   activities: Activity[];
   skills: string[];
+  official?: OfficialPdfFields;
   officialFingerprint?: string;
 };
 

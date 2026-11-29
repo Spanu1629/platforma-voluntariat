@@ -11,6 +11,16 @@
 - D-001 · Backend services and databases run in Docker · _superseded-by D-009_
 - D-004 · Înscrieri și rezervări tranzacționale · _superseded-by D-014_
 
+### [Documente](decisions/documente.md)
+- D-040 · Verificator nominal și fotografie temporară privată · _superseded-by D-042_
+- D-041 · Documente oficiale și demonstrative, numerotare și reemitere · _superseded-by D-043_
+
+### [Eligibilitate si planificare](decisions/eligibilitate-si-planificare.md)
+- D-035 · Rezultatul verificării de identitate la confirmare · _superseded-by D-042_
+
+### [Reguli organizatorice](decisions/reguli-organizatorice.md)
+- D-016 · Verificarea identității și evidența documentelor · _superseded-by D-042_
+
 ---
 
 ## D-001 · Backend services and databases run in Docker
