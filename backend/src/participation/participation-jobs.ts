@@ -18,6 +18,7 @@ export class ParticipationJobs implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly db: PrismaService, private readonly participation: ParticipationService) {}
 
   onModuleInit() {
+    if (process.env.NODE_ENV === 'test') return;
     this.timer = setInterval(() => {
       if (!this.running) void this.tick().catch(() => this.logger.error('Participation processing will retry.'));
     }, 1000);

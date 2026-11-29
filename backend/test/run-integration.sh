@@ -20,13 +20,21 @@ export TEST_APP_URL="postgresql://voluntrack_app:${APP_PASSWORD}@db:5432/voluntr
 export TEST_BACKEND_URL="http://backend:3000"
 
 compose() {
-  docker compose -p "$project" -f compose.yaml "$@"
+  docker compose -p "$project" -f compose.yaml -f "$test_runtime" "$@"
 }
 
 override="$(mktemp)"
+test_runtime="$(mktemp)"
+cat >"$test_runtime" <<'YAML'
+services:
+  backend:
+    environment:
+      NODE_ENV: test
+YAML
 cleanup() {
   compose down --volumes --timeout 5
   unlink "$override"
+  unlink "$test_runtime"
 }
 trap cleanup EXIT
 

@@ -93,7 +93,6 @@ test('official issuance rejects unapproved template bytes and missing register f
   }
   expect((await fixtures.request(data.issuePath, options)).status).toBe(409);
   await register(data);
-  await fixtures.app.get(require('../dist/participation/participation-jobs').ParticipationJobs).onModuleDestroy();
   const clock = jest.spyOn(require('../dist/participation/participation-store'), 'nowInDatabase')
     .mockResolvedValueOnce(new Date('2027-02-17T22:30:00Z'));
   let issue;
