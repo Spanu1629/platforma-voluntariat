@@ -293,6 +293,7 @@ test('delivery retries keep the original payload and route unsafe retries to man
     const dispatchWorker = fixtures.app.get(AnnouncementDelivery);
     try {
       await dispatchWorker.deliverNext(new Date());
+      expect(savedClock).toHaveBeenCalledTimes(3);
     } finally {
       savedClock.mockRestore();
     }
@@ -300,6 +301,25 @@ test('delivery retries keep the original payload and route unsafe retries to man
       where: { announcementId: live.id },
     }))).toMatchObject({ emailState: 'SKIPPED', attempts: 1 });
     expect(fixtures.app.get(SimulatedAnnouncementDelivery).messages).toHaveLength(1);
+
+    const stillEligible = await create(skewed.coordinator, skewed.event.id);
+    const slowClock = jest.spyOn(clock, 'nowInDatabase')
+      .mockResolvedValue(databaseTime)
+      .mockResolvedValueOnce(databaseTime)
+      .mockImplementationOnce(async () => {
+        // Simulate time spent reaching PostgreSQL before it takes its sample.
+        await new Promise((resolve) => setTimeout(resolve, 1100));
+        return databaseTime;
+      });
+    try {
+      await dispatchWorker.deliverNext(new Date());
+    } finally {
+      slowClock.mockRestore();
+    }
+    expect((await fixtures.db.announcementRecipient.findFirstOrThrow({
+      where: { announcementId: stillEligible.id },
+    }))).toMatchObject({ emailState: 'SENT', attempts: 1 });
+    expect(fixtures.app.get(SimulatedAnnouncementDelivery).messages).toHaveLength(2);
   } finally {
     process.env.IDENTITY_MAIL_TRANSPORT = 'disabled';
   }
