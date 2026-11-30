@@ -26,6 +26,7 @@ https://{$PUBLIC_HOST} {
 			header_up -CF-Connecting-IP
 			header_up -X-Real-IP
 			header_up -Forwarded
+			header_up -Cf-Access-Jwt-Assertion
 		}
 	}
 	handle /assets/* {
@@ -38,5 +39,9 @@ https://{$PUBLIC_HOST} {
 		root * /srv
 		try_files {path} /index.html
 		file_server
+	}
+	handle_errors {
+		header Cache-Control no-store
+		respond "{err.status_text}" {err.status_code}
 	}
 }

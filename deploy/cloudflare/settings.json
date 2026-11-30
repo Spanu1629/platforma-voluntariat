@@ -1,0 +1,37 @@
+{
+  "zone": "voluntrack.dev",
+  "routes": {
+    "staging": {
+      "hostname": "staging.voluntrack.dev",
+      "tunnel": "voluntrack-staging",
+      "bucket": "voluntrack-stage-editorial"
+    },
+    "presentation": {
+      "hostname": "voluntrack.dev",
+      "tunnel": "voluntrack-presentation",
+      "bucket": "voluntrack-presentation-editorial"
+    }
+  },
+  "origin": {
+    "service": "https://edge:443",
+    "caPool": "/origin/root.crt",
+    "noTLSVerify": false
+  },
+  "bucket": {
+    "storageClass": "Standard",
+    "jurisdiction": "eu",
+    "public": false
+  },
+  "cache": {
+    "eligiblePrefix": "/assets/",
+    "bypassPrefix": "/api/",
+    "respectOriginCacheControl": true
+  },
+  "edgeRateLimit": {
+    "expression": "starts_with(http.request.uri.path, \"/api/media/assets/\") or http.request.uri.path in {\"/api/identity/register\" \"/api/identity/email/request\" \"/api/identity/password/request\"}",
+    "characteristic": "ip.src",
+    "requests": 60,
+    "periodSeconds": 10,
+    "mitigationSeconds": 10
+  }
+}

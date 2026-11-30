@@ -2,8 +2,24 @@ const { PrismaPg } = require('@prisma/adapter-pg');
 const { PrismaClient } = require('./dist/generated/prisma/client');
 const argon2 = require('argon2');
 
+function scannerShift(now) {
+  const minute = 60_000;
+  const midnight = new Date(now);
+  midnight.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(midnight);
+  tomorrow.setDate(midnight.getDate() + 1);
+  if (+tomorrow - +now < 10 * minute) {
+    return { startsAt: tomorrow, endsAt: new Date(+tomorrow + 60 * minute) };
+  }
+  return {
+    startsAt: new Date(Math.max(+midnight, +now - 5 * minute)),
+    endsAt: new Date(Math.min(+tomorrow, +now + 60 * minute)),
+  };
+}
+
 async function seed() {
   if (process.env.NODE_ENV !== 'test' || !process.env.FRONTEND_TEST_PASSWORD) throw new Error('Use an isolated test database.');
+  process.env.TZ = 'Europe/Bucharest';
   const db = new PrismaClient({adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })});
   const organizationId = 'voluntrack';
   try {
@@ -47,7 +63,7 @@ async function seed() {
     }});
     const liveSite = await db.planningLocation.create({data: {eventId: live.id, name: 'Sala de test'}});
     const liveShift = await db.planningShift.create({data: {
-      eventId: live.id, locationId: liveSite.id, startsAt: new Date(+now - 5 * 60_000), endsAt: new Date(+now + 60 * 60_000),
+      eventId: live.id, locationId: liveSite.id, ...scannerShift(now),
     }});
     const livePosition = await db.planningPosition.create({data: {shiftId: liveShift.id, capacity: 1, roleId: 'materials-distribution'}});
     const request = await db.participationRequest.create({data: {accountId: scanner.id, eventId: live.id}});
