@@ -5,9 +5,10 @@
 > token or a rule here is a PROPOSAL (AGENTS.md → The gate).
 
 ## Where designs live
-**Designs change only in this repo.** A new or changed screen is drawn here, in
-Claude Code, as a mock in `mocks/<DS-id>.html` (using the tokens below), and
-confirmed before it is built. The places:
+**Designs change only in this repo.** A distinct screen uses an HTML mock in
+`mocks/`. A derived screen may use a confirmed shared composition with a mapping
+of its components and states under D-051. Confirmation precedes implementation.
+The places:
 
 | Place | Role | Updated |
 |---|---|---|
@@ -22,11 +23,10 @@ board or Figma.
 ## Procedure for any UI change
 
 1. **Find the design.** Resolve the screen's `DS-` ID in `registry.yaml` and open
-   its mock (`mocks/`) and screenshots (`screens/`). A **new or changed screen**
-   needs its design first: draw the mock (status `draft`), publish it to the board,
-   and build only after the user confirms it (status `approved`). Team addon: the
-   screen's ticket has a design subtask, and that subtask is the confirmation. Never
-   extrapolate a screen.
+   its mock or shared composition (`mocks/`) and screenshots (`screens/`). Draw
+   a distinct screen or map the derived screen's components and states under D-051.
+   Publish new visual work as `draft` and build after the user confirms it as
+   `approved`. The team addon records confirmation on the design subtask.
 2. **Reuse first.** Use an existing component from `registry.yaml` (kind
    `component`). A new component needs a reason in the plan.
 3. **Tokens only.** Colors, sizes, spacing, radii, shadows, fonts and durations come

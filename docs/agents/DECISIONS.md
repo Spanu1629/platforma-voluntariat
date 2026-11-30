@@ -28,6 +28,10 @@
 - D-033 · Planificare, acces la evenimente și poziții
 - D-034 · Acces, reînnoire și anulare pentru instruiri
 
+### [Frontend](decisions/frontend.md)
+- D-051 · Compoziții confirmate pentru ecranele derivate
+- D-052 · Citiri compatibile pentru ecranele frontend
+
 ### [Gdpr documente](decisions/gdpr-documente.md)
 - D-042 · Verificarea fizică a identității și a documentelor
 - D-043 · Emitere oficială VT și semnare fizică

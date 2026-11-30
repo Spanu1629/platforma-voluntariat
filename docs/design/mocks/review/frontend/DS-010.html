@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ro" data-ui="DS-010">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prezență în timp real · VolunTrack</title>
+  <link rel="stylesheet" href="review.css">
+  <script src="review.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#page-title">Sari la conținut</a>
+  <header class="site-header">
+    <div class="layout topbar">
+      <a href="../../approved/DS-003.html" class="brand"><span class="brand-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#heart"/></svg></span>VolunTrack</a>
+      <nav aria-label="Navigare principală"><a href="compozitii.html">Evenimente gestionate</a><a href="DS-010.html" aria-current="page">Prezență</a><a href="DS-007.html">Mesaje</a></nav>
+      <div class="topbar-controls">
+        <button type="button" class="button" id="theme" aria-label="Temă întunecată"><svg class="icon" aria-hidden="true"><use href="icons.svg#moon"/></svg><span class="control-label">Temă întunecată</span></button>
+      </div>
+    </div>
+  </header>
+  <main>
+
+    <section class="layout headline">
+      <div>
+        <h1 id="page-title" tabindex="-1">Prezență în timp real</h1>
+        <p class="muted">Trenulețul de iarnă · 19 decembrie 2026</p>
+      </div>
+      <div class="field">
+        <label for="shift">Tură</label>
+        <select id="shift"><option>Pregătirea atelierelor · 10:00–14:00</option><option>Primirea familiilor · 15:30–18:30</option></select>
+      </div>
+    </section>
+    <div class="wave" aria-hidden="true"><svg viewBox="0 0 1440 64" preserveAspectRatio="none" focusable="false"><path d="M0 24 C140 12 248 39 390 40 S630 16 750 20 968 44 1100 37 1310 13 1440 26 V64 H0 Z"/></svg></div>
+    <section class="body-band">
+      <div class="layout operations">
+        <section class="panel stack" aria-labelledby="roster-title">
+          <div class="tabs">
+            <a class="button" href="?view=attendance" data-ops-tab="attendance" aria-current="page">Prezență</a>
+            <a class="button" href="?view=documents" data-ops-tab="documents">Documente</a>
+          </div>
+          <div class="stack" data-ops-view="attendance">
+            <div class="stack-small">
+              <h2 id="roster-title">Voluntarii turei</h2>
+              <span class="status success"><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg>Conectat</span>
+            </div>
+            <ul class="rows">
+              <li class="row">
+                <div>
+                  <strong>Voluntar A</strong>
+                  <p><span class="status warning"><svg class="icon" aria-hidden="true"><use href="icons.svg#clock"/></svg>Așteaptă confirmarea la locație</span></p>
+                  <p class="small muted">Sosire înregistrată la 10:02</p>
+                </div>
+                <div class="actions"><button class="button primary" type="button" data-dialog="confirm">Verifică prezența</button></div>
+              </li>
+              <li class="row">
+                <div><strong>Voluntar B</strong><p><span class="status success"><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg>Prezență confirmată</span></p></div>
+                <button class="button" type="button" data-dialog="correction">Corectează pontajul</button>
+              </li>
+              <li class="row">
+                <div><strong>Voluntar C</strong><p class="small muted">Documentele pentru participare sunt în verificare.</p></div>
+                <span class="status warning"><svg class="icon" aria-hidden="true"><use href="icons.svg#clock"/></svg>Check-in blocat</span>
+              </li>
+            </ul>
+          </div>
+          <section class="stack" data-ops-view="documents" hidden aria-labelledby="documents-title">
+            <h2 id="documents-title">Documente</h2>
+            <ul class="rows">
+              <li class="row"><div><strong>Voluntar A</strong><p class="small muted">Verificarea fizică este consemnată.</p></div><button class="button">Verifică documentele</button></li>
+              <li class="row"><div><strong>Voluntar B</strong><p class="small muted">Pontaj validat · 3 ore și 30 de minute</p></div><button class="button primary">Emite documentul</button></li>
+            </ul>
+          </section>
+        </section>
+        <aside class="panel stack" aria-labelledby="qr-title">
+          <h2 id="qr-title">Cod QR pentru tură</h2>
+          <figure class="qr">
+            <img src="qr-demonstrativ.png" width="164" height="164" alt="Exemplu de cod QR afișat voluntarilor">
+            <figcaption class="stack-small">
+              <span class="status warning"><svg class="icon" aria-hidden="true"><use href="icons.svg#clock"/></svg>Se reînnoiește în 24 s</span>
+              <span class="muted">Afișează codul voluntarilor aflați la locație.</span>
+            </figcaption>
+          </figure>
+          <hr class="divider">
+          <dl class="metric-list small">
+            <div><dt class="muted">Fereastră check-in</dt><dd>09:45–14:00</dd></div>
+            <div><dt class="muted">Fereastră check-out</dt><dd>Până la 14:30</dd></div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+    <div class="wave end" aria-hidden="true"><svg viewBox="0 0 1440 64" preserveAspectRatio="none" focusable="false"><path d="M0 37 C166 46 265 17 430 19 S669 44 808 39 1034 14 1161 18 1351 44 1440 30 V64 H0 Z"/></svg></div>
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <form method="dialog" class="stack">
+        <h2 id="confirm-title">Verifică prezența la locație</h2>
+        <p>Confirmă că ai verificat fizic prezența voluntarului. Ora de sosire rămâne cea a scanării.</p>
+        <div class="actions"><button class="button" value="cancel">Înapoi</button><button class="button primary" value="confirmed">Confirmă prezența</button></div>
+      </form>
+    </dialog>
+    <dialog id="correction" aria-labelledby="correction-title">
+      <form method="dialog" class="stack">
+        <h2 id="correction-title">Corectează pontajul</h2>
+        <div class="field"><label for="reason">Motivul corecției</label><textarea id="reason" rows="3"></textarea></div>
+        <div class="actions"><button class="button" value="cancel">Înapoi</button><button class="button primary" value="saved">Salvează corecția</button></div>
+      </form>
+    </dialog>
+
+  </main>
+
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ro" data-ui="DS-001">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acces · VolunTrack</title>
+  <link rel="stylesheet" href="review.css">
+  <script src="review.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#page-title">Sari la conținut</a>
+  <header class="site-header">
+    <div class="layout topbar">
+      <a href="../../approved/DS-003.html" class="brand"><span class="brand-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#heart"/></svg></span>VolunTrack</a>
+
+      <div class="topbar-controls"><button type="button" class="button" id="language" aria-label="English">EN</button>
+        <button type="button" class="button" id="theme" aria-label="Temă întunecată"><svg class="icon" aria-hidden="true"><use href="icons.svg#moon"/></svg><span class="control-label">Temă întunecată</span></button>
+      </div>
+    </div>
+  </header>
+  <main>
+
+    <section class="layout headline">
+      <div>
+        <h1 id="page-title" tabindex="-1" data-en="Your VolunTrack account">Contul tău VolunTrack</h1>
+        <p class="muted" data-en="Sign in or create an account to take part in events.">Intră în cont sau înregistrează-te pentru a participa la evenimente.</p>
+      </div>
+    </section>
+    <div class="wave" aria-hidden="true"><svg viewBox="0 0 1440 64" preserveAspectRatio="none" focusable="false"><path d="M0 24 C140 12 248 39 390 40 S630 16 750 20 968 44 1100 37 1310 13 1440 26 V64 H0 Z"/></svg></div>
+    <section class="body-band">
+      <div class="layout access-grid">
+        <div class="access-intro">
+          <img src="../../DS-003-assets/community-hero.webp" alt="" width="960" height="600">
+        </div>
+        <div class="access-form stack">
+          <nav class="tabs" aria-label="Acces la cont">
+            <a class="button" href="?view=login" data-access-tab="login" data-en="Sign in">Autentificare</a>
+            <a class="button" href="?view=register" data-access-tab="register" aria-current="page" data-en="Create account">Creează cont</a>
+          </nav>
+          <form class="stack" data-access-view="register" data-feedback="Verifică mesajele primite pentru a continua înregistrarea.">
+            <h2 data-en="Register as a volunteer">Înregistrează-te ca voluntar</h2>
+            <div class="field">
+              <label for="register-email" data-en="Email address">Adresă de email</label>
+              <input id="register-email" type="email" autocomplete="email" placeholder="voluntar@example.invalid" required>
+            </div>
+            <div class="policy-copy">
+              <p data-en="Read how the association uses personal data before you register.">Înainte de înregistrare, citește cum folosește asociația datele personale.</p>
+              <details>
+                <summary data-en="Information for minors">Informare pentru minori</summary>
+                <p data-en="The association verifies identity and the required documents in person before participation.">Asociația verifică fizic identitatea și actele necesare înaintea participării.</p>
+              </details>
+              <a class="link-control" href="?view=policy" data-en="Read the privacy notice">Citește nota de informare</a>
+              <label class="check"><input type="checkbox" name="acknowledged" required><span data-en="I have read the privacy notice.">Am luat la cunoștință nota de informare.</span></label>
+            </div>
+            <button type="submit" class="button primary submit" data-en="Send verification email">Trimite emailul de verificare</button>
+            <p class="notice success" role="status" data-form-status hidden></p>
+          </form>
+          <form class="stack" data-access-view="login" data-feedback="Datele trimise pentru autentificare." hidden>
+            <h2 data-en="Sign in">Autentificare</h2>
+            <div class="field"><label for="login-email" data-en="Email address">Adresă de email</label><input id="login-email" type="email" autocomplete="username" required></div>
+            <div class="field"><label for="login-password" data-en="Password">Parolă</label><input id="login-password" type="password" autocomplete="current-password" required></div>
+            <a class="link-control" href="?view=reset" data-en="Recover your password">Recuperează parola</a>
+            <button type="submit" class="button primary submit" data-en="Sign in">Intră în cont</button>
+            <p class="notice success" role="status" data-form-status hidden></p>
+          </form>
+          <form class="stack" data-access-view="reset" data-feedback="Dacă solicitarea poate fi procesată, vei primi un email." hidden>
+            <h2 data-en="Recover your password">Recuperează parola</h2>
+            <div class="field"><label for="reset-email" data-en="Email address">Adresă de email</label><input id="reset-email" type="email" autocomplete="email" required></div>
+            <button type="submit" class="button primary submit" data-en="Send recovery link">Trimite linkul de recuperare</button>
+            <p class="notice success" role="status" data-form-status hidden></p>
+          </form>
+          <section class="stack" data-access-view="policy" hidden aria-labelledby="privacy-title">
+            <h2 id="privacy-title" data-en="Privacy notice">Notă de informare</h2>
+            <p class="hint small" data-en="Published version">Versiunea publicată în aplicație</p>
+            <p data-en="The association manages volunteer accounts, attendance and activity records.">Asociația gestionează conturile voluntarilor, prezența și evidențele activității.</p>
+            <div class="policy-copy">
+              <details open><summary data-en="Information for minors">Informare pentru minori</summary>
+                <p data-en="The association checks your age and the documents you need before you can take part.">Asociația îți verifică vârsta și documentele necesare înainte să poți participa.</p>
+              </details>
+            </div>
+            <a class="button" href="?view=register" data-en="Back to registration">Înapoi la înregistrare</a>
+          </section>
+        </div>
+      </div>
+    </section>
+    <div class="wave end" aria-hidden="true"><svg viewBox="0 0 1440 64" preserveAspectRatio="none" focusable="false"><path d="M0 37 C166 46 265 17 430 19 S669 44 808 39 1034 14 1161 18 1351 44 1440 30 V64 H0 Z"/></svg></div>
+
+  </main>
+  <footer class="layout footer"><a class="link-control" href="?view=policy" data-en="Privacy">Confidențialitate</a></footer>
+</body>
+</html>

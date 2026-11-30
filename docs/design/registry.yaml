@@ -35,3 +35,59 @@ designs:
     kind: screen
     status: approved
     mock: mocks/approved/DS-005.html
+  - id: DS-001
+    name: Acces și confidențialitate
+    kind: screen
+    status: draft
+    mock: mocks/review/frontend/DS-001.html
+  - id: DS-007
+    name: Mesaje și notificări
+    kind: screen
+    status: draft
+    mock: mocks/review/frontend/DS-007.html
+  - id: DS-010
+    name: Prezență în timp real și documente
+    kind: screen
+    status: draft
+    mock: mocks/review/frontend/DS-010.html
+  - id: DS-013
+    name: Compoziție comună frontend
+    kind: foundation
+    status: draft
+    mock: mocks/review/frontend/compozitii.html
+  - id: DS-002
+    name: Profil și disponibilitate
+    kind: screen
+    status: draft
+    composition: DS-013
+    mapping: mocks/review/frontend/README.md
+  - id: DS-006
+    name: Orele și adeverințele mele
+    kind: screen
+    status: draft
+    composition: DS-013
+    mapping: mocks/review/frontend/README.md
+  - id: DS-008
+    name: Evenimente gestionate
+    kind: screen
+    status: draft
+    composition: DS-013
+    mapping: mocks/review/frontend/README.md
+  - id: DS-009
+    name: Solicitări și repartizări
+    kind: screen
+    status: draft
+    composition: DS-013
+    mapping: mocks/review/frontend/README.md
+  - id: DS-011
+    name: Utilizatori și permisiuni
+    kind: screen
+    status: draft
+    composition: DS-013
+    mapping: mocks/review/frontend/README.md
+  - id: DS-012
+    name: Politica organizației și statistici
+    kind: screen
+    status: draft
+    composition: DS-013
+    mapping: mocks/review/frontend/README.md

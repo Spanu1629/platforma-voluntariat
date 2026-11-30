@@ -120,8 +120,8 @@ Approved project scope is in `docs/agents/PROJECT-BRIEF.md`; partner-specific de
 
 ## 2. Stack and commands
 The approved stack and architecture are in D-003 and D-005. Docker is required locally and for PostgreSQL integration tests. Managed PostgreSQL is permitted for public deployment under D-009.
-The backend uses Node.js 24. Run `npm ci`, `npm run prisma:generate` and `npm run build` from `backend/`. Run `docker compose config --quiet`, `docker compose up -d --build --wait` and `bash backend/test/run-integration.sh` from the repo root. See the [README](README.md#pornirea-backendului) for environment setup and the explicit historical seed command. Frontend and standalone lint commands remain open under Q-003, and release commands under Q-004.
-Mock screenshots use Playwright and Chromium for DS-004 at the [reference viewports](docs/design/DESIGN.md#breakpoints--window-sizes). The application screenshot procedure remains open (Q-007).
+The backend uses Node.js 24. Run `npm ci`, `npm run prisma:generate` and `npm run build` from `backend/`. Run `docker compose config --quiet`, `docker compose up -d --build --wait` and `bash backend/test/run-integration.sh` from the repo root. See the [README](README.md#pornirea-backendului) for environment setup and the explicit historical seed command. Q-003 records the commands agreed for the frontend build. Release commands remain open under Q-004.
+Mock screenshots use Playwright and Chromium for DS-004 at the [reference viewports](docs/design/DESIGN.md#breakpoints--window-sizes). Q-007 records Playwright and Chromium for application screenshots in both themes and at both reference sizes.
 Ledger check (run during setup):
 
 ```bash

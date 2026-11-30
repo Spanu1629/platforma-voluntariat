@@ -60,7 +60,7 @@ No test suite: list each behaviour as "checked by hand" with how you will check 
   requirements: stop and ask.
 
 ## 4. UI changes (visual apps)
-1. A new or changed screen is built only from its **confirmed** mock in
+1. Build a new or changed screen from its **confirmed** mock or shared composition mapping under D-051 in
    `docs/design/mocks/` (DESIGN.md → Procedure), never from the board or Figma. Not
    confirmed yet: stop and ask. Use only tokens from `docs/design/DESIGN.md`. A new color, size or font is a
    PROPOSAL, not a code change.

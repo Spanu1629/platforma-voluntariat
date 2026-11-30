@@ -5,9 +5,10 @@
 > token or a rule here is a PROPOSAL (AGENTS.md → The gate).
 
 ## Where designs live
-**Designs change only in this repo.** A new or changed screen is drawn here, in
-Claude Code, as a mock in `mocks/<DS-id>.html` (using the tokens below), and
-confirmed before it is built. The places:
+**Designs change only in this repo.** A distinct screen uses an HTML mock in
+`mocks/`. A derived screen may use a confirmed shared composition with a mapping
+of its components and states under D-051. Confirmation precedes implementation.
+The places:
 
 | Place | Role | Updated |
 |---|---|---|
@@ -22,11 +23,10 @@ board or Figma.
 ## Procedure for any UI change
 
 1. **Find the design.** Resolve the screen's `DS-` ID in `registry.yaml` and open
-   its mock (`mocks/`) and screenshots (`screens/`). A **new or changed screen**
-   needs its design first: draw the mock (status `draft`), publish it to the board,
-   and build only after the user confirms it (status `approved`). Team addon: the
-   screen's ticket has a design subtask, and that subtask is the confirmation. Never
-   extrapolate a screen.
+   its mock or shared composition (`mocks/`) and screenshots (`screens/`). Draw
+   a distinct screen or map the derived screen's components and states under D-051.
+   Publish new visual work as `draft` and build after the user confirms it as
+   `approved`. The team addon records confirmation on the design subtask.
 2. **Reuse first.** Use an existing component from `registry.yaml` (kind
    `component`). A new component needs a reason in the plan.
 3. **Tokens only.** Colors, sizes, spacing, radii, shadows, fonts and durations come
@@ -371,3 +371,16 @@ Confirmare în conversație la 2026-11-19. „Publicarea în Figma este finaliza
 | DS-005 · Programul meu · Mobil · Dark | 320 × 1890 | [PNG](screens/DS-005.dark.mobile.png) | [24:10](https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=24-10) |
 | DS-005 · Programul meu · Desktop · Light | 1440 × 2100 | [PNG](screens/DS-005.light.png) | [24:11](https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=24-11) |
 | DS-005 · Programul meu · Desktop · Dark | 1440 × 2100 | [PNG](screens/DS-005.dark.png) | [24:12](https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=24-12) |
+
+### Figma · lotul de review frontend, 2026-11-30
+
+Revizia `bd87045e` reunește machetele DS-001, DS-007 și DS-010, compoziția
+comună DS-013 și stările actualizate pentru DS-003–005. Lotul așteaptă
+confirmarea vizuală. [Pagina de review](https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=29-2)
+
+Chromium a randat 46 de capturi la viewporturile de referință mobil
+320 × 720 și desktop 1440 × 900, în temele light și dark. Exporturile
+PNG din Figma la scară 1× au dimensiunile native ale capturilor
+de pagină completă și zero pixeli RGBA diferiți în toate cele 46 de cadre.
+[Manifestul capturilor](screens/review/frontend/manifest.json) ·
+[Comparația și linkurile cadrelor](screens/review/frontend/figma.json)

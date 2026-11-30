@@ -1,0 +1,423 @@
+{
+  "revision": "bd87045ee2e503ca17e9e97be8cea90ef25f341fcf30432b6a781a5880ef64bb",
+  "fileKey": "QAC75bztvLOiXcU7oKRHEe",
+  "pageId": "29:2",
+  "pageUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=29-2",
+  "comparison": "native 1× RGBA pixels",
+  "frames": [
+    {
+      "referenceFile": "DS-001.inregistrare.mobil.light.png",
+      "nodeId": "29:3",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=29-3",
+      "width": 320,
+      "height": 1096,
+      "differentPixels": 0,
+      "exportSha256": "74f412edbd5a6f7816b078d5e59582d7ea1a434925d6691b7eeb0f502d341877"
+    },
+    {
+      "referenceFile": "DS-001.inregistrare.mobil.dark.png",
+      "nodeId": "30:2",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-2",
+      "width": 320,
+      "height": 1096,
+      "differentPixels": 0,
+      "exportSha256": "c669d8f5c5f3ac73aa703b9325331967d237f3a5ed2d8fb88233df9c5cebe4f9"
+    },
+    {
+      "referenceFile": "DS-001.inregistrare.desktop.light.png",
+      "nodeId": "30:3",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-3",
+      "width": 1440,
+      "height": 1100,
+      "differentPixels": 0,
+      "exportSha256": "08c0305ced778f50c5d176960b0c4819f6d76a6e66d410dd252bd64d2e6df047"
+    },
+    {
+      "referenceFile": "DS-001.inregistrare.desktop.dark.png",
+      "nodeId": "30:4",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-4",
+      "width": 1440,
+      "height": 1100,
+      "differentPixels": 0,
+      "exportSha256": "48e51bb4cc0fe885d519389dad6e64bdc87f8fa0f5e7131ab41212f17573cc89"
+    },
+    {
+      "referenceFile": "DS-001.informare.mobil.light.png",
+      "nodeId": "30:5",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-5",
+      "width": 320,
+      "height": 972,
+      "differentPixels": 0,
+      "exportSha256": "fa656c681d24cfbf76220b8556cfaaf9663cd0140e91b33e94cf766f1b99cb87"
+    },
+    {
+      "referenceFile": "DS-001.informare.mobil.dark.png",
+      "nodeId": "30:6",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-6",
+      "width": 320,
+      "height": 972,
+      "differentPixels": 0,
+      "exportSha256": "c3092fa0226f85f226df2a0a1f7052cc7a0922440014c6662c7aa3f60a8a0954"
+    },
+    {
+      "referenceFile": "DS-001.informare.desktop.light.png",
+      "nodeId": "30:7",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-7",
+      "width": 1440,
+      "height": 988,
+      "differentPixels": 0,
+      "exportSha256": "c3dbae8df81f4258e752ac02b6a0a7f7b5b73abbf9df1e0dfe537c87a663f928"
+    },
+    {
+      "referenceFile": "DS-001.informare.desktop.dark.png",
+      "nodeId": "30:8",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-8",
+      "width": 1440,
+      "height": 988,
+      "differentPixels": 0,
+      "exportSha256": "cfc23ea496d833f1b7141cecff8523a89b9390333f4b5d77bda33114e40d4334"
+    },
+    {
+      "referenceFile": "DS-007.conversatii.mobil.light.png",
+      "nodeId": "30:9",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-9",
+      "width": 320,
+      "height": 720,
+      "differentPixels": 0,
+      "exportSha256": "559c22a6986fc5641ac2008616124003b588cad8525da3be54772d2e1e6e73ac"
+    },
+    {
+      "referenceFile": "DS-007.conversatii.mobil.dark.png",
+      "nodeId": "30:10",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-10",
+      "width": 320,
+      "height": 720,
+      "differentPixels": 0,
+      "exportSha256": "376404876ac3edb44907f024fa9cc18629f261134db92199c1270cc60455d21a"
+    },
+    {
+      "referenceFile": "DS-007.conversatii.desktop.light.png",
+      "nodeId": "30:11",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-11",
+      "width": 1440,
+      "height": 900,
+      "differentPixels": 0,
+      "exportSha256": "416091a70745ba049f30bd52810ed6601a6e9248cce9b46d99c92ee208969ae1"
+    },
+    {
+      "referenceFile": "DS-007.conversatii.desktop.dark.png",
+      "nodeId": "30:12",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-12",
+      "width": 1440,
+      "height": 900,
+      "differentPixels": 0,
+      "exportSha256": "cd685a0f812b63a238df8e2c790c5b4d728fe7749891001da9ceed7715c75079"
+    },
+    {
+      "referenceFile": "DS-007.fir.mobil.light.png",
+      "nodeId": "30:13",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-13",
+      "width": 320,
+      "height": 1025,
+      "differentPixels": 0,
+      "exportSha256": "c978e7e81af54ecb0fe61dd12cde63ce4079cc195e841d91ba3bf70bcad0c4f4"
+    },
+    {
+      "referenceFile": "DS-007.fir.mobil.dark.png",
+      "nodeId": "30:14",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-14",
+      "width": 320,
+      "height": 1025,
+      "differentPixels": 0,
+      "exportSha256": "044e69036dec8690322ee59ce0671c106ac14e789299bd80ddba43dc6352aa2e"
+    },
+    {
+      "referenceFile": "DS-007.anunt.mobil.light.png",
+      "nodeId": "30:15",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-15",
+      "width": 320,
+      "height": 918,
+      "differentPixels": 0,
+      "exportSha256": "690b44559d33cd9d13a55d4f67ec2c80a791415b2f15edd398ef6a41a738b3b1"
+    },
+    {
+      "referenceFile": "DS-007.anunt.mobil.dark.png",
+      "nodeId": "30:16",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-16",
+      "width": 320,
+      "height": 918,
+      "differentPixels": 0,
+      "exportSha256": "23cdb1f0936bae5af79fbbd90d9a30bb09bbb4031b1f3aad5267c58f6bcf88d9"
+    },
+    {
+      "referenceFile": "DS-007.anunt.desktop.light.png",
+      "nodeId": "30:17",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-17",
+      "width": 1440,
+      "height": 906,
+      "differentPixels": 0,
+      "exportSha256": "b9b60d3d217dbc2314dc5ae568d79defd056c1468d473762c2054c0da0867040"
+    },
+    {
+      "referenceFile": "DS-007.anunt.desktop.dark.png",
+      "nodeId": "30:18",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-18",
+      "width": 1440,
+      "height": 906,
+      "differentPixels": 0,
+      "exportSha256": "1a5e83276130822df00efe0c607c2a7ffbe51375ceb7ec1ea0af12ccd104242c"
+    },
+    {
+      "referenceFile": "DS-010.live.mobil.light.png",
+      "nodeId": "30:19",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-19",
+      "width": 320,
+      "height": 1545,
+      "differentPixels": 0,
+      "exportSha256": "880777865f56ec300a1b87ddf793edf5089eba12919499a189da1790eaea020f"
+    },
+    {
+      "referenceFile": "DS-010.live.mobil.dark.png",
+      "nodeId": "30:20",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-20",
+      "width": 320,
+      "height": 1545,
+      "differentPixels": 0,
+      "exportSha256": "434bc5abb0c57fbe981c1acad89ba600a74fc65856d646516ec38ea9040c9ea9"
+    },
+    {
+      "referenceFile": "DS-010.live.desktop.light.png",
+      "nodeId": "30:21",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-21",
+      "width": 1440,
+      "height": 900,
+      "differentPixels": 0,
+      "exportSha256": "150877c61922b7d5493785a5d12305352ec70cacb9d5f581c023b1e1a6b1de52"
+    },
+    {
+      "referenceFile": "DS-010.live.desktop.dark.png",
+      "nodeId": "30:22",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-22",
+      "width": 1440,
+      "height": 900,
+      "differentPixels": 0,
+      "exportSha256": "736e14f29f82404b1af261e06e24fbf0e8ddcae20415b94a06995ed1cd470346"
+    },
+    {
+      "referenceFile": "DS-010.confirmare.mobil.light.png",
+      "nodeId": "30:23",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-23",
+      "width": 320,
+      "height": 1545,
+      "differentPixels": 0,
+      "exportSha256": "0cc1f4da8b3c0a7132c7f68ff6b3f6b57382db0be2309e3c1f3b4e71e8fea7e1"
+    },
+    {
+      "referenceFile": "DS-010.confirmare.mobil.dark.png",
+      "nodeId": "30:24",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-24",
+      "width": 320,
+      "height": 1545,
+      "differentPixels": 0,
+      "exportSha256": "2bd7cba670408ae7f6b9881872a3f7d327d7fad32ab0c537e9bd8429a0b1b02a"
+    },
+    {
+      "referenceFile": "DS-010.confirmare.desktop.light.png",
+      "nodeId": "30:25",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-25",
+      "width": 1440,
+      "height": 900,
+      "differentPixels": 0,
+      "exportSha256": "e234e7c83a52a033b96fd3e1d7b1d5c393d98c67afa4768752f389f6e567bb56"
+    },
+    {
+      "referenceFile": "DS-010.confirmare.desktop.dark.png",
+      "nodeId": "30:26",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-26",
+      "width": 1440,
+      "height": 900,
+      "differentPixels": 0,
+      "exportSha256": "c675d949b512d4a0d8019b81fed988644a1cd02b8c7d1f0c498dce1109f34980"
+    },
+    {
+      "referenceFile": "DS-013.lista.mobil.light.png",
+      "nodeId": "30:27",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-27",
+      "width": 320,
+      "height": 1052,
+      "differentPixels": 0,
+      "exportSha256": "928c202a57f70d66354df1665ed3a01ded5aba1db51a665ac812617fa0f5e393"
+    },
+    {
+      "referenceFile": "DS-013.lista.mobil.dark.png",
+      "nodeId": "30:28",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-28",
+      "width": 320,
+      "height": 1052,
+      "differentPixels": 0,
+      "exportSha256": "431704a84d5908695e10d70842bb0dc54cb95bed196fa710661da0e2753f7836"
+    },
+    {
+      "referenceFile": "DS-013.lista.desktop.light.png",
+      "nodeId": "30:29",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-29",
+      "width": 1440,
+      "height": 900,
+      "differentPixels": 0,
+      "exportSha256": "3b03ad81a49984ba9d6b0064e89e2b3aa646fbd23aaa57350c8b32019378f13d"
+    },
+    {
+      "referenceFile": "DS-013.lista.desktop.dark.png",
+      "nodeId": "30:30",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-30",
+      "width": 1440,
+      "height": 900,
+      "differentPixels": 0,
+      "exportSha256": "8536755eb9b79b9f038e1aa69e1791147c117356200a88113563b6efa3be4573"
+    },
+    {
+      "referenceFile": "DS-013.stari.mobil.light.png",
+      "nodeId": "30:31",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-31",
+      "width": 320,
+      "height": 1564,
+      "differentPixels": 0,
+      "exportSha256": "01a93b66044651e910ba1706663876ff2371ba6621bcb65390b12c36fefa9b5f"
+    },
+    {
+      "referenceFile": "DS-013.stari.mobil.dark.png",
+      "nodeId": "30:32",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-32",
+      "width": 320,
+      "height": 1564,
+      "differentPixels": 0,
+      "exportSha256": "8cbdc924b3ff8ac544bee48c253188006e3bc6204f6fc03a92ae34b70fd9c5de"
+    },
+    {
+      "referenceFile": "DS-013.stari.desktop.light.png",
+      "nodeId": "30:33",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-33",
+      "width": 1440,
+      "height": 944,
+      "differentPixels": 0,
+      "exportSha256": "878cc26688c516c0fb025b732c7fce11cb12c184149654eae772b0b515b1f0ae"
+    },
+    {
+      "referenceFile": "DS-013.stari.desktop.dark.png",
+      "nodeId": "30:34",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-34",
+      "width": 1440,
+      "height": 944,
+      "differentPixels": 0,
+      "exportSha256": "6c8e7e375983f9b4c934368a6002f0b076d72718216dc9274da94e7dfd6cc9bd"
+    },
+    {
+      "referenceFile": "DS-003.filtre.mobil.light.png",
+      "nodeId": "30:35",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-35",
+      "width": 320,
+      "height": 1752,
+      "differentPixels": 0,
+      "exportSha256": "e88a243e45136062a6f7523ebf6839631c32aaf3c12ced20401eb6d04ae5da40"
+    },
+    {
+      "referenceFile": "DS-003.filtre.mobil.dark.png",
+      "nodeId": "30:36",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-36",
+      "width": 320,
+      "height": 1752,
+      "differentPixels": 0,
+      "exportSha256": "ff6bb3c0339c539321f0f4b93944aa8fc537795cb16a584b4b746f0fb3f1d86c"
+    },
+    {
+      "referenceFile": "DS-003.filtre.desktop.light.png",
+      "nodeId": "30:37",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-37",
+      "width": 1440,
+      "height": 1515,
+      "differentPixels": 0,
+      "exportSha256": "bc35eba98b42bd7b444dd0bf2d89c71284d491c156a8a7b84b7aad03a46dd9ed"
+    },
+    {
+      "referenceFile": "DS-003.filtre.desktop.dark.png",
+      "nodeId": "30:38",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-38",
+      "width": 1440,
+      "height": 1515,
+      "differentPixels": 0,
+      "exportSha256": "3d68d587242719550e0244b500b187770e5161b239f4dde6ad544e98081985dc"
+    },
+    {
+      "referenceFile": "DS-004.solicitare.mobil.light.png",
+      "nodeId": "30:39",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-39",
+      "width": 320,
+      "height": 2418,
+      "differentPixels": 0,
+      "exportSha256": "9abb20665948b06c1115153c34b3917ad8f69c50c31044e87b75e31f9f4f5e85"
+    },
+    {
+      "referenceFile": "DS-004.solicitare.mobil.dark.png",
+      "nodeId": "30:40",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-40",
+      "width": 320,
+      "height": 2418,
+      "differentPixels": 0,
+      "exportSha256": "27c5726180919937ddc178392413f1b37f27250fe9131ec06eae25b3ac947b2e"
+    },
+    {
+      "referenceFile": "DS-004.solicitare.desktop.light.png",
+      "nodeId": "30:41",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-41",
+      "width": 1440,
+      "height": 1602,
+      "differentPixels": 0,
+      "exportSha256": "ea7b2284557ad04d778ac6a9f58df8b73ca064e294281c6cf428f2946126b7ea"
+    },
+    {
+      "referenceFile": "DS-004.solicitare.desktop.dark.png",
+      "nodeId": "30:42",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-42",
+      "width": 1440,
+      "height": 1602,
+      "differentPixels": 0,
+      "exportSha256": "1cc20c02fb7f9a9d5622a7284f76600d62d7877c24888f7e3e4007a742189325"
+    },
+    {
+      "referenceFile": "DS-005.camera.mobil.light.png",
+      "nodeId": "30:43",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-43",
+      "width": 320,
+      "height": 2141,
+      "differentPixels": 0,
+      "exportSha256": "dc4e193e7f572b6b3911829b95e0e18e33423f8923c31f1982b238c429d0ee35"
+    },
+    {
+      "referenceFile": "DS-005.camera.mobil.dark.png",
+      "nodeId": "30:44",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-44",
+      "width": 320,
+      "height": 2141,
+      "differentPixels": 0,
+      "exportSha256": "37a6c67813a725db9a73c6300faf3f8bcee09f5cbf337135b306524cca84f783"
+    },
+    {
+      "referenceFile": "DS-005.camera.desktop.light.png",
+      "nodeId": "30:45",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-45",
+      "width": 1440,
+      "height": 2189,
+      "differentPixels": 0,
+      "exportSha256": "761ea6e6167046eaac8795518e979e1748975035b9e5bd44243ed40112025cff"
+    },
+    {
+      "referenceFile": "DS-005.camera.desktop.dark.png",
+      "nodeId": "30:46",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=30-46",
+      "width": 1440,
+      "height": 2189,
+      "differentPixels": 0,
+      "exportSha256": "d60a71abee5cc204dbb0702162545714efb728ccb3888e758aabd31aa4599beb"
+    }
+  ]
+}

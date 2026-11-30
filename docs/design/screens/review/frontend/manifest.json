@@ -1,0 +1,695 @@
+{
+  "chromium": "159.0.8154.6",
+  "frames": [
+    {
+      "id": "DS-001",
+      "title": "Acces",
+      "state": "înregistrare",
+      "mode": "mobil",
+      "theme": "light",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 1096,
+      "file": "DS-001.inregistrare.mobil.light.png",
+      "frameName": "DS-001 · Acces · mobil · light · înregistrare"
+    },
+    {
+      "id": "DS-001",
+      "title": "Acces",
+      "state": "înregistrare",
+      "mode": "mobil",
+      "theme": "dark",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 1096,
+      "file": "DS-001.inregistrare.mobil.dark.png",
+      "frameName": "DS-001 · Acces · mobil · dark · înregistrare"
+    },
+    {
+      "id": "DS-001",
+      "title": "Acces",
+      "state": "înregistrare",
+      "mode": "desktop",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 1100,
+      "file": "DS-001.inregistrare.desktop.light.png",
+      "frameName": "DS-001 · Acces · desktop · light · înregistrare"
+    },
+    {
+      "id": "DS-001",
+      "title": "Acces",
+      "state": "înregistrare",
+      "mode": "desktop",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 1100,
+      "file": "DS-001.inregistrare.desktop.dark.png",
+      "frameName": "DS-001 · Acces · desktop · dark · înregistrare"
+    },
+    {
+      "id": "DS-001",
+      "title": "Acces",
+      "state": "informare",
+      "mode": "mobil",
+      "theme": "light",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 972,
+      "file": "DS-001.informare.mobil.light.png",
+      "frameName": "DS-001 · Acces · mobil · light · informare"
+    },
+    {
+      "id": "DS-001",
+      "title": "Acces",
+      "state": "informare",
+      "mode": "mobil",
+      "theme": "dark",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 972,
+      "file": "DS-001.informare.mobil.dark.png",
+      "frameName": "DS-001 · Acces · mobil · dark · informare"
+    },
+    {
+      "id": "DS-001",
+      "title": "Acces",
+      "state": "informare",
+      "mode": "desktop",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 988,
+      "file": "DS-001.informare.desktop.light.png",
+      "frameName": "DS-001 · Acces · desktop · light · informare"
+    },
+    {
+      "id": "DS-001",
+      "title": "Acces",
+      "state": "informare",
+      "mode": "desktop",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 988,
+      "file": "DS-001.informare.desktop.dark.png",
+      "frameName": "DS-001 · Acces · desktop · dark · informare"
+    },
+    {
+      "id": "DS-007",
+      "title": "Mesaje",
+      "state": "conversații",
+      "mode": "mobil",
+      "theme": "light",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 720,
+      "file": "DS-007.conversatii.mobil.light.png",
+      "frameName": "DS-007 · Mesaje · mobil · light · conversații"
+    },
+    {
+      "id": "DS-007",
+      "title": "Mesaje",
+      "state": "conversații",
+      "mode": "mobil",
+      "theme": "dark",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 720,
+      "file": "DS-007.conversatii.mobil.dark.png",
+      "frameName": "DS-007 · Mesaje · mobil · dark · conversații"
+    },
+    {
+      "id": "DS-007",
+      "title": "Mesaje",
+      "state": "conversații",
+      "mode": "desktop",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 900,
+      "file": "DS-007.conversatii.desktop.light.png",
+      "frameName": "DS-007 · Mesaje · desktop · light · conversații"
+    },
+    {
+      "id": "DS-007",
+      "title": "Mesaje",
+      "state": "conversații",
+      "mode": "desktop",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 900,
+      "file": "DS-007.conversatii.desktop.dark.png",
+      "frameName": "DS-007 · Mesaje · desktop · dark · conversații"
+    },
+    {
+      "id": "DS-007",
+      "title": "Mesaje",
+      "state": "fir deschis",
+      "mode": "mobil",
+      "theme": "light",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 1025,
+      "file": "DS-007.fir.mobil.light.png",
+      "frameName": "DS-007 · Mesaje · mobil · light · fir deschis"
+    },
+    {
+      "id": "DS-007",
+      "title": "Mesaje",
+      "state": "fir deschis",
+      "mode": "mobil",
+      "theme": "dark",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 1025,
+      "file": "DS-007.fir.mobil.dark.png",
+      "frameName": "DS-007 · Mesaje · mobil · dark · fir deschis"
+    },
+    {
+      "id": "DS-007",
+      "title": "Mesaje",
+      "state": "publicare anunț",
+      "mode": "mobil",
+      "theme": "light",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 918,
+      "file": "DS-007.anunt.mobil.light.png",
+      "frameName": "DS-007 · Mesaje · mobil · light · publicare anunț"
+    },
+    {
+      "id": "DS-007",
+      "title": "Mesaje",
+      "state": "publicare anunț",
+      "mode": "mobil",
+      "theme": "dark",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 918,
+      "file": "DS-007.anunt.mobil.dark.png",
+      "frameName": "DS-007 · Mesaje · mobil · dark · publicare anunț"
+    },
+    {
+      "id": "DS-007",
+      "title": "Mesaje",
+      "state": "publicare anunț",
+      "mode": "desktop",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 906,
+      "file": "DS-007.anunt.desktop.light.png",
+      "frameName": "DS-007 · Mesaje · desktop · light · publicare anunț"
+    },
+    {
+      "id": "DS-007",
+      "title": "Mesaje",
+      "state": "publicare anunț",
+      "mode": "desktop",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 906,
+      "file": "DS-007.anunt.desktop.dark.png",
+      "frameName": "DS-007 · Mesaje · desktop · dark · publicare anunț"
+    },
+    {
+      "id": "DS-010",
+      "title": "Prezență în timp real",
+      "state": "tablou live și QR",
+      "mode": "mobil",
+      "theme": "light",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 1545,
+      "file": "DS-010.live.mobil.light.png",
+      "frameName": "DS-010 · Prezență în timp real · mobil · light · tablou live și QR"
+    },
+    {
+      "id": "DS-010",
+      "title": "Prezență în timp real",
+      "state": "tablou live și QR",
+      "mode": "mobil",
+      "theme": "dark",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 1545,
+      "file": "DS-010.live.mobil.dark.png",
+      "frameName": "DS-010 · Prezență în timp real · mobil · dark · tablou live și QR"
+    },
+    {
+      "id": "DS-010",
+      "title": "Prezență în timp real",
+      "state": "tablou live și QR",
+      "mode": "desktop",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 900,
+      "file": "DS-010.live.desktop.light.png",
+      "frameName": "DS-010 · Prezență în timp real · desktop · light · tablou live și QR"
+    },
+    {
+      "id": "DS-010",
+      "title": "Prezență în timp real",
+      "state": "tablou live și QR",
+      "mode": "desktop",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 900,
+      "file": "DS-010.live.desktop.dark.png",
+      "frameName": "DS-010 · Prezență în timp real · desktop · dark · tablou live și QR"
+    },
+    {
+      "id": "DS-010",
+      "title": "Prezență în timp real",
+      "state": "confirmare la locație",
+      "mode": "mobil",
+      "theme": "light",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 1545,
+      "file": "DS-010.confirmare.mobil.light.png",
+      "frameName": "DS-010 · Prezență în timp real · mobil · light · confirmare la locație"
+    },
+    {
+      "id": "DS-010",
+      "title": "Prezență în timp real",
+      "state": "confirmare la locație",
+      "mode": "mobil",
+      "theme": "dark",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 1545,
+      "file": "DS-010.confirmare.mobil.dark.png",
+      "frameName": "DS-010 · Prezență în timp real · mobil · dark · confirmare la locație"
+    },
+    {
+      "id": "DS-010",
+      "title": "Prezență în timp real",
+      "state": "confirmare la locație",
+      "mode": "desktop",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 900,
+      "file": "DS-010.confirmare.desktop.light.png",
+      "frameName": "DS-010 · Prezență în timp real · desktop · light · confirmare la locație"
+    },
+    {
+      "id": "DS-010",
+      "title": "Prezență în timp real",
+      "state": "confirmare la locație",
+      "mode": "desktop",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 900,
+      "file": "DS-010.confirmare.desktop.dark.png",
+      "frameName": "DS-010 · Prezență în timp real · desktop · dark · confirmare la locație"
+    },
+    {
+      "id": "DS-013",
+      "title": "Compoziție comună",
+      "state": "listă și detaliu",
+      "mode": "mobil",
+      "theme": "light",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 1052,
+      "file": "DS-013.lista.mobil.light.png",
+      "frameName": "DS-013 · Compoziție comună · mobil · light · listă și detaliu"
+    },
+    {
+      "id": "DS-013",
+      "title": "Compoziție comună",
+      "state": "listă și detaliu",
+      "mode": "mobil",
+      "theme": "dark",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 1052,
+      "file": "DS-013.lista.mobil.dark.png",
+      "frameName": "DS-013 · Compoziție comună · mobil · dark · listă și detaliu"
+    },
+    {
+      "id": "DS-013",
+      "title": "Compoziție comună",
+      "state": "listă și detaliu",
+      "mode": "desktop",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 900,
+      "file": "DS-013.lista.desktop.light.png",
+      "frameName": "DS-013 · Compoziție comună · desktop · light · listă și detaliu"
+    },
+    {
+      "id": "DS-013",
+      "title": "Compoziție comună",
+      "state": "listă și detaliu",
+      "mode": "desktop",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 900,
+      "file": "DS-013.lista.desktop.dark.png",
+      "frameName": "DS-013 · Compoziție comună · desktop · dark · listă și detaliu"
+    },
+    {
+      "id": "DS-013",
+      "title": "Compoziție comună",
+      "state": "stări comune",
+      "mode": "mobil",
+      "theme": "light",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 1564,
+      "file": "DS-013.stari.mobil.light.png",
+      "frameName": "DS-013 · Compoziție comună · mobil · light · stări comune"
+    },
+    {
+      "id": "DS-013",
+      "title": "Compoziție comună",
+      "state": "stări comune",
+      "mode": "mobil",
+      "theme": "dark",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 1564,
+      "file": "DS-013.stari.mobil.dark.png",
+      "frameName": "DS-013 · Compoziție comună · mobil · dark · stări comune"
+    },
+    {
+      "id": "DS-013",
+      "title": "Compoziție comună",
+      "state": "stări comune",
+      "mode": "desktop",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 944,
+      "file": "DS-013.stari.desktop.light.png",
+      "frameName": "DS-013 · Compoziție comună · desktop · light · stări comune"
+    },
+    {
+      "id": "DS-013",
+      "title": "Compoziție comună",
+      "state": "stări comune",
+      "mode": "desktop",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 944,
+      "file": "DS-013.stari.desktop.dark.png",
+      "frameName": "DS-013 · Compoziție comună · desktop · dark · stări comune"
+    },
+    {
+      "id": "DS-003",
+      "title": "Evenimente disponibile",
+      "state": "filtre și disponibilitate",
+      "mode": "mobil",
+      "theme": "light",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 1752,
+      "file": "DS-003.filtre.mobil.light.png",
+      "frameName": "DS-003 · Evenimente disponibile · mobil · light · filtre și disponibilitate"
+    },
+    {
+      "id": "DS-003",
+      "title": "Evenimente disponibile",
+      "state": "filtre și disponibilitate",
+      "mode": "mobil",
+      "theme": "dark",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 1752,
+      "file": "DS-003.filtre.mobil.dark.png",
+      "frameName": "DS-003 · Evenimente disponibile · mobil · dark · filtre și disponibilitate"
+    },
+    {
+      "id": "DS-003",
+      "title": "Evenimente disponibile",
+      "state": "filtre și disponibilitate",
+      "mode": "desktop",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 1515,
+      "file": "DS-003.filtre.desktop.light.png",
+      "frameName": "DS-003 · Evenimente disponibile · desktop · light · filtre și disponibilitate"
+    },
+    {
+      "id": "DS-003",
+      "title": "Evenimente disponibile",
+      "state": "filtre și disponibilitate",
+      "mode": "desktop",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 1515,
+      "file": "DS-003.filtre.desktop.dark.png",
+      "frameName": "DS-003 · Evenimente disponibile · desktop · dark · filtre și disponibilitate"
+    },
+    {
+      "id": "DS-004",
+      "title": "Detalii eveniment",
+      "state": "solicitare și locuri",
+      "mode": "mobil",
+      "theme": "light",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 2418,
+      "file": "DS-004.solicitare.mobil.light.png",
+      "frameName": "DS-004 · Detalii eveniment · mobil · light · solicitare și locuri"
+    },
+    {
+      "id": "DS-004",
+      "title": "Detalii eveniment",
+      "state": "solicitare și locuri",
+      "mode": "mobil",
+      "theme": "dark",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 2418,
+      "file": "DS-004.solicitare.mobil.dark.png",
+      "frameName": "DS-004 · Detalii eveniment · mobil · dark · solicitare și locuri"
+    },
+    {
+      "id": "DS-004",
+      "title": "Detalii eveniment",
+      "state": "solicitare și locuri",
+      "mode": "desktop",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 1602,
+      "file": "DS-004.solicitare.desktop.light.png",
+      "frameName": "DS-004 · Detalii eveniment · desktop · light · solicitare și locuri"
+    },
+    {
+      "id": "DS-004",
+      "title": "Detalii eveniment",
+      "state": "solicitare și locuri",
+      "mode": "desktop",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 1602,
+      "file": "DS-004.solicitare.desktop.dark.png",
+      "frameName": "DS-004 · Detalii eveniment · desktop · dark · solicitare și locuri"
+    },
+    {
+      "id": "DS-005",
+      "title": "Programul meu",
+      "state": "scanare cu camera",
+      "mode": "mobil",
+      "theme": "light",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 2141,
+      "file": "DS-005.camera.mobil.light.png",
+      "frameName": "DS-005 · Programul meu · mobil · light · scanare cu camera"
+    },
+    {
+      "id": "DS-005",
+      "title": "Programul meu",
+      "state": "scanare cu camera",
+      "mode": "mobil",
+      "theme": "dark",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 2141,
+      "file": "DS-005.camera.mobil.dark.png",
+      "frameName": "DS-005 · Programul meu · mobil · dark · scanare cu camera"
+    },
+    {
+      "id": "DS-005",
+      "title": "Programul meu",
+      "state": "scanare cu camera",
+      "mode": "desktop",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 2189,
+      "file": "DS-005.camera.desktop.light.png",
+      "frameName": "DS-005 · Programul meu · desktop · light · scanare cu camera"
+    },
+    {
+      "id": "DS-005",
+      "title": "Programul meu",
+      "state": "scanare cu camera",
+      "mode": "desktop",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 2189,
+      "file": "DS-005.camera.desktop.dark.png",
+      "frameName": "DS-005 · Programul meu · desktop · dark · scanare cu camera"
+    }
+  ]
+}
