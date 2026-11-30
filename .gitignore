@@ -18,3 +18,10 @@
 /backend/dist/
 /backend/src/generated/prisma/
 /backend/.env
+
+# Frontend dependencies, build output and local browser results.
+/frontend/node_modules/
+/frontend/dist/
+/frontend/test-results/
+/frontend/playwright-report/
+/frontend/.env.local
