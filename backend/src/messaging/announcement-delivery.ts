@@ -1,4 +1,5 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import type { Announcement, Prisma } from '../generated/prisma/client';
 import { DeliveryError, ResendIdentityDelivery } from '../identity/identity-mail';
 import { IdentitySettings } from '../identity/identity-settings';
 import { accountActive, lockAccount } from '../identity/identity-store';
@@ -70,67 +71,104 @@ export class AnnouncementDelivery implements OnModuleInit, OnModuleDestroy {
   }
 
   async deliverNext(now = new Date()): Promise<boolean> {
-    if (!this.sender || !this.from) return false;
+    const { sender, from } = this;
+    if (!sender || !from) return false;
     const candidate = await this.db.announcementRecipient.findFirst({
       where: { emailState: 'PENDING', availableAt: { lte: now }, createdAt: { gt: noticeCutoff(now) },
         OR: [{ leaseUntil: null }, { leaseUntil: { lte: now } }] },
       orderBy: [{ availableAt: 'asc' }, { id: 'asc' }], include: { announcement: true },
     });
     if (!candidate) return false;
-    const { announcement } = candidate;
-    const claimed = await this.db.$transaction(async (tx) => {
-      await lockAccount(tx, candidate.accountId);
-      if (announcement.eventId) await lockEvent(tx, announcement.eventId, announcement.organizationId);
-      const databaseTime = await nowInDatabase(tx);
-      const checkedAt = databaseTime > now ? databaseTime : now;
+    const { announcement, accountId } = candidate;
+    const claim = await this.db.$transaction(async (tx) => {
+      await this.lockRecipient(tx, accountId, announcement);
+      const checkedAt = await this.currentTime(tx, now);
       const row = await tx.announcementRecipient.findUnique({ where: { id: candidate.id } });
       if (!row || row.emailState !== 'PENDING' || (row.leaseUntil && row.leaseUntil > checkedAt) ||
           row.availableAt > checkedAt || row.createdAt <= noticeCutoff(checkedAt)) return;
-      const account = await tx.identityAccount.findUnique({ where: { id: row.accountId } });
-      const inScope = account && account.organizationId === announcement.organizationId && account.role === 'VOLUNTEER' &&
-        accountActive(account) && account.approvedAt && (announcement.audiences.includes('ORGANIZATION') ||
-          (announcement.eventId && (await liveMessagingLinks(tx, announcement.eventId, checkedAt, account.id))
-            .some(({ audience }) => announcement.audiences.includes(audience))));
       const where = { id: row.id, attempts: row.attempts, emailState: 'PENDING' as const };
-      if (!inScope || !account || !row.mailLink) {
+      if (!row.mailLink || !await this.recipient(tx, row.accountId, announcement, checkedAt)) {
         await tx.announcementRecipient.updateMany({ where, data: { emailState: row.attempts ? 'REVIEW' : 'SKIPPED', leaseUntil: null } });
         return;
       }
       const firstAttemptAt = row.firstAttemptAt ?? checkedAt;
-      if (+checkedAt >= +firstAttemptAt + safeRetryWindow || (row.mailFrom !== null && row.mailFrom !== this.from)) {
+      if (+checkedAt >= +firstAttemptAt + safeRetryWindow || (row.mailFrom !== null && row.mailFrom !== from)) {
         await tx.announcementRecipient.updateMany({ where, data: { emailState: 'REVIEW', leaseUntil: null } });
         return;
       }
       const attempts = row.attempts + 1;
       const result = await tx.announcementRecipient.updateMany({ where, data: {
-        attempts, firstAttemptAt, leaseUntil: new Date(+checkedAt + leaseMilliseconds), mailFrom: this.from,
+        attempts, firstAttemptAt, leaseUntil: new Date(+checkedAt + leaseMilliseconds), mailFrom: from,
       } });
-      if (result.count) return { id: row.id, attempts, firstAttemptAt, checkedAt, address: account.email, title: row.title, link: row.mailLink };
+      if (result.count) return { id: row.id, attempts, firstAttemptAt, checkedAt };
     });
-    if (!claimed) return true;
+    if (!claim) return true;
 
-    const where = { id: claimed.id, attempts: claimed.attempts, emailState: 'PENDING' as const };
-    if (Date.now() >= +claimed.firstAttemptAt + safeRetryWindow) {
-      await this.db.announcementRecipient.updateMany({ where, data: { emailState: 'REVIEW', leaseUntil: null } });
-      return true;
-    }
-    try {
-      await this.sender.send({
-        to: claimed.address,
-        subject: claimed.title,
-        text: claimed.title + '\n\n' + claimed.link,
-        link: claimed.link,
-        idempotencyKey: 'voluntrack-announcement/' + claimed.id,
-      });
-    } catch (error) {
-      const retryable = !(error instanceof DeliveryError) || error.retryable;
-      const delay = Math.min(15_000 * 2 ** Math.min(claimed.attempts - 1, 6), 10 * 60_000);
+    const where = { id: claim.id, attempts: claim.attempts, emailState: 'PENDING' as const };
+    const dispatch = await this.db.$transaction(async (tx) => {
+      await this.lockRecipient(tx, accountId, announcement);
+      const decisionAt = await this.currentTime(tx, claim.checkedAt);
+      const row = await tx.announcementRecipient.findFirst({ where });
+      if (!row?.leaseUntil || !row.mailLink) return;
+
+      const recipient = await this.recipient(tx, accountId, announcement, decisionAt);
+      const dispatchAt = Math.max(+decisionAt, Date.now());
+      if (dispatchAt >= +claim.firstAttemptAt + safeRetryWindow) {
+        await tx.announcementRecipient.updateMany({ where, data: { emailState: 'REVIEW', leaseUntil: null } });
+        return;
+      }
+      if (!recipient || dispatchAt >= recipient.validUntil || row.createdAt <= noticeCutoff(new Date(dispatchAt))) {
+        await tx.announcementRecipient.updateMany({ where, data: {
+          emailState: claim.attempts > 1 ? 'REVIEW' : 'SKIPPED', leaseUntil: null,
+        } });
+        return;
+      }
+      if (dispatchAt >= +row.leaseUntil) return;
+
+      // The claim is durable. Start the request while authorization is locked,
+      // then release the locks before waiting for the provider's response.
+      const completed = sender.send({
+        to: recipient.address,
+        subject: row.title,
+        text: row.title + '\n\n' + row.mailLink,
+        link: row.mailLink,
+        idempotencyKey: 'voluntrack-announcement/' + claim.id,
+      }).then(() => ({ accepted: true as const }), (error: unknown) => ({ accepted: false as const, error }));
+      return { completed, dispatchAt };
+    });
+    if (!dispatch) return true;
+    const outcome = await dispatch.completed;
+    if (outcome.accepted) {
+      await this.db.announcementRecipient.updateMany({ where, data: { emailState: 'SENT', leaseUntil: null } });
+    } else {
+      const retryable = !(outcome.error instanceof DeliveryError) || outcome.error.retryable;
+      const delay = Math.min(15_000 * 2 ** Math.min(claim.attempts - 1, 6), 10 * 60_000);
+      const availableAt = new Date(Math.min(Math.max(dispatch.dispatchAt, Date.now()) + delay, +claim.firstAttemptAt + safeRetryWindow));
       await this.db.announcementRecipient.updateMany({ where, data: retryable
-        ? { availableAt: new Date(Math.min(Math.max(+claimed.checkedAt, Date.now()) + delay, +claimed.firstAttemptAt + safeRetryWindow)), leaseUntil: null }
+        ? { availableAt, leaseUntil: null }
         : { emailState: 'REVIEW', leaseUntil: null } });
-      return true;
     }
-    await this.db.announcementRecipient.updateMany({ where, data: { emailState: 'SENT', leaseUntil: null } });
     return true;
+  }
+
+  private async currentTime(tx: Prisma.TransactionClient, earliest: Date) {
+    return new Date(Math.max(+(await nowInDatabase(tx)), +earliest, Date.now()));
+  }
+
+  private async lockRecipient(tx: Prisma.TransactionClient, accountId: string, announcement: Announcement) {
+    await lockAccount(tx, accountId);
+    if (announcement.eventId) await lockEvent(tx, announcement.eventId, announcement.organizationId);
+  }
+
+  private async recipient(tx: Prisma.TransactionClient, accountId: string, announcement: Announcement, now: Date) {
+    const account = await tx.identityAccount.findUnique({ where: { id: accountId } });
+    if (!account || account.organizationId !== announcement.organizationId || account.role !== 'VOLUNTEER' ||
+        !accountActive(account) || !account.approvedAt) return;
+    if (announcement.audiences.includes('ORGANIZATION')) return { address: account.email, validUntil: Infinity };
+    if (!announcement.eventId) return;
+    const links = await liveMessagingLinks(tx, announcement.eventId, now, accountId);
+    const validUntil = Math.max(...links.filter(({ audience }) => announcement.audiences.includes(audience))
+      .map((link) => +link.validUntil));
+    if (validUntil > +now) return { address: account.email, validUntil };
   }
 }

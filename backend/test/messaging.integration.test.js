@@ -255,6 +255,29 @@ test('delivery retries keep the original payload and route unsafe retries to man
       where: { announcementId: overdue.id },
     })).emailState).toBe('SKIPPED');
     expect(fixtures.app.get(SimulatedAnnouncementDelivery).messages).toHaveLength(1);
+
+    const ending = await eventWith();
+    const finishing = await create(ending.coordinator, ending.event.id);
+    const { PrismaService } = require('../dist/prisma.service');
+    const connection = fixtures.app.get(PrismaService);
+    const transaction = connection.$transaction.bind(connection);
+    const pauseAfterClaim = jest.spyOn(connection, '$transaction').mockImplementationOnce(async (...args) => {
+      const claim = await transaction(...args);
+      const ended = new Date(Date.now() - 1000);
+      await fixtures.db.planningShift.update({
+        where: { id: ending.shift.id }, data: { startsAt: new Date(+ended - HOUR), endsAt: ended },
+      });
+      return claim;
+    });
+    try {
+      await fixtures.app.get(AnnouncementDelivery).deliverNext(new Date(+now + 90_000));
+    } finally {
+      pauseAfterClaim.mockRestore();
+    }
+    expect((await fixtures.db.announcementRecipient.findFirstOrThrow({
+      where: { announcementId: finishing.id },
+    }))).toMatchObject({ emailState: 'SKIPPED', attempts: 1 });
+    expect(fixtures.app.get(SimulatedAnnouncementDelivery).messages).toHaveLength(1);
   } finally {
     process.env.IDENTITY_MAIL_TRANSPORT = 'disabled';
   }
@@ -294,6 +317,7 @@ test('a new draft shift does not extend the retention clock of a withdrawn event
     where: { id: data.shift.id }, data: { canceledAt: endedAt },
   });
   const start = new Date(Date.now() + 3 * DAY);
+  start.setUTCHours(9, 0, 0, 0);
   const draft = await fixtures.json(`/planning/events/${data.event.id}/shifts`, headers(data.coordinator, 'POST', {
     locationId: data.shift.locationId, startsAt: start.toISOString(), endsAt: new Date(+start + HOUR).toISOString(),
   }), 201);

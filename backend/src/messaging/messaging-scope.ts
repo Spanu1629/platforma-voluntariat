@@ -17,15 +17,18 @@ function livePlacement(now: Date) {
 }
 
 export async function liveMessagingLinks(tx: Prisma.TransactionClient, eventId: string, now: Date, accountId?: string) {
-  return tx.$queryRaw<{ accountId: string; audience: 'CONFIRMED' | 'OFFERED' | 'WAITLIST' }[]>`
-    SELECT DISTINCT r."accountId", CASE p.state
-      WHEN 'CONFIRMED' THEN 'CONFIRMED' WHEN 'OFFERED' THEN 'OFFERED' ELSE 'WAITLIST' END AS audience
+  return tx.$queryRaw<{ accountId: string; audience: 'CONFIRMED' | 'OFFERED' | 'WAITLIST'; validUntil: Date }[]>`
+    SELECT r."accountId", CASE p.state
+      WHEN 'CONFIRMED' THEN 'CONFIRMED' WHEN 'OFFERED' THEN 'OFFERED' ELSE 'WAITLIST' END AS audience,
+      max(CASE p.state WHEN 'CONFIRMED' THEN s."endsAt"
+        WHEN 'OFFERED' THEN least(s."startsAt", p."expiresAt") ELSE s."startsAt" END) AS "validUntil"
     FROM "ParticipationPlacement" p
     JOIN "ParticipationRequest" r ON r.id = p."requestId"
     JOIN "PlanningPosition" pos ON pos.id = p."positionId"
     JOIN "PlanningShift" s ON s.id = pos."shiftId" AND s."eventId" = r."eventId"
     WHERE r."eventId" = ${eventId}::uuid AND ${livePlacement(now)}
       ${accountId ? Prisma.sql`AND r."accountId" = ${accountId}::uuid` : Prisma.empty}
+    GROUP BY 1, 2
   `;
 }
 
