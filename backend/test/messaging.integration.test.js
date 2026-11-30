@@ -1,6 +1,12 @@
 const { randomUUID } = require('node:crypto');
 const { integration, observeTransactionQueries } = require('./eligibility-fixtures');
 
+const administrators = [];
+afterAll(async () => {
+  const where = { id: { in: administrators } };
+  await fixtures.db.identitySession.deleteMany({ where: { accountId: { in: administrators } } });
+  await fixtures.db.identityAccount.deleteMany({ where });
+});
 const fixtures = integration();
 jest.setTimeout(30000);
 const HOUR = 3600000;
@@ -11,6 +17,7 @@ const headers = (actor, method, values) => ({ actor, method, body: values });
 async function eventWith(state = 'CONFIRMED') {
   const coordinator = await fixtures.account('COORDINATOR');
   const admin = await fixtures.account('ADMIN');
+  administrators.push(admin.id);
   const volunteer = await fixtures.account('VOLUNTEER', { approvedAt: new Date(), locale: 'en' });
   const event = await fixtures.db.planningEvent.create({ data: {
     organizationId: 'voluntrack', title: 'Eveniment sintetic', publishedAt: new Date(),
@@ -39,6 +46,7 @@ test('suspended queue grants a private thread, without granting access to unassi
   const path = threadPath(thread);
   const unrelated = await fixtures.account('COORDINATOR');
   const outsider = await fixtures.account('ADMIN', { organizationId: 'message-fixture-outside' });
+  administrators.push(outsider.id);
   for (const actor of [unrelated, outsider]) {
     expect((await fixtures.request(path + '/messages', { actor })).status).toBe(404);
   }
@@ -128,4 +136,129 @@ test('publication freezes a deduplicated audience and localized content and rere
   expect((await fixtures.request(`/messaging/inbox/${inbox.items[0].id}/read`, headers(outsider, 'PUT', {}))).status).toBe(404);
   await fixtures.json(`/messaging/inbox/${inbox.items[0].id}/read`, headers(data.volunteer, 'PUT', {}));
   expect((await fixtures.json('/messaging/inbox', { actor: data.volunteer })).items[0].readAt).toBeTruthy();
+});
+
+test('the final elapsed shift records the effective event end and closes writes', async () => {
+  const data = await eventWith();
+  const thread = await open(data);
+  const endedAt = new Date(Date.now() - HOUR);
+  await fixtures.db.planningShift.update({
+    where: { id: data.shift.id }, data: { startsAt: new Date(+endedAt - HOUR), endsAt: endedAt },
+  });
+  await fixtures.db.participationJob.create({ data: { kind: 'EVENT', targetId: data.event.id, dueAt: new Date(0) } });
+  const { ParticipationJobs } = require('../dist/participation/participation-jobs');
+  await fixtures.app.get(ParticipationJobs).tick();
+  expect((await fixtures.db.planningEvent.findUniqueOrThrow({ where: { id: data.event.id } })).messagingEndedAt).toEqual(endedAt);
+  expect((await fixtures.request(threadPath(thread) + '/messages', headers(data.volunteer, 'POST', body('Închis')))).status).toBe(409);
+});
+
+test('committed SSE changes expose identifiers and leave private text in REST', async () => {
+  const data = await eventWith();
+  const thread = await open(data);
+  const abort = new AbortController();
+  const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(8000)]);
+  const response = await fixtures.request('/messaging/updates', { actor: data.coordinator, signal });
+  expect(response.headers.get('content-type')).toContain('text/event-stream');
+  expect(response.headers.get('cache-control')).toContain('no-store');
+  const reader = response.body.getReader();
+  let accumulated = '';
+  const waitFor = async (pattern) => {
+    while (!pattern.test(accumulated)) {
+      const chunk = await reader.read();
+      if (chunk.done) throw new Error('The change stream ended too early.');
+      accumulated += Buffer.from(chunk.value).toString();
+    }
+  };
+  try {
+    await waitFor(/event: ready/);
+    await fixtures.json(threadPath(thread) + '/messages', headers(data.volunteer, 'POST', body('Text sintetic pentru REST')), 201);
+    await waitFor(new RegExp(thread.id));
+    expect(accumulated).toContain('event: conversation');
+    expect(accumulated).not.toContain('Text sintetic pentru REST');
+    expect((await fixtures.json(threadPath(thread) + '/messages', { actor: data.coordinator })).items).toHaveLength(1);
+  } finally {
+    abort.abort();
+    await reader.cancel().catch(() => undefined);
+  }
+});
+
+test('delivery retries keep the original payload and route unsafe retries to manual review', async () => {
+  const { AnnouncementDelivery, SimulatedAnnouncementDelivery } = require('../dist/messaging/announcement-delivery');
+  const data = await eventWith();
+  process.env.IDENTITY_MAIL_TRANSPORT = 'simulated';
+  await fixtures.restart();
+  const create = (actor, eventId) => fixtures.json('/messaging/announcements', headers(actor, 'POST', {
+    operationId: randomUUID(), eventId, audiences: ['CONFIRMED'], template: 'SCHEDULE_UPDATE', text: 'Detaliu numai în aplicație',
+  }), 201);
+  const publication = await create(data.coordinator, data.event.id);
+  const where = { announcementId_accountId: { announcementId: publication.id, accountId: data.volunteer.id } };
+  const row = await fixtures.db.announcementRecipient.findUniqueOrThrow({ where });
+  await fixtures.db.announcementRecipient.updateMany({
+    where: { announcementId: { not: publication.id }, emailState: 'PENDING' },
+    data: { availableAt: new Date(Date.now() + DAY) },
+  });
+  try {
+    const worker = fixtures.app.get(AnnouncementDelivery);
+    const simulator = fixtures.app.get(SimulatedAnnouncementDelivery);
+    const actual = [];
+    jest.spyOn(simulator, 'send').mockImplementationOnce(async (message) => {
+      actual.push(message);
+      throw new Error('The transport acknowledged the request but no local receipt was saved.');
+    });
+    const now = new Date();
+    await Promise.all([worker.deliverNext(now), worker.deliverNext(now)]);
+    expect(actual).toHaveLength(1);
+    expect((await fixtures.db.announcementRecipient.findUniqueOrThrow({ where })).emailState).toBe('PENDING');
+    await fixtures.restart();
+    await fixtures.app.get(AnnouncementDelivery).deliverNext(new Date(+now + 30_000));
+    expect(fixtures.app.get(SimulatedAnnouncementDelivery).messages).toEqual(actual);
+    expect(actual[0]).toMatchObject({ idempotencyKey: 'voluntrack-announcement/' + row.id, subject: 'Schedule update' });
+    expect(actual[0].text).not.toContain('Detaliu numai în aplicație');
+    expect((await fixtures.db.announcementRecipient.findUniqueOrThrow({ where })).emailState).toBe('SENT');
+
+    const uncertain = await create(data.coordinator, data.event.id);
+    const uncertainWhere = { announcementId_accountId: { announcementId: uncertain.id, accountId: data.volunteer.id } };
+    const waiting = await fixtures.db.announcementRecipient.update({
+      where: uncertainWhere, data: { firstAttemptAt: new Date(+now - DAY), attempts: 1 },
+    });
+    await fixtures.app.get(AnnouncementDelivery).deliverNext(new Date(+now + 30_000));
+    expect(fixtures.app.get(SimulatedAnnouncementDelivery).messages).toHaveLength(1);
+    const deliveryPath = `/messaging/announcements/${uncertain.id}/deliveries/${waiting.id}/review`;
+    expect((await fixtures.request(deliveryPath, headers(data.volunteer, 'PUT', { outcome: 'SENT', reference: 'SINT-1' }))).status).toBe(404);
+    expect(await fixtures.json(deliveryPath, headers(data.coordinator, 'PUT', {
+      outcome: 'NOT_SENT', reference: 'SINT-1',
+    }))).toMatchObject({ state: 'NOT_SENT', reference: 'SINT-1' });
+
+    const skipped = await create(data.coordinator, data.event.id);
+    await fixtures.db.participationPlacement.update({ where: { id: data.placement.id }, data: { state: 'WITHDRAWN' } });
+    await fixtures.app.get(AnnouncementDelivery).deliverNext(new Date(+now + 60_000));
+    expect((await fixtures.db.announcementRecipient.findFirstOrThrow({
+      where: { announcementId: skipped.id },
+    })).emailState).toBe('SKIPPED');
+  } finally {
+    process.env.IDENTITY_MAIL_TRANSPORT = 'disabled';
+  }
+});
+
+test('organization announcements exclude unapproved and foreign accounts and expire after 90 days', async () => {
+  const data = await eventWith();
+  const unapproved = await fixtures.account('VOLUNTEER');
+  const elsewhere = await fixtures.account('VOLUNTEER', { organizationId: 'organization-announcement-synthetic-other', approvedAt: new Date() });
+  const publication = await fixtures.json('/messaging/announcements', headers(data.admin, 'POST', {
+    operationId: randomUUID(), eventId: data.event.id, audiences: ['CONFIRMED', 'ORGANIZATION'], title: 'Text propriu',
+    text: 'Conținut neschimbat',
+  }), 201);
+  for (const actor of [unapproved, elsewhere]) {
+    expect((await fixtures.json('/messaging/inbox', { actor })).items).toEqual([]);
+  }
+  const queue = `/messaging/announcements/${publication.id}/deliveries`;
+  expect((await fixtures.request(queue, { actor: data.coordinator })).status).toBe(404);
+  const inbox = await fixtures.json('/messaging/inbox', { actor: data.volunteer });
+  expect(inbox.items).toEqual([expect.objectContaining({ title: 'Text propriu', text: 'Conținut neschimbat' })]);
+  const expired = new Date(Date.now() - 91 * DAY);
+  await fixtures.db.announcement.update({ where: { id: publication.id }, data: { publishedAt: expired } });
+  await fixtures.db.announcementRecipient.updateMany({ where: { announcementId: publication.id }, data: { createdAt: expired } });
+  await fixtures.db.$queryRaw`SELECT public.messaging_retention_tick()`;
+  expect(await fixtures.db.announcement.findUnique({ where: { id: publication.id } })).toBeNull();
+  expect((await fixtures.json('/messaging/inbox', { actor: data.volunteer })).items).toEqual([]);
 });

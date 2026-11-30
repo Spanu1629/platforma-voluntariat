@@ -102,6 +102,15 @@ The archive has restricted access and survives account closure. The Privacy
 module publishes the versioned policy and processes due records with bounded
 PostgreSQL transactions. [Documents and privacy contracts](CONTRACTS.md)
 
+Messaging keeps one event-scoped thread per volunteer. Current account and event
+locks protect authorization and creation; the two recipient cursors persist
+independently of coordinator revocation. Data access derives from the current
+assignment, while completed read evidence remains in the thread. A publication
+commits one row per authorized recipient together with its rendered content.
+The delivery worker uses a persisted claim and the same Resend key for safe
+retries. SSE provides identifiers so clients can reload authorized REST state.
+[Messaging contract](CONTRACTS.md#c-010--api-pentru-mesaje-anunțuri-și-notificări)
+
 The approved direction is a separate React frontend (TypeScript, Vite, Tailwind) and a NestJS modular monolith (TypeScript) with REST/OpenAPI, SSE and PostgreSQL through Prisma. Docker Compose serves local development. Jest and PostgreSQL integration tests run in GitHub Actions. D-003 and D-005 through D-009 describe the approved technical and design constraints. D-012 through D-017 record the organizational clarifications. [Scope and acceptance criteria](PROJECT-BRIEF.md)
 
 | Module | Conceptual entities and responsibilities |

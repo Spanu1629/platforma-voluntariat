@@ -24,7 +24,16 @@ import { PLANNING_PARTICIPATION, PlanningService, type PlanningParticipation } f
         await scheduleJob(tx, 'POSITION', positionId, await nowInDatabase(tx));
       },
       async eventChanged(tx, eventId) {
-        await scheduleJob(tx, 'EVENT', eventId, await nowInDatabase(tx));
+        const now = await nowInDatabase(tx);
+        const future = await tx.planningShift.findFirst({
+          where: { eventId, canceledAt: null, endsAt: { gt: now } }, select: { id: true },
+        });
+        if (future) {
+          await tx.$queryRaw`SELECT public.messaging_expire_event(${eventId}::uuid)`;
+          await tx.planningEvent.updateMany({ where: { id: eventId, messagingEndedAt: { not: null } },
+            data: { messagingEndedAt: null } });
+        }
+        await scheduleJob(tx, 'EVENT', eventId, now);
       },
     } satisfies PlanningParticipation,
   }],

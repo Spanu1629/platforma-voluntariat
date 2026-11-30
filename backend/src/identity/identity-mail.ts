@@ -43,7 +43,7 @@ export class SimulatedIdentityDelivery {
   }
 }
 
-class DeliveryError extends Error {
+export class DeliveryError extends Error {
   constructor(readonly retryable: boolean) {
     super('Identity email delivery failed.');
   }

@@ -90,6 +90,11 @@ model IdentityAccount {
   identityVerificationRequests IdentityVerificationRequest[]
   certificateIssues CertificateIssue[]
 
+  messageThreads     MessageThread[]
+  authoredMessages   PrivateMessage[]
+  publishedAnnouncements Announcement[]
+  announcementRecipients AnnouncementRecipient[]
+
   @@index([organizationId, role])
   @@index([closedAt])
 }
@@ -177,6 +182,11 @@ model PlanningEvent {
   identityVerificationRequests IdentityVerificationRequest[]
   certificateIssues CertificateIssue[]
 
+  messagingEndedAt DateTime? @db.Timestamptz(3)
+  messageThreads   MessageThread[]
+  announcements    Announcement[]
+
+  @@index([messagingEndedAt])
   @@index([organizationId, publishedAt])
 }
 
@@ -646,4 +656,95 @@ model PrivacyErasure {
   erasedAt  DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([erasedAt])
+}
+
+enum AnnouncementAudience {
+  CONFIRMED
+  OFFERED
+  WAITLIST
+  ORGANIZATION
+}
+
+enum AnnouncementEmailState {
+  PENDING
+  SENT
+  SKIPPED
+  REVIEW
+  NOT_SENT
+}
+
+model MessageThread {
+  id          String @id @default(uuid()) @db.Uuid
+  eventId     String @db.Uuid
+  volunteerId String @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @db.Timestamptz(3)
+  volunteerReadThrough BigInt @default(0)
+  coordinatorReadThrough BigInt @default(0)
+  event       PlanningEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  volunteer   IdentityAccount @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+  messages    PrivateMessage[]
+
+  @@unique([eventId, volunteerId])
+  @@index([volunteerId])
+}
+
+model PrivateMessage {
+  id            BigInt @id @default(autoincrement())
+  threadId      String @db.Uuid
+  senderId      String? @db.Uuid
+  fromVolunteer Boolean
+  operationId   String @db.Uuid
+  text          String
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  thread        MessageThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  sender        IdentityAccount? @relation(fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@unique([threadId, senderId, operationId])
+  @@index([threadId, id])
+  @@index([senderId])
+}
+
+model Announcement {
+  id             String @id @default(uuid()) @db.Uuid
+  organizationId String
+  eventId        String? @db.Uuid
+  publishedBy    String? @db.Uuid
+  operationId    String @db.Uuid
+  digest         String
+  audiences      AnnouncementAudience[]
+  publishedAt    DateTime @default(now()) @db.Timestamptz(3)
+  recipientCount Int
+  event          PlanningEvent? @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  publisher      IdentityAccount? @relation(fields: [publishedBy], references: [id], onDelete: SetNull)
+  recipients     AnnouncementRecipient[]
+
+  @@unique([publishedBy, operationId])
+  @@index([publishedAt])
+  @@index([organizationId, eventId, publishedAt])
+}
+
+model AnnouncementRecipient {
+  id                String @id @default(uuid()) @db.Uuid
+  announcementId    String @db.Uuid
+  accountId         String @db.Uuid
+  title             String
+  text              String
+  mailLink          String?
+  mailFrom          String?
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  readAt            DateTime? @db.Timestamptz(3)
+  emailState        AnnouncementEmailState @default(PENDING)
+  attempts          Int @default(0)
+  availableAt       DateTime @default(now()) @db.Timestamptz(3)
+  leaseUntil        DateTime? @db.Timestamptz(3)
+  firstAttemptAt    DateTime? @db.Timestamptz(3)
+  reviewedAt        DateTime? @db.Timestamptz(3)
+  reviewReference   String?
+  announcement      Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  account           IdentityAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, accountId])
+  @@index([accountId, createdAt, id])
+  @@index([emailState, availableAt])
 }

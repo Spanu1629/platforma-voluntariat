@@ -51,6 +51,10 @@
 - D-036 · Ciclul solicitării, propunerilor și publicării
 - D-037 · Eligibilitate FIFO, oferte și schimbarea repartizării
 
+### [Mesaje anunturi notificari](decisions/mesaje-anunturi-notificari.md)
+- D-046 · Conversații private și confirmarea citirii
+- D-047 · Publicarea anunțurilor și livrarea tranzacțională
+
 ### [Prezenta qr si pontaj](decisions/prezenta-qr-si-pontaj.md)
 - D-038 · Scanarea QR și confirmarea prezenței
 - D-039 · Calculul pontajului și documentele administrative de participare

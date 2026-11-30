@@ -21,6 +21,7 @@
 - PATTERN-013 · Corecții versionate peste scanări păstrate · candidate
 - PATTERN-014 · Publicarea rezultatului după eliminarea unui obiect temporar · candidate
 - PATTERN-015 · Conservarea tranzacțională a evidenței la ștergerea unui cont · candidate
+- PATTERN-016 · Confirmarea citirii printr-un cursor monoton · candidate
 
 ---
 
@@ -98,3 +99,8 @@
 - **Status:** candidate
 - **How:** Sub blocarea contului și a evenimentelor, copiază în arhivă numai evidența care trebuie păstrată potrivit scopului documentat, șterge graful activ și înregistrează ștergerea pentru reaplicare după o restaurare izolată. Reia operația numai pe baza stării persistente.
 - **Example:** [Migrarea de protecție a datelor](../../backend/prisma/migrations/20261130010000_gdpr_documents/migration.sql).
+
+## PATTERN-016 · Confirmarea citirii printr-un cursor monoton
+- **Status:** candidate
+- **How:** În firul autorizat, confirmă explicit ID-ul unui mesaj din pagina afișată și avansează cursorul destinatarului numai când noul ID este mai mare. Păstrează confirmarea independent de contul coordonatorului care a deschis firul.
+- **Example:** [Serviciul conversațiilor](../../backend/src/messaging/conversations.service.ts).
