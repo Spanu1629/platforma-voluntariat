@@ -32,6 +32,7 @@ export class PrivacyRetention implements OnModuleInit, OnModuleDestroy {
 
   private async process() {
     await this.db.$queryRaw`SELECT public.privacy_retention_tick('CATEGORIES')`;
+    await this.db.$executeRaw`SELECT public.expire_organization_audit()`;
     if (this.pilotEvaluatedOn) {
       for (let i = 0; i < 20; i++) {
         const [{ worked }] = await this.db.$queryRaw<{ worked: boolean }[]>`

@@ -6,7 +6,7 @@ import {
   ApiBody, ApiHeader, ApiOperation, ApiResponse, ApiSecurity, ApiTags,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { accountId, emailAddress, input, localeInput, passwordInput, PASSWORD_PATTERN, profileInput } from './identity-input';
+import { accountId, emailAddress, input, localeInput, passwordInput, PASSWORD_PATTERN, profileInput, skillsInput } from './identity-input';
 import { cookie, cookieOptions, IdentityCsrf, IdentityExceptionFilter, SESSION_COOKIE } from './identity-http';
 import { IdentityService } from './identity.service';
 
@@ -31,6 +31,8 @@ const editableProfile = {
   phone: { type: 'string', nullable: true, maxLength: 32 },
   locality: { type: 'string', nullable: true, maxLength: 120 },
 } as const;
+const skillsSchema = { type: 'object' as const, additionalProperties: false, required: ['skills'],
+  properties: { skills: { type: 'array' as const, maxItems: 20, items: { type: 'string' as const, maxLength: 80 } } } };
 const profileSchema = {
   ...identitySchema,
   properties: { ...identitySchema.properties, ...editableProfile },
@@ -180,6 +182,21 @@ export class IdentityController {
   @ApiBody({ schema: { type: 'object', additionalProperties: false, properties: editableProfile } })
   updateProfile(@Req() request: Request, @Body() body: unknown) {
     return this.identity.profile(cookie(request, SESSION_COOKIE), profileInput(body));
+  }
+
+  @Get('profile/skills')
+  @ApiResponse({ status: 200, schema: skillsSchema })
+  @ReadSession('Read the authenticated volunteer’s declared skills.')
+  skills(@Req() request: Request) {
+    return this.identity.profileSkills(cookie(request, SESSION_COOKIE));
+  }
+
+  @Put('profile/skills')
+  @ApiResponse({ status: 200, schema: skillsSchema })
+  @Write('Replace the authenticated volunteer’s declared skills.', 200, true)
+  @ApiBody({ schema: skillsSchema })
+  replaceSkills(@Req() request: Request, @Body() body: unknown) {
+    return this.identity.profileSkills(cookie(request, SESSION_COOKIE), skillsInput(body));
   }
 
   @Get('accounts/pending')

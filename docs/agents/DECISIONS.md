@@ -66,6 +66,10 @@
 - D-015 · Validarea automată a pontajelor conforme
 - D-017 · Generarea adeverințelor și semnarea externă
 
+### [Statistici si administrare](decisions/statistici-si-administrare.md)
+- D-048 · Statistici operaționale
+- D-049 · Politica, rolurile și accesul administrativ
+
 ---
 
 ## D-002 · Confirm exact requirements with the partner

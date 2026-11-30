@@ -280,6 +280,21 @@ export class IdentityService {
     });
   }
 
+  async profileSkills(token: string | undefined, skills?: string[]) {
+    return this.db.$transaction(async (tx) => {
+      const account = await this.principal(tx, token);
+      if (account.role !== 'VOLUNTEER') throw new ForbiddenException();
+      const where = { accountId: account.id };
+      if (skills === undefined) {
+        const profile = await tx.identityProfile.findUnique({ where, select: { skills: true } });
+        return { skills: profile?.skills ?? [] };
+      }
+      return tx.identityProfile.upsert({
+        where, create: { ...where, skills }, update: { skills }, select: { skills: true },
+      });
+    });
+  }
+
   async pendingAccounts(token: string | undefined) {
     return this.db.$transaction(async (tx) => {
       const actor = await this.principal(tx, token);

@@ -83,6 +83,7 @@ model IdentityAccount {
   planningEvents   PlanningCoordinator[]
   availability     VolunteerAvailability?
   trainingPermit   TrainingPermission?
+  organizationAudits OrganizationAudit[]
   trainings        TrainingRecord[]
   verification     VolunteerIdentityVerification?
   participationRequests ParticipationRequest[]
@@ -107,6 +108,7 @@ model IdentityProfile {
   identityRevision Int    @default(0)
   phone     String?
   locality  String?
+  skills    String[] @default([])
   account   IdentityAccount @relation(fields: [accountId], references: [id])
 }
 
@@ -244,6 +246,9 @@ model PlanningRole {
   minimumAge               Int
   specializedTraining      Boolean
   supervisionForMinors     Boolean
+  custom                   Boolean @default(false)
+  used                     Boolean @default(false)
+  retiredAt                DateTime? @db.Timestamptz(3)
   positions                PlanningPosition[]
   trainings                TrainingRole[]
 
@@ -274,6 +279,19 @@ model PlanningPolicy {
   offerDurationMinutes  Int @default(720)
   noShowThreshold       Int @default(3)
   noShowLookbackDays    Int @default(90)
+}
+
+model OrganizationAudit {
+  id             String @id @default(uuid()) @db.Uuid
+  organizationId String
+  actorId        String? @db.Uuid
+  actor          IdentityAccount? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action         String
+  details        Json
+  occurredAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([occurredAt])
+  @@index([actorId])
 }
 
 model PlanningAudit {

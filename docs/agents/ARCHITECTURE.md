@@ -42,9 +42,8 @@ instants. Training history retains confirmations, renewal requests and
 cancellations. The training service checks the current permission and an active
 participation link before writing. Profile edits invalidate an existing identity
 verification in the same transaction as the edit and audit. Changes that can
-affect future assignments leave a durable review record. Participation will
-supply the live relationships, reservations, notifications and transactional
-confirmation. The documents module supplies physical verification results under D-042.
+affect future assignments leave a durable review record. Participation supplies the live relationships, reservations, notifications and
+transactional confirmation. The documents module supplies physical verification results under D-042.
 
 Planning detail, shift edits, publication checks and eligibility evaluation
 await relation reads sequentially on the existing transaction connection.
@@ -110,6 +109,15 @@ commits one row per authorized recipient together with its rendered content.
 The delivery worker uses a persisted claim and the same Resend key for safe
 retries. SSE provides identifiers so clients can reload authorized REST state.
 [Messaging contract](CONTRACTS.md#c-010--api-pentru-mesaje-anunțuri-și-notificări)
+
+Administration uses scoped reads and restricted PostgreSQL functions for
+policy and catalog writes. A shared configuration lock orders scheduling and
+new role associations against administrative edits. Custom roles are marked at
+first use, even when a later privacy operation removes their last training
+reference. Policy and catalog changes leave an organization audit entry.
+Reporting reads the current attendance graph and aggregates scoped records in
+PostgreSQL, using the local timesheet day and the configured no-show window.
+[Administration and reporting contracts](CONTRACTS.md#c-011--api-de-raportare-operațională)
 
 The approved direction is a separate React frontend (TypeScript, Vite, Tailwind) and a NestJS modular monolith (TypeScript) with REST/OpenAPI, SSE and PostgreSQL through Prisma. Docker Compose serves local development. Jest and PostgreSQL integration tests run in GitHub Actions. D-003 and D-005 through D-009 describe the approved technical and design constraints. D-012 through D-017 record the organizational clarifications. [Scope and acceptance criteria](PROJECT-BRIEF.md)
 

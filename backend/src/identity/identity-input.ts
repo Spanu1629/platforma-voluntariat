@@ -98,3 +98,18 @@ export function profileInput(body: unknown): {
   }
   return result;
 }
+
+export function skillsInput(body: unknown): string[] {
+  const { skills } = input(body, ['skills']);
+  if (!Array.isArray(skills) || skills.length > 20) throw new BadRequestException('Invalid skills.');
+  const values = skills.map((skill: unknown) => {
+    if (typeof skill !== 'string' || !skill.trim() || skill.length > 80 || /[\p{Cc}]/u.test(skill)) {
+      throw new BadRequestException('Invalid skill.');
+    }
+    return skill.trim().normalize('NFC');
+  });
+  if (new Set(values.map((skill) => skill.toLowerCase())).size !== values.length) {
+    throw new BadRequestException('Duplicate skills.');
+  }
+  return values;
+}

@@ -64,6 +64,7 @@ test('deploy applies the exact historical and identity migrations', async () => 
     { migration_name: '20261130000000_documents' },
     { migration_name: '20261130010000_gdpr_documents' },
     { migration_name: '20261130020000_messaging' },
+    { migration_name: '20261130030000_statistics_administration' },
   ]);
 });
 

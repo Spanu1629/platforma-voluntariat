@@ -18,6 +18,8 @@
 - C-008 · API de verificare a identității și documente de voluntariat · provided
 - C-009 · API și retenție GDPR · provided
 - C-010 · API pentru mesaje, anunțuri și notificări · provided
+- C-011 · API de raportare operațională · provided
+- C-012 · API administrativ și competențe declarate · provided
 - C-003 · Livrarea tranzacțională prin Resend · external
 
 ---
@@ -42,6 +44,7 @@
 
 ## C-004 · API de identitate și acces
 - **Status:** approved
+- **Confirmed:** 2026-11-30
 - **Interface:** HTTP JSON sub `/identity`. Schema OpenAPI generată este disponibilă la `GET /openapi.json`.
 - **Guarantee:** `GET /identity/csrf` emite un token și cookie-ul CSRF host-only. Cererile care modifică starea folosesc aceeași origine HTTPS configurată, cookie-ul și headerul `X-CSRF-Token`. `POST /identity/login` emite cookie-ul de sesiune host-only, Secure, HttpOnly și SameSite=Lax. Profilul autenticat reprezintă propriul cont. Coordonatorul își poate furniza numele și prenumele pentru emiterea oficială. Aprobarea, delegarea și administrarea se autorizează server-side în organizația utilizatorului.
 - **Registration:** `POST /identity/register` primește `email`, `privacyVersion` și opțional `locale` (implicit `ro`). Versiunea vine din C-009. O versiune lipsă primește 400, una depășită primește 409. Crearea contului, confirmarea versiunii și provocarea de email sunt atomice. Conturile anterioare nu primesc o confirmare retroactivă. Creează voluntarul în așteptare fără hash de parolă. Solicitările valide de înregistrare și de email răspund generic cu HTTP 202.
@@ -52,6 +55,7 @@
 
 ## C-005 · API de planificare, disponibilitate și integrarea eligibilității
 - **Status:** approved
+- **Confirmed:** 2026-11-30
 - **Interface:** REST JSON cu OpenAPI la `GET /openapi.json`. `GET /events` și `GET /events/:eventId` afișează catalogul și detaliul public. `/planning/events` și `/planning/roles` acoperă administrarea autentificată a evenimentelor și catalogul rolurilor, cu publicare, atribuiri, locații, ture și poziții.
 - **Availability:** `GET /eligibility/availability` citește disponibilitatea proprie. `PUT /eligibility/availability` înlocuiește atomic `weekly` și `exceptions`. Ziua săptămânii este 1–7, luni–duminică. Intervalele au capăt exclusiv, în minute locale de la 0 la 1440. O excepție cu lista goală marchează ziua ca indisponibilă. O dată absentă folosește recurența săptămânală.
 - **Access:** Citirile publice expun titlul, descrierea, locațiile turelor, momentele UTC și rolurile cu capacitate pozitivă. Operațiile private folosesc sesiunea și protecția CSRF din C-004, autorizate în organizație și pe eveniment. `PUT /eligibility/training-permissions/:coordinatorId` permite administratorului să acorde sau să retragă permisiunea distinctă.
@@ -61,6 +65,7 @@
 
 ## C-006 · API de participare, repartizare și listă de așteptare
 - **Status:** approved
+- **Confirmed:** 2026-11-30
 - **Interface:** REST JSON sub `/participation` cu schema OpenAPI la `GET /openapi.json`. Voluntarul folosește `GET /participation/me`, iar coordonatorul atribuit poate citi solicitările din eveniment. Scrierile folosesc sesiunea și CSRF din C-004. Starea și rezervările respectă D-014, D-036 și D-037.
 - **Guarantee:** Voluntarul aprobat deschide și retrage propria solicitare, răspunde la propuneri sau oferte, poate reintra în FIFO și poate retrage repartizări în termen. Coordonatorul atribuit propune poziția, gestionează excepțiile și poate anula o tură viitoare cu motiv. Răspunsul public al catalogului rămâne în C-005.
 - **Updates:** `GET /participation/updates` livrează semnale SSE autentificate după commit. La conectare și reconectare clientul recitește starea prin REST. Termenele și starea rămân în PostgreSQL.
@@ -71,6 +76,7 @@
 
 ## C-007 · API de prezență, QR și pontaj
 - **Status:** approved
+- **Confirmed:** 2026-11-30
 - **Interface:** REST JSON sub `/attendance`, documentat în `GET /openapi.json`. Coordonatorul atribuit configurează politica evenimentului, citește QR-ul pe tură, confirmă documentele și prezența la locație și corectează justificat pontajul. Voluntarul scanează pentru repartizarea proprie confirmată, marchează pauzele și citește propriul pontaj. Scrierile folosesc sesiunea și CSRF din C-004.
 - **Guarantee:** Scanările și formarea intervalelor respectă D-038. O cheie de operație retransmisă cu aceeași cerere întoarce rezultatul original. Se calculează separat orele validate după D-039. Reviziile motivate păstrează scanările inițiale. PostgreSQL păstrează joburile de neprezentare și finalizare.
 - **Documents:** Coordonatorul confirmă fizic actele administrative. C-009 acoperă înregistrarea încetării contractului și retenția. Pentru minori, participarea efectivă și check-in-ul cer confirmările aplicabile.
@@ -80,6 +86,7 @@
 
 ## C-008 · API de verificare a identității și documente de voluntariat
 - **Status:** approved
+- **Confirmed:** 2026-11-30
 - **Interface:** API privat sub `/documents`, OpenAPI, sesiune și dovadă CSRF din C-004. Voluntarul deschide o solicitare cu `POST /documents/identity/events/:eventId/requests` și citește starea la `GET /documents/identity/me`. Administratorul desemnează verificatorul prin `PUT /documents/identity/requests/:id/assignment`; coordonatorul desemnat obține revizia din `GET /documents/identity/requests/:id` și trimite `result` și `profileRevision` la `PUT /documents/identity/requests/:id/decision`. Participarea deschisă sau prezența documentată permite reverificarea, inclusiv după încheierea evenimentului. Publicarea rezultatului, auditul și reevaluarea sunt atomice.
 - **Issuance:** Coordonatorul atribuit ori administratorul emite, anulează și reemite. Pentru emitere oficială inițiată de administrator, `coordinatorId` desemnează un coordonator activ atribuit. Backendul fixează modul și seria, iar `documentNumber` afișează de exemplu `VT-0001`. Reluarea unei chei păstrează emiterea din același mod și aceleași surse; sursa corectată cere anulare și reemitere. PDF-urile oficiale folosesc profilul verificat, contul coordonatorului, evidența contractului și orele validate. Marcajul `legacyOfficial` indică emiterile istorice pentru care asociația eliberează originalul din evidența proprie. Arhiva pentru conturi închise urmează C-009.
 - **Consumers:** [Teste Documente](../../backend/test/documents.integration.test.js), [teste PDF oficial](../../backend/test/official-documents.integration.test.js), eligibilitate, participare, prezență și viitorul client web.
@@ -87,6 +94,7 @@
 
 ## C-009 · API și retenție GDPR
 - **Status:** approved
+- **Confirmed:** 2026-11-30
 - **Interface:** `GET /privacy/policy?locale=ro|en` este public, cu răspunsul `version`, `locale`, `notice` și `minors`. Clientul afișează documentul și trimite versiunea după luarea la cunoștință în C-004. `DELETE /identity/account` revocă accesul, șterge sesiunea și programează ștergerea. Administratorul folosește `PUT /privacy/accounts/:accountId/closure` cu o referință de dosar după verificarea cererii primite de asociație. Operațiile private folosesc sesiune, domeniu de acces, dovadă CSRF la scriere și `Cache-Control: no-store`.
 - **Records:** `PUT /privacy/events/:eventId/volunteers/:volunteerId/contract-retention` consemnează `endedOn` (`YYYY-MM-DD`) prin coordonator atribuit sau administrator. Administratorul poate stabili sau elibera `hold` cu `retainThrough` și referință juridică. Sub `/privacy/events/:eventId/archive` administratorul listează, citește și actualizează retenția. Coordonatorul atribuit poate accesa PDF-urile oficiale arhivate din evenimentul său. Datele separate ale pilotului urmează D-006 și D-044.
 - **Consumers:** [Teste GDPR](../../backend/test/privacy-retention.integration.test.js), C-004, C-006–C-008, clientul web viitor și C-010 pentru ștergerea mesajelor și a notificărilor.
@@ -102,6 +110,23 @@
 - **SSE and retention:** `GET /messaging/updates` semnalează date comise prin identificatori. La `ready`, `refresh` sau reconectare, clientul recitește starea prin REST. Mesajele expiră la 12 luni calendaristice de la încheierea efectivă a evenimentului, notificările la 90 de zile. C-009 guvernează ștergerea datelor unui cont și restaurarea.
 - **Consumers:** [Teste HTTP și PostgreSQL](../../backend/test/messaging.integration.test.js), workerul de email C-003 și clientul web viitor.
 - **Evidence:** D-046, D-047 și [planul aprobat, adaptat după GDPR](plans/mesaje-anunturi-notificari.md).
+
+## C-011 · API de raportare operațională
+- **Status:** approved
+- **Confirmed:** 2026-11-30
+- **Interface:** `GET /reporting/summary?from=YYYY-MM-DD&to=YYYY-MM-DD`, cu `eventId` opțional pentru administrator și obligatoriu pentru coordonator. `demonstration` este implicit `false`. Răspunsul este JSON privat, `Cache-Control: no-store`. Autorizarea folosește C-004 și atribuirea curentă în eveniment.
+- **Guarantee:** Perioada include ambele zile în `Europe/Bucharest`. Răspunsul întoarce perioada, domeniul și `activeVolunteers`, `validatedMilliseconds`, `noShows`, `repeatNoShowVolunteers`, `noShowThreshold` și `noShowLookbackDays`. Recurența poate folosi zile anterioare datei de început, cu fereastra încheiată la data de final. Rezultatul folosește evidența operațională disponibilă și separă evenimentele demonstrative conform D-048.
+- **Consumers:** [Teste HTTP și PostgreSQL](../../backend/test/reporting.integration.test.js) și clientul OpenAPI.
+- **Evidence:** D-048 și planul consolidat aprobat.
+
+## C-012 · API administrativ și competențe declarate
+- **Status:** approved
+- **Confirmed:** 2026-11-30
+- **Interface:** Rutele private `/administration/policy` (GET, PATCH), `/administration/roles` (GET, POST), `/administration/roles/:id` (PATCH, DELETE), `/administration/coordinators`, `/administration/volunteers`, `/administration/volunteers/:id` și `/administration/volunteers/:id/trainings` folosesc C-004. Scrierile cer dovadă CSRF. Listele de persoane și instruiri acceptă `after` și `limit` de cel mult 50 și întorc `items` și `next`.
+- **Policy and roles:** Administratorul actualizează câmpurile aprobate în D-049. Politica de pauză incompatibilă cu o tură publicată activă primește 409. DELETE retrage rolul din selecțiile noi și răspunde cu 204. Rolurile deja asociate își păstrează relațiile, iar rolurile protejate sau folosite au restricțiile D-049.
+- **Access:** Coordonatorul transmite `eventId` și are nevoie de legătură activă cu voluntarul și delegarea aplicabilă. GET și PUT la `/identity/profile/skills` citesc și înlocuiesc lista proprie de până la 20 de competențe, fiecare cu maximum 80 de caractere. Competențele nu influențează eligibilitatea.
+- **Consumers:** [Teste HTTP și PostgreSQL](../../backend/test/administration.integration.test.js) și clientul OpenAPI.
+- **Evidence:** D-049 și planul consolidat aprobat.
 
 ## Consumed
 No provider interfaces have been identified.

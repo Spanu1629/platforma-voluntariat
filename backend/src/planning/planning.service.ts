@@ -5,7 +5,7 @@ import { IdentityService } from '../identity/identity.service';
 import { lockAccountInRole } from '../identity/identity-store';
 import { PrismaService } from '../prisma.service';
 import { localDate, shiftTiming, type Span } from '../eligibility/eligibility-rules';
-import { auditPlanning, breakPolicy, lockEvent } from './planning-store';
+import { auditPlanning, breakPolicy, lockEvent, lockPlanningConfiguration } from './planning-store';
 import { flagMinorAttendance } from '../attendance/attendance-store';
 import type { eventInput, locationInput, positionInput, shiftInput } from './planning-input';
 
@@ -129,7 +129,11 @@ export class PlanningService {
     return this.db.$transaction(async (tx) => {
       const actor = await this.identity.principal(tx, token);
       this.requireStaff(actor);
-      return tx.planningRole.findMany({ where: { organizationId: actor.organizationId }, orderBy: { id: 'asc' } });
+      return tx.planningRole.findMany({
+        where: { organizationId: actor.organizationId, retiredAt: null }, orderBy: { id: 'asc' },
+        select: { id: true, organizationId: true, name: true, minimumAge: true,
+          specializedTraining: true, supervisionForMinors: true },
+      });
     });
   }
 
@@ -230,9 +234,10 @@ export class PlanningService {
 
   async saveShift(token: string | undefined, eventId: string, data: ReturnType<typeof shiftInput>, id?: string) {
     return this.withEvent(token, eventId, async (tx, actor, event) => {
+      await lockPlanningConfiguration(tx, event.organizationId);
       const { breaks, positions, ...values } = data;
       if (positions && await tx.planningRole.count({
-        where: { organizationId: event.organizationId, id: { in: positions.map(({ roleId }) => roleId) } },
+        where: { organizationId: event.organizationId, retiredAt: null, id: { in: positions.map(({ roleId }) => roleId) } },
       }) !== positions.length) throw new NotFoundException();
       if (values.locationId && !await tx.planningLocation.findFirst({ where: { eventId, id: values.locationId } })) {
         throw new NotFoundException();
@@ -268,7 +273,8 @@ export class PlanningService {
         await tx.planningBreak.createMany({ data: breaks.map((pause) => ({ ...pause, shiftId: shift.id })) });
       }
       if (positions?.length) {
-        await tx.planningPosition.createMany({ data: positions.map((position) => ({ ...position, shiftId: shift.id })) });
+        await tx.planningPosition.createMany({ data: [...positions].sort((a, b) => a.roleId.localeCompare(b.roleId))
+          .map((position) => ({ ...position, shiftId: shift.id })) });
       }
       if (event.publishedAt) await this.requirePublishable(tx, event);
       if (dateChanged) {
@@ -284,12 +290,13 @@ export class PlanningService {
     token: string | undefined, eventId: string, shiftId: string, roleId: string, data: ReturnType<typeof positionInput>,
   ) {
     return this.withEvent(token, eventId, async (tx, actor, event) => {
-      if (!await tx.planningShift.findFirst({ where: { id: shiftId, eventId, canceledAt: null } }) ||
-        !await tx.planningRole.findFirst({ where: { id: roleId, organizationId: event.organizationId } })) {
-        throw new NotFoundException();
-      }
+      await lockPlanningConfiguration(tx, event.organizationId);
+      const shift = await tx.planningShift.findFirst({ where: { id: shiftId, eventId, canceledAt: null } });
+      const role = await tx.planningRole.findFirst({ where: { id: roleId, organizationId: event.organizationId } });
+      if (!shift || !role) throw new NotFoundException();
       const where = { shiftId_roleId: { shiftId, roleId } };
       const previous = await tx.planningPosition.findUnique({ where });
+      if (!previous && role.retiredAt) throw new NotFoundException();
       if (!previous && data.capacity === undefined) throw new BadRequestException('Capacity is required.');
       if (previous && data.capacity !== undefined && data.capacity < previous.capacity && this.participation) {
         const counts = await this.participation.counts(tx, previous.id);
@@ -392,9 +399,12 @@ export class PlanningService {
     });
     const openShifts = new Set(openPositions.map(({ shiftId }) => shiftId));
     const policy = await breakPolicy(tx, event.organizationId);
+    const now = new Date();
     for (const { id, startsAt, endsAt, locationId } of shifts) {
       const breaks = breaksByShift.get(id) ?? [];
-      if (!startsAt || !endsAt || !locationId || !openShifts.has(id) || !shiftTiming({ startsAt, endsAt, breaks }, policy).valid) {
+      const alreadyCompleted = event.publishedAt && endsAt && endsAt <= now;
+      if (!startsAt || !endsAt || !locationId || !openShifts.has(id) ||
+        (!alreadyCompleted && !shiftTiming({ startsAt, endsAt, breaks }, policy).valid)) {
         throw new ConflictException('Each shift needs valid timing, a location and a position with positive capacity.');
       }
     }
