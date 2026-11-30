@@ -278,6 +278,34 @@ test('delivery retries keep the original payload and route unsafe retries to man
       where: { announcementId: finishing.id },
     }))).toMatchObject({ emailState: 'SKIPPED', attempts: 1 });
     expect(fixtures.app.get(SimulatedAnnouncementDelivery).messages).toHaveLength(1);
+
+    const skewed = await eventWith();
+    const live = await create(skewed.coordinator, skewed.event.id);
+    const databaseTime = new Date(Date.now() + 2 * HOUR);
+    await fixtures.db.planningShift.update({
+      where: { id: skewed.shift.id }, data: { startsAt: new Date(+databaseTime - HOUR), endsAt: new Date(+databaseTime + 1000) },
+    });
+    const clock = require('../dist/participation/participation-store');
+    const savedClock = jest.spyOn(clock, 'nowInDatabase').mockResolvedValue(databaseTime);
+    const dispatchWorker = fixtures.app.get(AnnouncementDelivery);
+    const originalRecipient = dispatchWorker.recipient.bind(dispatchWorker);
+    const delayedRecipient = jest.spyOn(dispatchWorker, 'recipient')
+      .mockImplementationOnce(originalRecipient)
+      .mockImplementationOnce(async (...args) => {
+        const recipient = await originalRecipient(...args);
+        await new Promise((resolve) => setTimeout(resolve, 1100));
+        return recipient;
+      });
+    try {
+      await dispatchWorker.deliverNext(new Date());
+    } finally {
+      delayedRecipient.mockRestore();
+      savedClock.mockRestore();
+    }
+    expect((await fixtures.db.announcementRecipient.findFirstOrThrow({
+      where: { announcementId: live.id },
+    }))).toMatchObject({ emailState: 'SKIPPED', attempts: 1 });
+    expect(fixtures.app.get(SimulatedAnnouncementDelivery).messages).toHaveLength(1);
   } finally {
     process.env.IDENTITY_MAIL_TRANSPORT = 'disabled';
   }
