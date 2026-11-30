@@ -1,0 +1,330 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: VolunTrack synthetic deployment in Stockholm
+
+Parameters:
+  HostInstanceType:
+    Type: String
+    Default: t4g.small
+    AllowedValues: [t4g.small, t3.small]
+  HostArmImage:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64
+  HostX86Image:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+  WithStaging:
+    Type: String
+    Default: 'yes'
+    AllowedValues: ['yes', 'no']
+
+Conditions:
+  Arm: !Equals [!Ref HostInstanceType, t4g.small]
+  Stage: !Equals [!Ref WithStaging, 'yes']
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.80.0.0/24
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+  Gateway:
+    Type: AWS::EC2::InternetGateway
+  AttachGateway:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref Gateway
+  EgressSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.80.0.0/26
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: false
+  PrivateA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.80.0.64/26
+      AvailabilityZone: !Select [0, !GetAZs '']
+  PrivateB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.80.0.128/26
+      AvailabilityZone: !Select [1, !GetAZs '']
+  EgressRoutes:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+  EgressRoute:
+    Type: AWS::EC2::Route
+    DependsOn: AttachGateway
+    Properties:
+      RouteTableId: !Ref EgressRoutes
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref Gateway
+  AssociateEgressSubnet:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref EgressRoutes
+      SubnetId: !Ref EgressSubnet
+  HostSecurity:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Outbound TLS and Cloudflare Tunnel, zero public ingress
+      VpcId: !Ref Vpc
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 7844
+          ToPort: 7844
+          CidrIp: 0.0.0.0/0
+  DatabaseSecurity:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: PostgreSQL from the VolunTrack host only
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref HostSecurity
+  PostgreSQLEgress:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !Ref HostSecurity
+      IpProtocol: tcp
+      FromPort: 5432
+      ToPort: 5432
+      DestinationSecurityGroupId: !Ref DatabaseSecurity
+  DatabaseSubnets:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Private VolunTrack database subnets
+      SubnetIds: [!Ref PrivateA, !Ref PrivateB]
+  DatabaseParameters:
+    Type: AWS::RDS::DBParameterGroup
+    Properties:
+      Description: VolunTrack PostgreSQL with TLS required
+      Family: postgres17
+      Parameters:
+        rds.force_ssl: '1'
+  Alerts:
+    Type: AWS::SNS::Topic
+  RuntimeLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/voluntrack/${AWS::StackName}/runtime'
+      RetentionInDays: 7
+  LoadAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Sustained EC2 CPU use
+      Namespace: AWS/EC2
+      MetricName: CPUUtilization
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 3
+      Threshold: 75
+      ComparisonOperator: GreaterThanThreshold
+      Dimensions: [{ Name: InstanceId, Value: !Ref Host }]
+      AlarmActions: [!Ref Alerts]
+  StorageAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Primary PostgreSQL has less than 5 GiB of available storage
+      Namespace: AWS/RDS
+      MetricName: FreeStorageSpace
+      Statistic: Minimum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 5368709120
+      ComparisonOperator: LessThanThreshold
+      Dimensions: [{ Name: DBInstanceIdentifier, Value: !Ref Primary }]
+      AlarmActions: [!Ref Alerts]
+  Registry:
+    Type: AWS::ECR::Repository
+    Properties:
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      EmptyOnDelete: true
+  ErasureBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      LifecycleConfiguration:
+        Rules:
+          - Id: PostgreSQLRecoveryPoints
+            Status: Enabled
+            Prefix: backups/
+            ExpirationInDays: 7
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 }
+          - Id: PrivacyReplayJournals
+            Status: Enabled
+            Prefix: erasure/
+            ExpirationInDays: 7
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 }
+          - Id: ReleaseConfig
+            Status: Enabled
+            Prefix: release/
+            ExpirationInDays: 7
+  ErasureBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ErasureBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt ErasureBucket.Arn, !Sub '${ErasureBucket.Arn}/*']
+            Condition:
+              Bool: { 'aws:SecureTransport': 'false' }
+  HostRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore'
+      Policies:
+        - PolicyName: VolunTrackHost
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer, ecr:BatchCheckLayerAvailability]
+                Resource: !GetAtt Registry.Arn
+              - Effect: Allow
+                Action: [ssm:GetParameter, ssm:GetParameters]
+                Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AWS::StackName}/*'
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject]
+                Resource: !Sub '${ErasureBucket.Arn}/erasure/*'
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject, s3:AbortMultipartUpload]
+                Resource: !Sub '${ErasureBucket.Arn}/backups/*'
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub '${ErasureBucket.Arn}/release/*'
+              - Effect: Allow
+                Action: sns:Publish
+                Resource: !Ref Alerts
+              - Effect: Allow
+                Action: freetier:GetAccountPlanState
+                Resource: '*'
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub '${RuntimeLogs.Arn}'
+  HostProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref HostRole]
+  Host:
+    Type: AWS::EC2::Instance
+    DependsOn: [EgressRoute, AssociateEgressSubnet]
+    Properties:
+      IamInstanceProfile: !Ref HostProfile
+      InstanceType: !Ref HostInstanceType
+      ImageId: !If [Arm, !Ref HostArmImage, !Ref HostX86Image]
+      MetadataOptions:
+        HttpTokens: required
+        HttpPutResponseHopLimit: 1
+      CreditSpecification: { CPUCredits: standard }
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          AssociatePublicIpAddress: true
+          SubnetId: !Ref EgressSubnet
+          GroupSet: [!Ref HostSecurity]
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: { Encrypted: true, VolumeSize: 20, VolumeType: gp3, DeleteOnTermination: true }
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          set -euo pipefail
+          dnf install -y docker
+          systemctl enable --now docker
+          install -d -m 0750 /opt/voluntrack
+  Primary:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      Engine: postgres
+      EngineVersion: '17'
+      DBInstanceClass: db.t4g.micro
+      EngineLifecycleSupport: open-source-rds-extended-support-disabled
+      AllocatedStorage: '20'
+      StorageType: gp3
+      StorageEncrypted: true
+      PubliclyAccessible: false
+      MultiAZ: false
+      AutoMinorVersionUpgrade: true
+      BackupRetentionPeriod: 1
+      DeletionProtection: true
+      DBSubnetGroupName: !Ref DatabaseSubnets
+      DBParameterGroupName: !Ref DatabaseParameters
+      VPCSecurityGroups: [!Ref DatabaseSecurity]
+      MasterUsername: voluntrack_bootstrap
+      MasterUserPassword: !Sub '{{resolve:ssm-secure:/${AWS::StackName}/bootstrap/primary}}'
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+  Staging:
+    Type: AWS::RDS::DBInstance
+    Condition: Stage
+    Properties:
+      Engine: postgres
+      EngineVersion: '17'
+      DBInstanceClass: db.t4g.micro
+      EngineLifecycleSupport: open-source-rds-extended-support-disabled
+      AllocatedStorage: '20'
+      StorageType: gp3
+      StorageEncrypted: true
+      PubliclyAccessible: false
+      MultiAZ: false
+      AutoMinorVersionUpgrade: true
+      BackupRetentionPeriod: 1
+      DBSubnetGroupName: !Ref DatabaseSubnets
+      DBParameterGroupName: !Ref DatabaseParameters
+      VPCSecurityGroups: [!Ref DatabaseSecurity]
+      MasterUsername: voluntrack_bootstrap
+      MasterUserPassword: !Sub '{{resolve:ssm-secure:/${AWS::StackName}/bootstrap/staging}}'
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+
+Outputs:
+  HostInstance:
+    Value: !Ref Host
+  RegistryUri:
+    Value: !GetAtt Registry.RepositoryUri
+  PrimaryHostname:
+    Value: !GetAtt Primary.Endpoint.Address
+  StagingHostname:
+    Condition: Stage
+    Value: !GetAtt Staging.Endpoint.Address
+  ErasureStorage:
+    Value: !Ref ErasureBucket
+  AlertsTopic:
+    Value: !Ref Alerts

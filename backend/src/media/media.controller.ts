@@ -44,6 +44,7 @@ function ImageBytes(summary: string) {
   return applyDecorators(ApiOperation({ summary }), ApiProduces('image/webp'),
     ApiResponse({ status: 200, content: { 'image/webp': { schema: binary } } }),
     ApiResponse({ status: 404, description: 'The image is unavailable in the requested scope.' }),
+    ApiResponse({ status: 429, description: 'Image rate or object-storage quota exceeded.' }),
     ApiResponse({ status: 503, description: 'Object storage unavailable.' }));
 }
 
@@ -101,8 +102,8 @@ export class MediaPublicController {
 
   @Get('assets/:id')
   @ImageBytes('Read a published image as WebP.')
-  async bytes(@Param('id') id: string) {
-    return webp(await this.media.publicBytes(accountId(id)));
+  async bytes(@Param('id') id: string, @Req() request: Request) {
+    return webp(await this.media.publicBytes(accountId(id), request.ip ?? request.socket.remoteAddress ?? 'unknown'));
   }
 }
 

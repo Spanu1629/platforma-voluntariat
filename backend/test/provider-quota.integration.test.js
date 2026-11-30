@@ -81,4 +81,41 @@ suite('shared provider quotas', () => {
     expect(await reserve(staging, 'r2_read')).toBe('unavailable');
     expect(await reserve(presentation, 'resend_identity')).toBe('unavailable');
   });
+
+  test('caps a request flood and cannot debit an object in a different environment', async () => {
+    await owner.$executeRaw`UPDATE provider_quota.checks SET verified_through = now() + interval '1 hour'`;
+    await owner.$executeRaw`UPDATE provider_quota.limits SET ceiling = 10 WHERE meter = 'resend_monthly'`;
+    const subject = 'A'.repeat(43);
+    const attempts = await Promise.all(Array.from({ length: 72 }, () => reserve(staging, 'resend_request', subject)));
+    expect(attempts.filter((decision) => decision === 'allowed')).toHaveLength(60);
+    expect(attempts.filter((decision) => decision === 'rate')).toHaveLength(12);
+    expect(await reserve(staging, 'resend_request', null)).toBe('unavailable');
+    expect(await reserve(presentation, 'resend_request', subject)).toBe('allowed');
+    expect(await reserve(staging, 'r2_delete', 'presentation', secondObject)).toBe('unavailable');
+  });
+});
+
+test('remote image operations cannot reach the SDK when the quota ledger is unavailable', async () => {
+  const { S3Client } = require('@aws-sdk/client-s3');
+  const { MediaStorage } = require('../dist/media/media-storage');
+  const { ProviderQuota } = require('../dist/provider-quota');
+  const environment = process.env;
+  process.env = { ...environment, MEDIA_S3_ENDPOINT: 'https://storage.example.invalid',
+    MEDIA_S3_BUCKET: 'synthetic', MEDIA_S3_ACCESS_KEY_ID: 'synthetic-id', MEDIA_S3_SECRET_ACCESS_KEY: 'synthetic-value',
+    PROVIDER_QUOTA_DATABASE_URL: '', PROVIDER_QUOTA_SCOPE: 'stage' };
+  const send = jest.spyOn(S3Client.prototype, 'send').mockRejectedValue(new Error('Unexpected provider request'));
+  const storage = new MediaStorage(new ProviderQuota());
+  const id = '33333333-3333-4333-8333-333333333333';
+  try {
+    for (const operation of [
+      () => storage.put(id, Buffer.from('synthetic')),
+      () => storage.get(id),
+      () => storage.remove(id),
+    ]) await expect(operation()).rejects.toMatchObject({ decision: 'unavailable' });
+    expect(send).not.toHaveBeenCalled();
+  } finally {
+    storage.onModuleDestroy();
+    send.mockRestore();
+    process.env = environment;
+  }
 });

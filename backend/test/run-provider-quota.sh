@@ -15,11 +15,13 @@ for attempt in {1..25}; do
 done
 test_address="$(docker port "$quota_container" 5432/tcp)"
 psql() { docker exec -i "$quota_container" psql --no-psqlrc -q -v ON_ERROR_STOP=1 -U postgres "$@"; }
+psql < deploy/sql/provider-quota.sql
 psql <<'SQL'
 CREATE ROLE test_stage LOGIN;
 CREATE ROLE test_presentation LOGIN;
-CREATE SCHEMA provider_quota;
 GRANT USAGE ON SCHEMA provider_quota TO test_stage, test_presentation;
+GRANT EXECUTE ON FUNCTION provider_quota.reserve(text, text, uuid, integer) TO test_stage, test_presentation;
+INSERT INTO provider_quota.namespaces VALUES ('test_stage', 'stage'), ('test_presentation', 'presentation');
 SQL
 export TEST_PROVIDER_QUOTA_URL="postgresql://postgres:${POSTGRES_PASSWORD}@${test_address}/postgres"
 for stage in stage presentation; do

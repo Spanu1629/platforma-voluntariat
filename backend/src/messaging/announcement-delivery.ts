@@ -6,6 +6,7 @@ import { accountActive, lockAccount } from '../identity/identity-store';
 import { nowInDatabase } from '../participation/participation-store';
 import { lockEvent } from '../planning/planning-store';
 import { PrismaService } from '../prisma.service';
+import { ProviderQuota, ProviderQuotaError } from '../provider-quota';
 import { noticeCutoff } from './announcements.service';
 import { liveMessagingLinks } from './messaging-scope';
 
@@ -33,7 +34,8 @@ export class AnnouncementDelivery implements OnModuleInit, OnModuleDestroy {
   private running?: Promise<void>;
   private nextSweep = 0;
 
-  constructor(private readonly db: PrismaService, settings: IdentitySettings, simulated: SimulatedAnnouncementDelivery) {
+  constructor(private readonly db: PrismaService, private readonly settings: IdentitySettings,
+    simulated: SimulatedAnnouncementDelivery, private readonly quota: ProviderQuota) {
     if (settings.transport === 'resend') {
       const { RESEND_API_KEY, IDENTITY_MAIL_FROM } = process.env;
       if (!RESEND_API_KEY || !IDENTITY_MAIL_FROM) throw new Error('Resend configuration is incomplete.');
@@ -100,7 +102,7 @@ export class AnnouncementDelivery implements OnModuleInit, OnModuleDestroy {
       const result = await tx.announcementRecipient.updateMany({ where, data: {
         attempts, firstAttemptAt, leaseUntil: new Date(+checkedAt + leaseMilliseconds), mailFrom: from,
       } });
-      if (result.count) return { id: row.id, attempts, firstAttemptAt, checkedAt };
+      if (result.count) return { id: row.id, attempts, firstAttemptAt, checkedAt, previousFirstAttemptAt: row.firstAttemptAt };
     });
     if (!claim) return true;
 
@@ -112,6 +114,20 @@ export class AnnouncementDelivery implements OnModuleInit, OnModuleDestroy {
 
       const decisionAt = await this.currentTime(tx, claim.checkedAt);
       const recipient = await this.recipient(tx, accountId, announcement, decisionAt);
+      if (recipient && this.settings.transport === 'resend') {
+        try {
+          await this.quota.reserve('resend_announcement');
+        } catch (error) {
+          if (!(error instanceof ProviderQuotaError)) throw error;
+          const next = +(await this.currentTime(tx, decisionAt)) + 5 * 60_000;
+          const availableAt = new Date(claim.previousFirstAttemptAt ? Math.min(next, +claim.firstAttemptAt + safeRetryWindow) : next);
+          await tx.announcementRecipient.updateMany({ where, data: {
+            attempts: claim.attempts - 1, firstAttemptAt: claim.previousFirstAttemptAt, availableAt, leaseUntil: null,
+          } });
+          this.logger.warn('Announcement email deferred by the provider quota check.');
+          return;
+        }
+      }
       // Eligibility can expire while the audience queries are running.
       const dispatchAt = +(await this.currentTime(tx, decisionAt));
       if (dispatchAt >= +claim.firstAttemptAt + safeRetryWindow) {

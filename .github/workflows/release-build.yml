@@ -1,0 +1,82 @@
+name: Deployment checks and release images
+
+on:
+  pull_request:
+    paths:
+      - 'deploy/**'
+      - 'backend/**'
+      - 'frontend/Dockerfile*'
+      - '.github/workflows/release-build.yml'
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Linux image architecture
+        type: choice
+        default: linux/arm64
+        options: [linux/arm64, linux/amd64]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan Git history and release inputs before publishing
+        run: |
+          docker run --rm -w /repo -v "$PWD:/repo:ro" "$GITLEAKS_IMAGE" git \
+            --redact=100 --no-banner --log-opts='--all --full-history' /repo
+          docker run --rm -v "$PWD/deploy:/deploy:ro" "$GITLEAKS_IMAGE" dir --redact=100 --no-banner /deploy
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: backend
+      - run: bash backend/test/run-provider-quota.sh
+      - run: python3 docs/agents/tools/ledger-lint.py
+
+  images:
+    if: github.event_name == 'workflow_dispatch'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PLATFORM: ${{ inputs.platform }}
+      GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - name: Scan frontend bundle
+        run: docker run --rm -v "$PWD/frontend/dist:/bundle:ro" "$GITLEAKS_IMAGE" dir --redact=100 --no-banner /bundle
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - run: bash deploy/scripts/build-images.sh "$PLATFORM" "$RUNNER_TEMP/voluntrack-images"
+      - name: Scan images before artifact upload
+        run: |
+          docker run --rm -v "$RUNNER_TEMP/voluntrack-images:/artifacts:ro" "$GITLEAKS_IMAGE" dir \
+            --redact=100 --no-banner --max-archive-depth=4 /artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voluntrack-oci-${{ github.sha }}
+          path: ${{ runner.temp }}/voluntrack-images
+          retention-days: 1
+          if-no-files-found: error

@@ -1,0 +1,10 @@
+[Unit]
+Description=Capture VolunTrack recovery points at least every ten minutes (%i)
+
+[Timer]
+OnCalendar=*-*-* *:00/8:00
+AccuracySec=5s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

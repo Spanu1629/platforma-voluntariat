@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import type { IdentityChallengePurpose } from '../generated/prisma/client';
 import { PrismaService } from '../prisma.service';
+import { ProviderQuota, ProviderQuotaError } from '../provider-quota';
 import { MINUTE } from './identity-input';
 import { IdentitySettings } from './identity-settings';
 
@@ -82,6 +83,7 @@ export class IdentityMailWorker implements OnModuleInit, OnModuleDestroy {
     private readonly db: PrismaService,
     private readonly settings: IdentitySettings,
     private readonly simulated: SimulatedIdentityDelivery,
+    private readonly quota: ProviderQuota,
   ) {
     if (settings.transport === 'resend') {
       const { RESEND_API_KEY, IDENTITY_MAIL_FROM } = process.env;
@@ -156,9 +158,17 @@ export class IdentityMailWorker implements OnModuleInit, OnModuleDestroy {
     const subject = template[challenge.account.locale === 'en' ? 'en' : 'ro'];
 
     try {
+      if (this.resend) await this.quota.reserve('resend_identity');
       await sender.send({ to: challenge.account.email, subject, text: subject + '\n\n' + url, link: url,
         idempotencyKey: 'voluntrack-identity/' + job.id });
     } catch (error) {
+      if (error instanceof ProviderQuotaError) {
+        const availableAt = new Date(Math.min(+now + 5 * MINUTE, +challenge.expiresAt));
+        await this.db.identityMailJob.updateMany({ where: claimed,
+          data: { attempts: job.attempts, availableAt, leaseUntil: null } });
+        this.logger.warn('Identity email deferred by the provider quota check.');
+        return true;
+      }
       const retryable = !(error instanceof DeliveryError) || error.retryable;
       const delay = Math.min(2 ** Math.min(attempt - 1, 6) * 15_000, 10 * MINUTE);
       const retryAt = new Date(Math.min(now.getTime() + delay, challenge.expiresAt.getTime()));

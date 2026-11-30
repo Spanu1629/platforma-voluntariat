@@ -1,0 +1,10 @@
+[Unit]
+Description=VolunTrack isolated PostgreSQL recovery point (%i)
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/voluntrack/deploy
+ExecStart=/bin/bash /opt/voluntrack/deploy/scripts/backup.sh %i
+TimeoutStartSec=7min
+Nice=10

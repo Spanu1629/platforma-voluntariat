@@ -1,14 +1,16 @@
 import {
-  applyDecorators, BadRequestException, Body, Controller, Delete, Get, HttpCode,
-  Param, Patch, Post, Put, Req, Res, UseFilters, UseGuards,
+  applyDecorators, BadRequestException, Body, Controller, Delete, Get, HttpCode, HttpException,
+  Param, Patch, Post, Put, Req, Res, ServiceUnavailableException, UseFilters, UseGuards,
 } from '@nestjs/common';
 import {
   ApiBody, ApiHeader, ApiOperation, ApiResponse, ApiSecurity, ApiTags,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { ProviderQuota, ProviderQuotaError } from '../provider-quota';
 import { accountId, emailAddress, input, localeInput, passwordInput, PASSWORD_PATTERN, profileInput, skillsInput } from './identity-input';
 import { cookie, cookieOptions, IdentityCsrf, IdentityExceptionFilter, SESSION_COOKIE } from './identity-http';
 import { IdentityService } from './identity.service';
+import { IdentitySettings } from './identity-settings';
 
 const email = { type: 'string', format: 'email', maxLength: 254 } as const;
 const password = { type: 'string', format: 'password', minLength: 10, maxLength: 128, pattern: PASSWORD_PATTERN } as const;
@@ -70,7 +72,8 @@ function ReadSession(summary: string) {
 @UseFilters(IdentityExceptionFilter)
 @Controller('identity')
 export class IdentityController {
-  constructor(private readonly identity: IdentityService, private readonly csrf: IdentityCsrf) {}
+  constructor(private readonly identity: IdentityService, private readonly csrf: IdentityCsrf,
+    private readonly settings: IdentitySettings, private readonly quota: ProviderQuota) {}
 
   @Get('csrf')
   @ApiOperation({ summary: 'Issue a CSRF token and its host-only cookie.' })
@@ -85,8 +88,9 @@ export class IdentityController {
   @ApiBody({ schema: { type: 'object', required: ['email', 'privacyVersion'], additionalProperties: false,
     properties: { email, locale, privacyVersion: { type: 'string', maxLength: 40 } } } })
   @ApiResponse({ status: 409, description: 'The current privacy notice must be displayed and acknowledged.' })
-  async register(@Body() body: unknown): Promise<void> {
+  async register(@Body() body: unknown, @Req() request: Request): Promise<void> {
     const values = input(body, ['email', 'locale', 'privacyVersion']);
+    await this.limitMailRequest(request);
     await this.identity.register(values.email, localeInput(values.locale), values.privacyVersion);
   }
 
@@ -94,8 +98,10 @@ export class IdentityController {
   @HttpCode(202)
   @Write('Request a verification or staff activation email.', 202)
   @ApiBody({ schema: { type: 'object', required: ['email'], additionalProperties: false, properties: { email } } })
-  requestVerification(@Body() body: unknown) {
-    return this.identity.requestLink(emailAddress(input(body, ['email']).email), 'VERIFY_EMAIL');
+  async requestVerification(@Body() body: unknown, @Req() request: Request) {
+    const email = emailAddress(input(body, ['email']).email);
+    await this.limitMailRequest(request);
+    return this.identity.requestLink(email, 'VERIFY_EMAIL');
   }
 
   @Get(['email/verify', 'password/reset', 'staff/activate'])
@@ -119,8 +125,23 @@ export class IdentityController {
   @HttpCode(202)
   @Write('Request password recovery. The response does not disclose whether the account exists.', 202)
   @ApiBody({ schema: { type: 'object', required: ['email'], additionalProperties: false, properties: { email } } })
-  requestReset(@Body() body: unknown) {
-    return this.identity.requestLink(emailAddress(input(body, ['email']).email), 'RESET_PASSWORD');
+  async requestReset(@Body() body: unknown, @Req() request: Request) {
+    const email = emailAddress(input(body, ['email']).email);
+    await this.limitMailRequest(request);
+    return this.identity.requestLink(email, 'RESET_PASSWORD');
+  }
+
+  private async limitMailRequest(request: Request) {
+    if (this.settings.transport !== 'resend') return;
+    const address = request.ip ?? request.socket.remoteAddress ?? 'unknown';
+    try {
+      await this.quota.reserve('resend_request', this.settings.signature('mail-rate', address));
+    } catch (error) {
+      if (error instanceof ProviderQuotaError && error.decision !== 'unavailable') {
+        throw new HttpException(error.message, 429);
+      }
+      throw new ServiceUnavailableException('The email quota could not be verified. Try again later.');
+    }
   }
 
   @Post('password/reset')

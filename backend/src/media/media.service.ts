@@ -2,11 +2,13 @@ import { BadRequestException, ConflictException, ForbiddenException, HttpExcepti
   NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { IdentityAccount, MediaAsset, MediaOperation, Prisma } from '../generated/prisma/client';
 import { IdentityService } from '../identity/identity.service';
+import { IdentitySettings } from '../identity/identity-settings';
 import { HOUR, ORGANIZATION } from '../identity/identity-input';
 import { audit } from '../identity/identity-store';
 import { nowInDatabase, requireCoordinator } from '../participation/participation-store';
 import { auditPlanning, lockEvent } from '../planning/planning-store';
 import { PrismaService } from '../prisma.service';
+import { ProviderQuotaError } from '../provider-quota';
 import { optimizeImage } from './media-processing';
 import { MediaStorage } from './media-storage';
 
@@ -33,11 +35,20 @@ function staffView(row: MediaAsset) {
 
 const published = { state: 'PUBLISHED' as const, organizationId: ORGANIZATION };
 
+function storageError(error: unknown): never {
+  if (error instanceof ProviderQuotaError) {
+    if (error.decision === 'rate' || error.decision === 'limit') throw new HttpException(error.message, 429);
+    throw new ServiceUnavailableException(error.message);
+  }
+  throw new ServiceUnavailableException('Image storage is unavailable.');
+}
+
 @Injectable()
 export class MediaService {
   private readonly logger = new Logger(MediaService.name);
 
-  constructor(private readonly db: PrismaService, private readonly identity: IdentityService, private readonly storage: MediaStorage) {}
+  constructor(private readonly db: PrismaService, private readonly identity: IdentityService, private readonly storage: MediaStorage,
+    private readonly settings: IdentitySettings) {}
 
   async platform() {
     const row = await this.db.mediaAsset.findFirst({ where: { ...published, kind: 'PLATFORM' } });
@@ -63,7 +74,7 @@ export class MediaService {
       gallery: event.media.filter((row) => row.kind === 'GALLERY').map(descriptor) };
   }
 
-  async publicBytes(id: string) {
+  async publicBytes(id: string, address: string) {
     const row = await this.db.mediaAsset.findFirst({
       where: { id, ...published, OR: [
         { eventId: null, kind: 'PLATFORM' },
@@ -72,7 +83,8 @@ export class MediaService {
       select: { bytes: true },
     });
     if (!row) throw new NotFoundException();
-    return this.bytes(id, row.bytes);
+    const rateKey = this.settings.origin ? this.settings.signature('media-rate', address) : address;
+    return this.bytes(id, row.bytes, rateKey);
   }
 
   async usage(token: string | undefined) {
@@ -129,9 +141,9 @@ export class MediaService {
     if (warn) this.logger.warn('Editorial image storage reached 80% of its limit.');
     try {
       await this.storage.put(id, picture.data);
-    } catch {
+    } catch (error) {
       await this.abandon(id);
-      throw new ServiceUnavailableException('Image storage is unavailable.');
+      storageError(error);
     }
     try {
       return await this.withAsset(token, id, true, async (tx, actor, row, now) => {
@@ -192,13 +204,13 @@ export class MediaService {
       .catch(() => this.logger.warn('An unfinished image upload will be recovered from its reservation.'));
   }
 
-  private async bytes(id: string, length: number) {
+  private async bytes(id: string, length: number, publicRateKey?: string) {
     try {
-      const data = await this.storage.get(id);
+      const data = await this.storage.get(id, publicRateKey);
       if (data.length !== length) throw new Error('Unexpected image length.');
       return data;
-    } catch {
-      throw new ServiceUnavailableException('Image storage is unavailable.');
+    } catch (error) {
+      storageError(error);
     }
   }
 
