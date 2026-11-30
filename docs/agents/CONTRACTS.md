@@ -22,6 +22,9 @@
 - C-012 · API administrativ și competențe declarate · provided
 - C-003 · Livrarea tranzacțională prin Resend · external
 
+### [Imagini editoriale](contracts/imagini-editoriale.md)
+- C-013 · API pentru imagini editoriale · provided
+
 ---
 
 ## Provided

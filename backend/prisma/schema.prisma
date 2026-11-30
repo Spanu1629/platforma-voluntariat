@@ -84,6 +84,7 @@ model IdentityAccount {
   availability     VolunteerAvailability?
   trainingPermit   TrainingPermission?
   organizationAudits OrganizationAudit[]
+  mediaAttempts    MediaAttempt[]
   trainings        TrainingRecord[]
   verification     VolunteerIdentityVerification?
   participationRequests ParticipationRequest[]
@@ -181,6 +182,7 @@ model PlanningEvent {
   participationRequests ParticipationRequest[]
   attendanceDocuments AttendanceDocument[]
   attendancePolicy AttendancePolicy?
+  media             MediaAsset[]
   identityVerificationRequests IdentityVerificationRequest[]
   certificateIssues CertificateIssue[]
 
@@ -765,4 +767,53 @@ model AnnouncementRecipient {
   @@unique([announcementId, accountId])
   @@index([accountId, createdAt, id])
   @@index([emailState, availableAt])
+}
+
+enum MediaKind {
+  PLATFORM
+  COVER
+  GALLERY
+}
+
+enum MediaState {
+  WRITING
+  DRAFT
+  PUBLISHED
+  DELETING
+}
+
+enum MediaOperation {
+  UPLOAD
+  MUTATION
+}
+
+model MediaAsset {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String
+  eventId        String?      @db.Uuid
+  event          PlanningEvent? @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  kind           MediaKind
+  state          MediaState
+  width          Int
+  height         Int
+  bytes          Int
+  altText        String?
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  publishedAt    DateTime?    @db.Timestamptz(3)
+  publicationOrder BigInt?
+  cleanupAt      DateTime?    @db.Timestamptz(3)
+
+  @@index([organizationId, eventId, kind, state])
+  @@index([cleanupAt, id])
+}
+
+model MediaAttempt {
+  id         String        @id @default(uuid()) @db.Uuid
+  accountId  String        @db.Uuid
+  account    IdentityAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  operation  MediaOperation
+  occurredAt DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@index([accountId, operation, occurredAt])
+  @@index([occurredAt])
 }

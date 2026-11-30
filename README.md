@@ -2,7 +2,7 @@
 
 VolunTrack este un proiect universitar pentru coordonarea voluntarilor Asociației „Mâini Mici, Suflete Mari”. Aplicația web va acoperi planificarea turelor, înscrierea voluntarilor, evidența prezenței și validarea orelor pentru o singură organizație. Asociația organizează evenimente caritabile și activități pentru copii și familii în Dumbrăveni, Mediaș și Sibiu. La data documentării, organizatorii comunicau direct programul și responsabilitățile. [Informații furnizate de asociație](INTERVIEW.md)
 
-**Stadiu.** Fundația backendului include NestJS, PostgreSQL și Prisma în Docker Compose, migrarea inițială, seed-ul istoric și verificările de integrare. Repository-ul conține și trei machete aprobate local, DS-003, DS-004 și DS-005. Backendul include API-urile de identitate și acces, planificare, participare, prezență, documente, mesagerie, administrare și raportare. Validarea emailurilor reale în staging și deploy-ul public sunt etape ulterioare. [Registrul de design](docs/design/registry.yaml) · [Scope-ul și clarificările aprobate](docs/agents/PROJECT-BRIEF.md)
+**Stadiu.** Fundația backendului include NestJS, PostgreSQL și Prisma în Docker Compose, migrarea inițială, seed-ul istoric și verificările de integrare. Repository-ul conține și trei machete aprobate local, DS-003, DS-004 și DS-005. Backendul include API-urile de identitate și acces, planificare, participare, prezență, documente, mesagerie, administrare, raportare și imagini editoriale. Validarea emailurilor reale în staging și deploy-ul public sunt etape ulterioare. [Registrul de design](docs/design/registry.yaml) · [Scope-ul și clarificările aprobate](docs/agents/PROJECT-BRIEF.md)
 
 ## Funcționalități planificate
 
@@ -227,6 +227,20 @@ Raportul JSON `/reporting/summary` urmărește prezența, timpul validat și
 neprezentările în intervalul și domeniul selectat. OpenAPI și registrul
 descriu parametrii și drepturile fiecărei operații.
 [Contractele de raportare și administrare](docs/agents/CONTRACTS.md#c-011--api-de-raportare-operațională)
+
+## Imagini editoriale
+
+API-ul `/media` gestionează ciorne, publicare explicită și retragere pentru
+imaginea platformei, coperta și galeria evenimentului. Rutele private aplică
+sesiunea, CSRF și atribuirea. Backendul servește numai WebP optimizat și
+verifică vizibilitatea curentă la fiecare cerere.
+
+În dezvoltare, Compose pornește S3Mock în rețeaua proiectului și păstrează
+imaginile pe volumul `media-data`. Testele folosesc un proiect și un bucket
+izolate. Proba pe R2 și configurarea contului, bucketului și alertelor de
+furnizor se fac la deployment.
+[Contractul de imagini](docs/agents/contracts/imagini-editoriale.md#c-013--api-pentru-imagini-editoriale) ·
+[Restaurarea datelor](docs/privacy/restore.md#restaurare-controlată)
 
 ## Verificarea backendului
 
