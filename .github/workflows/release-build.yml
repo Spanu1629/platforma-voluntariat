@@ -45,6 +45,26 @@ jobs:
         working-directory: backend
       - run: bash backend/test/run-provider-quota.sh
       - run: python3 docs/agents/tools/ledger-lint.py
+      - name: Validate deployment Compose file
+        env:
+          MIGRATION_IMAGE: migrate:test
+          BACKEND_IMAGE: backend:test
+          FRONTEND_IMAGE: frontend:test
+          TUNNEL_IMAGE: tunnel:test
+          PUBLIC_HOST: staging.example.test
+          DATABASE_URL: postgresql://db/runtime
+          PROVIDER_QUOTA_DATABASE_URL: postgresql://db/quotas
+          PROVIDER_QUOTA_SCOPE: stage
+          EDGE_ADDRESS: 172.29.114.2
+          APP_SUBNET: 172.29.114.0/28
+          IDENTITY_SECRET: placeholder
+          RESEND_API_KEY: placeholder
+          MEDIA_S3_ENDPOINT: https://object.example.test
+          MEDIA_S3_BUCKET: editorial-test
+          MEDIA_S3_ACCESS_KEY_ID: placeholder
+          MEDIA_S3_SECRET_ACCESS_KEY: placeholder
+          TUNNEL_TOKEN: placeholder
+        run: docker compose -f deploy/compose.yaml config --quiet
 
   images:
     if: github.event_name == 'workflow_dispatch'

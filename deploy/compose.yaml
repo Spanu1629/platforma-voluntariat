@@ -44,7 +44,9 @@ services:
         - CMD
         - node
         - -e
-        - fetch('http://127.0.0.1:3000/health/ready').then(response => process.exit(response.ok ? 0 : 1), () => process.exit(1))
+        - >-
+          fetch('http://127.0.0.1:3000/health/ready', { signal: AbortSignal.timeout(3000) })
+          .then(response => process.exit(response.ok ? 0 : 1), () => process.exit(1))
       interval: 10s
       timeout: 4s
       retries: 6
