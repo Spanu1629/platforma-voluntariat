@@ -47,6 +47,9 @@
 - D-029 · Probă manuală locală cu expeditorul de test Resend
 - D-030 · Stabilirea parolei inițiale la verificarea adresei
 
+### [Imagini editoriale](decisions/imagini-editoriale.md)
+- D-050 · Ciorne, publicare și cote pentru imagini editoriale
+
 ### [Inscrieri repartizare si lista de asteptare](decisions/inscrieri-repartizare-si-lista-de-asteptare.md)
 - D-036 · Ciclul solicitării, propunerilor și publicării
 - D-037 · Eligibilitate FIFO, oferte și schimbarea repartizării
@@ -182,6 +185,7 @@
 ## D-031 · Administrarea, publicarea și stocarea imaginilor
 
 - **Status:** approved
+- **Confirmed:** 2026-11-30
 - **Date:** 2026-11-26
 - **Rule:** Administratorul gestionează imaginea principală a platformei din interfața web. Coordonatorul autorizat gestionează coperta și galeria evenimentului atribuit. O imagine nouă devine vizibilă publicului autorizat după procesare și publicare explicită. Imaginile din machete sunt orientative.
 - **Storage:** Păstrează fișierele în stocare persistentă de obiecte și metadatele și asocierile în PostgreSQL. Folosește Cloudflare R2 Standard în producție, cu jurisdicția `eu` stabilită la crearea bucketului. Pentru dezvoltare și testare locală folosește o soluție compatibilă S3 în Docker. Păstrează interfața de stocare independentă de furnizor. Configurează contul, bucketurile, permisiunile și credențialele în etapa dedicată.

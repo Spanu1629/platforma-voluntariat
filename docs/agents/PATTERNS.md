@@ -22,6 +22,8 @@
 - PATTERN-014 · Publicarea rezultatului după eliminarea unui obiect temporar · candidate
 - PATTERN-015 · Conservarea tranzacțională a evidenței la ștergerea unui cont · candidate
 - PATTERN-016 · Confirmarea citirii printr-un cursor monoton · candidate
+- PATTERN-017 · Rezervarea durabilă a imaginilor din stocarea de obiecte · candidate
+- PATTERN-018 · Serializarea politicii cu validarea planificării · candidate
 
 ---
 
@@ -104,3 +106,13 @@
 - **Status:** candidate
 - **How:** În firul autorizat, confirmă explicit ID-ul unui mesaj din pagina afișată și avansează cursorul destinatarului numai când noul ID este mai mare. Păstrează confirmarea independent de contul coordonatorului care a deschis firul.
 - **Example:** [Serviciul conversațiilor](../../backend/src/messaging/conversations.service.ts).
+
+## PATTERN-017 · Rezervarea durabilă a imaginilor din stocarea de obiecte
+- **Status:** candidate
+- **How:** Rezervă cheia și octeții în PostgreSQL înaintea scrierii în bucket. Scrie obiectul în afara tranzacției, apoi reverifică drepturile înainte de a afișa ciorna. La retragere ascunde instantaneu metadatele publice și eliberează cota după ce ștergerea obiectului reușește. Reîncearcă ștergerea de la termenul salvat.
+- **Example:** [Serviciul imaginilor](../../backend/src/media/media.service.ts) și [workerul de curățare](../../backend/src/media/media-cleanup.ts).
+
+## PATTERN-018 · Serializarea politicii cu validarea planificării
+- **Status:** candidate
+- **How:** Obține blocarea partajată a organizației după blocările de cont și eveniment atunci când o operație validează politica de planificare. Editorul politicii obține blocarea exclusivă și citește forma comisă a turelor fără blocări pe evenimente. Scrierile concurente validează astfel o singură versiune a politicii.
+- **Example:** [Blocarea configurării](../../backend/src/planning/planning-store.ts).

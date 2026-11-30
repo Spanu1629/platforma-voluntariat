@@ -68,7 +68,7 @@
 - **Who answers:** Project owner; partner organization or laboratory staff where applicable.
 - **Proposed answer:** Public HTTPS with a containerized backend and managed PostgreSQL permitted under D-009. D-045 consemnează furnizorii producției. Rămân de verificat conturile și livrarea, restartul, SSE și persistența.
 - **Confirmed choice:** 2026-11-26 — Cloudflare R2 Standard with the `eu` jurisdiction for production editorial images. Use S3-compatible storage in Docker for local development and testing. The dedicated delivery configures the account, buckets and credentials.
-- **Answer:** Pending for application hosting, the production database provider, versioning and releases.
+- **Answer:** D-045 consemnează furnizorii aprobați. Configurarea mediilor, probele pe furnizorii reali, versionarea și fluxul de release rămân deschise.
 - **Recorded as:** [D-031](DECISIONS.md#d-031--administrarea-publicarea-și-stocarea-imaginilor), for image storage.
 
 ## Q-005 · What visual tokens and supported viewport sizes should the application use?

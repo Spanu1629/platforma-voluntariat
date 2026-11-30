@@ -174,3 +174,51 @@ test('inaccessible objects from an ambiguous write and expired drafts are delete
   expect(await fixture.db.mediaAsset.findUnique({ where: { id: failed.id } })).toBeNull();
   await expect(retry.get(failed.id)).rejects.toThrow();
 });
+
+test('gallery order follows publication even when two publication timestamps coincide', async () => {
+  const owner = await fixture.account('COORDINATOR');
+  const event = await draft(owner);
+  const endpoint = adminRoot + 'events/' + event.id + '/gallery';
+  const first = await upload(owner, endpoint);
+  const second = await upload(owner, endpoint);
+  const images = [first, second].sort((a, b) => b.id.localeCompare(a.id));
+  const clock = require('../dist/participation/participation-store');
+  const frozen = jest.spyOn(clock, 'nowInDatabase').mockResolvedValue(new Date());
+  try {
+    for (const image of images) await publish(owner, image.id, { rightsConfirmed: true, altText: 'Fotografie sintetică' });
+  } finally {
+    frozen.mockRestore();
+  }
+  await fixture.db.planningEvent.update({ where: { id: event.id }, data: { publishedAt: new Date() } });
+  expect((await fixture.json('/media/events/' + event.id)).gallery.map(({ id }) => id)).toEqual(images.map(({ id }) => id));
+});
+
+test('withdrawals are journaled for replay and pending deletion still consumes the organization quota', async () => {
+  const owner = await fixture.account('COORDINATOR');
+  const admin = await fixture.account('ADMIN');
+  const event = await draft(owner);
+  const ready = await upload(owner, adminRoot + 'events/' + event.id + '/cover');
+  await publish(owner, ready.id, { rightsConfirmed: true });
+  expect((await fixture.request(asset(ready.id), { actor: owner, method: 'DELETE' })).status).toBe(204);
+  const erased = await fixture.db.privacyErasure.findFirstOrThrow({ where: { scope: 'MEDIA', subjectId: ready.id } });
+  await fixture.db.mediaAsset.update({ where: { id: ready.id },
+    data: { state: 'PUBLISHED', cleanupAt: null, publishedAt: new Date() } });
+  await fixture.db.$executeRaw`
+    SELECT public.privacy_replay_erasure('MEDIA', ${erased.subjectId}::uuid, ${event.id}::uuid, ${erased.erasedAt})
+  `;
+  expect(await fixture.db.mediaAsset.findUnique({ where: { id: ready.id } })).toBeNull();
+
+  const another = await draft(owner);
+  try {
+    await fixture.db.mediaAsset.createMany({ data: Array.from({ length: 1024 }, () => ({
+      eventId: another.id, organizationId: 'voluntrack', kind: 'GALLERY', state: 'DELETING',
+      width: 2048, height: 2048, bytes: 2 * 1024 * 1024, cleanupAt: new Date(),
+    })) });
+    expect(await fixture.json(adminRoot + 'usage', { actor: admin })).toMatchObject({
+      warning: true, maxBytes: 2 * 1024 ** 3,
+    });
+    expect((await raw(owner, adminRoot + 'events/' + event.id + '/gallery', await picture())).status).toBe(409);
+  } finally {
+    await fixture.db.mediaAsset.deleteMany({ where: { eventId: another.id } });
+  }
+});
