@@ -26,7 +26,8 @@ import { PLANNING_PARTICIPATION, PlanningService, type PlanningParticipation } f
       async eventChanged(tx, eventId) {
         const now = await nowInDatabase(tx);
         const future = await tx.planningShift.findFirst({
-          where: { eventId, canceledAt: null, endsAt: { gt: now } }, select: { id: true },
+          where: { eventId, canceledAt: null, endsAt: { gt: now },
+            event: { publishedAt: { not: null }, messagingEndedAt: { not: null } } }, select: { id: true },
         });
         if (future) {
           await tx.$queryRaw`SELECT public.messaging_expire_event(${eventId}::uuid)`;

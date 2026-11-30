@@ -262,3 +262,21 @@ test('organization announcements exclude unapproved and foreign accounts and exp
   expect(await fixtures.db.announcement.findUnique({ where: { id: publication.id } })).toBeNull();
   expect((await fixtures.json('/messaging/inbox', { actor: data.volunteer })).items).toEqual([]);
 });
+
+test('a new draft shift does not extend the retention clock of a withdrawn event', async () => {
+  const data = await eventWith();
+  const thread = await open(data);
+  const endedAt = new Date(Date.now() - 11 * 30 * DAY);
+  await fixtures.db.planningEvent.update({
+    where: { id: data.event.id }, data: { publishedAt: null, messagingEndedAt: endedAt },
+  });
+  await fixtures.db.planningShift.update({
+    where: { id: data.shift.id }, data: { canceledAt: endedAt },
+  });
+  const start = new Date(Date.now() + 3 * DAY);
+  await fixtures.json(`/planning/events/${data.event.id}/shifts`, headers(data.coordinator, 'POST', {
+    locationId: data.shift.locationId, startsAt: start.toISOString(), endsAt: new Date(+start + HOUR).toISOString(),
+  }), 201);
+  expect((await fixtures.db.planningEvent.findUniqueOrThrow({ where: { id: data.event.id } })).messagingEndedAt).toEqual(endedAt);
+  expect((await fixtures.request(threadPath(thread) + '/messages', { actor: data.coordinator })).status).toBe(200);
+});
