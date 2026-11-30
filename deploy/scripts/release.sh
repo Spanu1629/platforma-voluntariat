@@ -59,6 +59,10 @@ compose --profile maintenance pull --quiet
 compose --profile maintenance run --rm --no-deps migrate
 compose up -d --wait --wait-timeout 120 backend edge
 if [[ "${VOLUNTRACK_CONNECT_TUNNEL:-0}" == 1 ]]; then
-  compose up -d --no-deps tunnel
+  if ! compose up -d --no-deps --wait --wait-timeout 60 tunnel; then
+    compose stop tunnel
+    printf '%s\n' 'Cloudflare connector did not establish a connection. Check the managed tunnel settings.' >&2
+    exit 1
+  fi
 fi
 printf 'Release services ready for %s.\n' "$runtime"
