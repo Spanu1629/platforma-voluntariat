@@ -17,6 +17,7 @@
 - C-007 · API de prezență, QR și pontaj · provided
 - C-008 · API de verificare a identității și documente de voluntariat · provided
 - C-009 · API și retenție GDPR · provided
+- C-010 · API pentru mesaje, anunțuri și notificări · provided
 - C-003 · Livrarea tranzacțională prin Resend · external
 
 ---
@@ -86,11 +87,21 @@
 
 ## C-009 · API și retenție GDPR
 - **Status:** approved
-- **Confirmed:** 2026-11-30
 - **Interface:** `GET /privacy/policy?locale=ro|en` este public, cu răspunsul `version`, `locale`, `notice` și `minors`. Clientul afișează documentul și trimite versiunea după luarea la cunoștință în C-004. `DELETE /identity/account` revocă accesul, șterge sesiunea și programează ștergerea. Administratorul folosește `PUT /privacy/accounts/:accountId/closure` cu o referință de dosar după verificarea cererii primite de asociație. Operațiile private folosesc sesiune, domeniu de acces, dovadă CSRF la scriere și `Cache-Control: no-store`.
 - **Records:** `PUT /privacy/events/:eventId/volunteers/:volunteerId/contract-retention` consemnează `endedOn` (`YYYY-MM-DD`) prin coordonator atribuit sau administrator. Administratorul poate stabili sau elibera `hold` cu `retainThrough` și referință juridică. Sub `/privacy/events/:eventId/archive` administratorul listează, citește și actualizează retenția. Coordonatorul atribuit poate accesa PDF-urile oficiale arhivate din evenimentul său. Datele separate ale pilotului urmează D-006 și D-044.
-- **Consumers:** [Teste GDPR](../../backend/test/privacy-retention.integration.test.js), C-004, C-006–C-008, clientul web viitor și viitorul modul Mesagerie, care va aplica scadența de 12 luni după încheierea efectivă a evenimentului.
+- **Consumers:** [Teste GDPR](../../backend/test/privacy-retention.integration.test.js), C-004, C-006–C-008, clientul web viitor și C-010 pentru ștergerea mesajelor și a notificărilor.
 - **Evidence:** D-044 și D-045.
+
+## C-010 · API pentru mesaje, anunțuri și notificări
+- **Status:** approved
+- **Confirmed:** 2026-11-30
+- **Interface:** REST JSON sub `/messaging`, descris în `GET /openapi.json`. Scrierile folosesc sesiunea și CSRF din C-004. Citirile sunt private, cu `Cache-Control: no-store`. Paginile au cel mult 50 de elemente.
+- **Threads:** `POST /messaging/events/:eventId/threads` deschide firul sau îl creează în condițiile D-046. Personalul indică `volunteerId`; voluntarul deschide propriul fir. `GET /messaging/threads` listează firele accesibile cu cursor `after`. `GET /messaging/threads/:id/messages` folosește `before` și întoarce mesajele paginii în ordine cronologică, cu `seen`. Identificatorul mesajului este un șir numeric. `POST` pe aceeași cale primește `operationId` și `text`. `PUT /messaging/threads/:id/read` primește `through`, un ID al unui mesaj afișat din fir. Citirea REST fără această scriere nu confirmă citirea.
+- **Announcements:** `POST /messaging/announcements` primește `operationId`, `audiences`, `text`, `eventId` pentru grupurile de eveniment și fie `title`, fie `template` (`EVENT_INFO` sau `SCHEDULE_UPDATE`). Audiențele de eveniment sunt `CONFIRMED`, `OFFERED` și `WAITLIST` (inclusiv suspendată). Administratorul poate folosi `ORGANIZATION` pentru voluntarii activi și aprobați. O reluare cu aceeași cheie și același conținut întoarce aceeași publicare și același număr de destinatari. `GET /messaging/inbox` listează notificările proprii, iar `PUT /messaging/inbox/:id/read` marchează citirea.
+- **Delivery:** `GET /messaging/announcements/:id/deliveries` arată stările în domeniul autorizat. Administratorul gestionează publicările cu audiență organizațională. `PUT /messaging/announcements/:id/deliveries/:recipientId/review` înregistrează `SENT` sau `NOT_SENT` și o referință după verificarea manuală a unei livrări `REVIEW`. Operația consemnează rezultatul. `SENT` confirmă acceptarea la trimitere sau confirmarea manuală, în funcție de sursă.
+- **SSE and retention:** `GET /messaging/updates` semnalează date comise prin identificatori. La `ready`, `refresh` sau reconectare, clientul recitește starea prin REST. Mesajele expiră la 12 luni calendaristice de la încheierea efectivă a evenimentului, notificările la 90 de zile. C-009 guvernează ștergerea datelor unui cont și restaurarea.
+- **Consumers:** [Teste HTTP și PostgreSQL](../../backend/test/messaging.integration.test.js), workerul de email C-003 și clientul web viitor.
+- **Evidence:** D-046, D-047 și [planul aprobat, adaptat după GDPR](plans/mesaje-anunturi-notificari.md).
 
 ## Consumed
 No provider interfaces have been identified.

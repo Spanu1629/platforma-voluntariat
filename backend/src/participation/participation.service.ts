@@ -251,8 +251,16 @@ export class ParticipationService {
         eventId, actorId: actor.id, targetId: shiftId, action: 'SHIFT_CANCELED', reason,
       } });
       const remaining = await tx.planningShift.count({ where: { eventId, canceledAt: null } });
-      if (!remaining && event.publishedAt) {
-        await tx.planningEvent.update({ where: { id: eventId }, data: { publishedAt: null } });
+      const tracksEnd = Boolean(event.publishedAt && !event.messagingEndedAt && shift.startsAt && shift.endsAt);
+      const live = tracksEnd && remaining > 0 && await tx.planningShift.findFirst({
+        where: { eventId, canceledAt: null, startsAt: { not: null }, endsAt: { gt: now } }, select: { id: true },
+      });
+      const endsNow = tracksEnd && !live;
+      const withdraws = Boolean(event.publishedAt && !remaining);
+      if (endsNow || withdraws) {
+        await tx.planningEvent.update({ where: { id: eventId }, data: {
+          ...(withdraws && { publishedAt: null }), ...(endsNow && { messagingEndedAt: now }),
+        } });
       }
       await scheduleJob(tx, 'EVENT', eventId, now);
     });

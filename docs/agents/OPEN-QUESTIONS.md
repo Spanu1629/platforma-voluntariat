@@ -119,7 +119,7 @@
 
 ## Q-011 · Ce expeditor va livra emailurile reale ale pilotului?
 - **Status:** open
-- **Blocks:** Configurarea expeditorului și verificarea livrării reale în staging. Adaptorul Resend se poate implementa și testa automat înaintea configurării externe.
+- **Blocks:** Configurarea expeditorului și verificarea livrării reale în staging, inclusiv pentru anunțurile C-010. Adaptorul Resend se poate implementa și testa automat înaintea configurării externe.
 - **Who answers:** Responsabilul proiectului pentru domeniu, adresa expeditorului și URL-ul HTTPS de staging.
 - **Confirmed choice:** 2026-11-20 — Resend prin API din prima livrare a modulului, cu configurare prin variabile de mediu, transport simulat pentru testele automate și acceptare după proba reală în staging. [D-028](decisions/identitate-si-acces.md#d-028--resend-prin-api-și-acceptarea-livrării-în-staging).
 - **Answer:** Așteaptă doar domeniul, adresa expeditorului și URL-ul HTTPS de staging.

@@ -212,6 +212,13 @@ confirmările fizice, închiderea contului și arhiva cu retenție. Integrarea
 frontend urmează [ghidul de integrare](docs/privacy/frontend.md) și [contractele API](docs/agents/CONTRACTS.md).
 [Politica GDPR și lansarea](docs/privacy/GDPR.md)
 
+## Mesaje, anunțuri și notificări
+
+API-ul privat `/messaging` oferă conversații pe voluntar și eveniment,
+confirmări explicite de citire, publicare în aplicație și livrare tranzacțională.
+Workerul păstrează starea în PostgreSQL și trimite cazurile incerte la verificare
+manuală. Pentru staging cu furnizor real rămâne aplicabil Q-011. [Contractul Mesaje](docs/agents/CONTRACTS.md#c-010--api-pentru-mesaje-anunțuri-și-notificări)
+
 ## Verificarea backendului
 
 Rulează `bash backend/test/run-integration.sh` din rădăcina repository-ului. Suita creează un proiect Compose temporar, aplică migrarea pe un volum separat și folosește numai date sintetice. Aceeași comandă rulează în GitHub Actions. [Workflowul de integrare](.github/workflows/backend-ci.yml)
