@@ -76,6 +76,22 @@ def publish(image_dir):
             if state != expected:
                 raise SystemExit(f"Private registry digest mismatch for the {component} OCI image.")
             published[component] = f"{repository}@{expected}"
+
+    blocked = []
+    for component, reference in published.items():
+        digest = reference.split("@", 1)[1]
+        image = ["--repository-name", repo_name, "--image-id", f"imageDigest={digest}"]
+        aws("ecr", "wait", "image-scan-complete", *image)
+        report = json.loads(aws("ecr", "describe-image-scan-findings", *image,
+                                "--query", "{status:imageScanStatus.status,counts:imageScanFindings.findingSeverityCounts}",
+                                "--output", "json"))
+        if report["status"] != "COMPLETE":
+            raise SystemExit(f"The security scan is unavailable for {component}.")
+        counts = report["counts"] or {}
+        if counts.get("CRITICAL", 0) or counts.get("HIGH", 0):
+            blocked.append(f"{component} (critical: {counts.get('CRITICAL', 0)}, high: {counts.get('HIGH', 0)})")
+    if blocked:
+        raise SystemExit("Release blocked by ECR security findings: " + ", ".join(blocked))
     return published
 
 

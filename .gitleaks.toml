@@ -1,0 +1,12 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Public V8 integer constant shipped in the Node development headers"
+condition = "AND"
+regexTarget = "line"
+paths = ['''(?:^|/)usr/local/include/node/v8-internal\.h$''']
+regexes = ['''(?m)^const int kApiTaggedSize = kApiInt32Size;[[:space:]]*$''']

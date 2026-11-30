@@ -11,4 +11,5 @@ COPY docs/design/mocks/review/frontend/icons.svg docs/design/mocks/review/fronte
 RUN npm run build
 
 FROM caddy:2.11-alpine
+RUN apk upgrade --no-cache
 COPY --from=build /app/frontend/dist/ /srv/

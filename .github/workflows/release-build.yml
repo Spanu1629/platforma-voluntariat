@@ -7,6 +7,8 @@ on:
       - 'backend/**'
       - 'frontend/Dockerfile*'
       - '.github/workflows/release-build.yml'
+      - '.gitleaks.toml'
+      - '.gitleaksignore'
   workflow_dispatch:
     inputs:
       platform:
@@ -72,8 +74,11 @@ jobs:
       - run: bash deploy/scripts/build-images.sh "$PLATFORM" "$RUNNER_TEMP/voluntrack-images"
       - name: Scan images before artifact upload
         run: |
+          python3 deploy/scripts/stage-oci-layers.py "$RUNNER_TEMP/voluntrack-images" "$RUNNER_TEMP/voluntrack-layers"
           docker run --rm -v "$RUNNER_TEMP/voluntrack-images:/artifacts:ro" "$GITLEAKS_IMAGE" dir \
             --redact=100 --no-banner --max-archive-depth=4 /artifacts
+          docker run --rm -v "$RUNNER_TEMP/voluntrack-layers:/layers:ro" -v "$PWD/.gitleaks.toml:/rules.toml:ro" \
+            "$GITLEAKS_IMAGE" dir --config=/rules.toml --redact=100 --no-banner --max-archive-depth=3 /layers
       - uses: actions/upload-artifact@v4
         with:
           name: voluntrack-oci-${{ github.sha }}
