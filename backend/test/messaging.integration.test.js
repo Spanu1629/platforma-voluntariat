@@ -286,20 +286,14 @@ test('delivery retries keep the original payload and route unsafe retries to man
       where: { id: skewed.shift.id }, data: { startsAt: new Date(+databaseTime - HOUR), endsAt: new Date(+databaseTime + 1000) },
     });
     const clock = require('../dist/participation/participation-store');
-    const savedClock = jest.spyOn(clock, 'nowInDatabase').mockResolvedValue(databaseTime);
+    const savedClock = jest.spyOn(clock, 'nowInDatabase')
+      .mockResolvedValueOnce(databaseTime)
+      .mockResolvedValueOnce(databaseTime)
+      .mockResolvedValueOnce(new Date(+databaseTime + 1100));
     const dispatchWorker = fixtures.app.get(AnnouncementDelivery);
-    const originalRecipient = dispatchWorker.recipient.bind(dispatchWorker);
-    const delayedRecipient = jest.spyOn(dispatchWorker, 'recipient')
-      .mockImplementationOnce(originalRecipient)
-      .mockImplementationOnce(async (...args) => {
-        const recipient = await originalRecipient(...args);
-        await new Promise((resolve) => setTimeout(resolve, 1100));
-        return recipient;
-      });
     try {
       await dispatchWorker.deliverNext(new Date());
     } finally {
-      delayedRecipient.mockRestore();
       savedClock.mockRestore();
     }
     expect((await fixtures.db.announcementRecipient.findFirstOrThrow({

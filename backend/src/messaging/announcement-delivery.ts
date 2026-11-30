@@ -82,7 +82,7 @@ export class AnnouncementDelivery implements OnModuleInit, OnModuleDestroy {
     const { announcement, accountId } = candidate;
     const claim = await this.db.$transaction(async (tx) => {
       await this.lockRecipient(tx, accountId, announcement);
-      const checkedAt = (await this.readClock(tx, now))();
+      const checkedAt = await this.currentTime(tx, now);
       const row = await tx.announcementRecipient.findUnique({ where: { id: candidate.id } });
       if (!row || row.emailState !== 'PENDING' || (row.leaseUntil && row.leaseUntil > checkedAt) ||
           row.availableAt > checkedAt || row.createdAt <= noticeCutoff(checkedAt)) return;
@@ -107,12 +107,13 @@ export class AnnouncementDelivery implements OnModuleInit, OnModuleDestroy {
     const where = { id: claim.id, attempts: claim.attempts, emailState: 'PENDING' as const };
     const dispatch = await this.db.$transaction(async (tx) => {
       await this.lockRecipient(tx, accountId, announcement);
-      const currentTime = await this.readClock(tx, claim.checkedAt);
       const row = await tx.announcementRecipient.findFirst({ where });
       if (!row?.leaseUntil || !row.mailLink) return;
 
-      const recipient = await this.recipient(tx, accountId, announcement, currentTime());
-      const dispatchAt = +currentTime();
+      const decisionAt = await this.currentTime(tx, claim.checkedAt);
+      const recipient = await this.recipient(tx, accountId, announcement, decisionAt);
+      // Eligibility can expire while the audience queries are running.
+      const dispatchAt = +(await this.currentTime(tx, decisionAt));
       if (dispatchAt >= +claim.firstAttemptAt + safeRetryWindow) {
         await tx.announcementRecipient.updateMany({ where, data: { emailState: 'REVIEW', leaseUntil: null } });
         return;
@@ -151,12 +152,8 @@ export class AnnouncementDelivery implements OnModuleInit, OnModuleDestroy {
     return true;
   }
 
-  private async readClock(tx: Prisma.TransactionClient, earliest: Date) {
-    const sampledAt = performance.now();
-    const baseline = Math.max(Date.now(), +earliest, +(await nowInDatabase(tx)));
-    // PostgreSQL may be ahead of this process. Keep its sample moving through
-    // the remaining queries so a stale sample cannot extend authorization.
-    return () => new Date(Math.max(Date.now(), baseline + Math.ceil(performance.now() - sampledAt)));
+  private async currentTime(tx: Prisma.TransactionClient, earliest: Date) {
+    return new Date(Math.max(+earliest, +(await nowInDatabase(tx))));
   }
 
   private async lockRecipient(tx: Prisma.TransactionClient, accountId: string, announcement: Announcement) {
