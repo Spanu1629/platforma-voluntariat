@@ -11,6 +11,25 @@
 
 Prefixul este /voluntrack-demo. Parametrii staging și primary primesc fiecare valorile r2-access-key, r2-secret, resend și tunnel ca SecureString Standard. Calea config/r2-endpoint primește endpointul S3 UE ca String Standard. Valorile reale rămân în Parameter Store și runtime.
 
+## Administratorul inițial
+
+După verificarea accesului, titularul pornește o sesiune AWS Systems Manager Session Manager pe instanța EC2. Pentru staging folosește un cont de test pe care îl controlează și date de profil sintetice. Comanda solicită adresa și parola în sesiune, cu afișarea oprită. Pentru mediul de prezentare folosește aceeași procedură după promovare, cu numele containerului `voluntrack-primary-backend-1`.
+
+```bash
+sudo bash -c '
+  set -euo pipefail
+  read -rsp "Adresa administratorului: " IDENTITY_ADMIN_EMAIL
+  printf "\n"
+  read -rsp "Parola administratorului: " admin_secret
+  printf "\n"
+  export IDENTITY_ADMIN_EMAIL
+  printf "%s\n" "$admin_secret" | docker exec -i -e IDENTITY_ADMIN_EMAIL \
+    voluntrack-staging-backend-1 node dist/identity/bootstrap-admin.js
+'
+```
+
+Inițializarea se face o singură dată pe mediu. După autentificare, verifică fluxurile cu conturi de test pentru coordonator și voluntar și păstrează adresele și parolele în afara dovezilor.
+
 ## Probe și oprire
 
 Înainte de promovare, păstrează dovezile redactate ale primirii emailurilor, încărcării și ștergerii imaginilor, scanării cu telefoane reale, documentelor PDF, autorizării, actualizării și restaurării. Pentru o revenire de aplicație verifică compatibilitatea schemei cu digestul anterior. Pentru restaurare folosește procedura izolată și checkpointul independent înainte de deschiderea traficului. [Procedura de restaurare](../privacy/restore.md) · [Controale de cost](cost-controls.md)
