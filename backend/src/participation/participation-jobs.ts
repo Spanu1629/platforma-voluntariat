@@ -97,7 +97,7 @@ export class ParticipationJobs implements OnModuleInit, OnModuleDestroy {
 
     const last = await this.participation.lastShiftEnd(tx, eventId);
     if (last && last <= now) {
-      await tx.planningEvent.updateMany({ where: { id: eventId, messagingEndedAt: null }, data: { messagingEndedAt: last } });
+      await tx.planningEvent.updateMany({ where: { id: eventId, messagingEndedAt: null, publishedAt: { not: null } }, data: { messagingEndedAt: last } });
       const active = await tx.participationRequest.findMany({ where: { eventId, closedAt: null } });
       for (const request of active) {
         await tx.participationRequest.update({ where: { id: request.id }, data: { closedAt: now } });

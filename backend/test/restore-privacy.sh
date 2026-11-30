@@ -22,10 +22,24 @@ INSERT INTO "AttendanceDocument" ("eventId", "accountId", confirmed, "contractNu
   "minorChecksConfirmed", "verifiedAt", "verifiedBy", "contractEndedOn")
 VALUES ('692d0e88-e903-476f-b131-c8162deaf9f2', '8b15d955-a7e7-4c94-a87a-0c7c6011cb59', true,
   'SINT-RESTORE', CURRENT_DATE, false, CURRENT_TIMESTAMP, '77ac0ec3-47a7-492b-ab5b-a7c3e7e297df', CURRENT_DATE);
+INSERT INTO "Announcement" (id, "organizationId", "operationId", digest, audiences, "recipientCount")
+VALUES ('16580153-99c9-439b-9eb3-4b629f56965a', 'voluntrack', 'ab2e62fd-9b44-44fb-9c83-d4a2996ab473',
+  'synthetic', ARRAY['ORGANIZATION'::"AnnouncementAudience"], 1);
+INSERT INTO "AnnouncementRecipient" (id, "announcementId", "accountId", title, text)
+VALUES ('0247b660-0125-4a4c-b06a-128d2dff4c35', '16580153-99c9-439b-9eb3-4b629f56965a',
+  '8b15d955-a7e7-4c94-a87a-0c7c6011cb59', 'Sintetic', 'Fără date reale');
+DO $$
+BEGIN
+  IF has_function_privilege('voluntrack_app', 'public.messaging_prepare_restore()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'The application role must not prepare a restored database.';
+  END IF;
+END $$;
 SQL
   db pg_dump --no-owner --no-privileges -U voluntrack_bootstrap -d voluntrack >"$local_files/snapshot.sql"
 
   sql voluntrack <<'SQL'
+UPDATE "AnnouncementRecipient" SET "emailState" = 'SENT', "firstAttemptAt" = CURRENT_TIMESTAMP
+WHERE id = '0247b660-0125-4a4c-b06a-128d2dff4c35';
 UPDATE "IdentityAccount" SET "closedAt" = CURRENT_TIMESTAMP - INTERVAL '31 days',
   "disabledAt" = CURRENT_TIMESTAMP - INTERVAL '31 days' WHERE id = '8b15d955-a7e7-4c94-a87a-0c7c6011cb59';
 SELECT privacy_retention_tick('ACCOUNT');
@@ -52,6 +66,14 @@ SQL
     cat "$local_files/erasures.csv"
     cat <<'SQL'
 \.
+SELECT public.messaging_prepare_restore();
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM "AnnouncementRecipient" WHERE id = '0247b660-0125-4a4c-b06a-128d2dff4c35'
+      AND "emailState" = 'REVIEW' AND "firstAttemptAt" IS NULL) THEN
+    RAISE EXCEPTION 'Restored pending deliveries must be moved to review, even without a recorded attempt.';
+  END IF;
+END $$;
 SELECT public.privacy_replay_erasure(scope, subject, event_id, erased_at) FROM erasures;
 SELECT public.privacy_replay_erasure(scope, subject, event_id, erased_at) FROM erasures;
 DO $$
@@ -102,6 +124,7 @@ BEGIN
 END $$;
 SQL
   printf 'Pilot erasure ran only for the dedicated demonstration database.\n'
+  printf 'Restored pending announcement deliveries were quarantined for manual review.\n'
   printf 'Restoration replay removed the recovered profile and preserved one lawful archive.\n'
 )
 

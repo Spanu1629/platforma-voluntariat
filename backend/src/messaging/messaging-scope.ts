@@ -9,6 +9,13 @@ export async function messagingEvent(tx: Prisma.TransactionClient, actor: Identi
   return event;
 }
 
+function livePlacement(now: Date) {
+  return Prisma.sql`s."canceledAt" IS NULL
+    AND ((p.state = 'CONFIRMED' AND s."endsAt" > ${now})
+      OR (r."closedAt" IS NULL AND s."startsAt" > ${now} AND
+        ((p.state = 'OFFERED' AND p."expiresAt" > ${now}) OR p.state IN ('QUEUED', 'SUSPENDED'))))`;
+}
+
 export async function liveMessagingLinks(tx: Prisma.TransactionClient, eventId: string, now: Date, accountId?: string) {
   return tx.$queryRaw<{ accountId: string; audience: 'CONFIRMED' | 'OFFERED' | 'WAITLIST' }[]>`
     SELECT DISTINCT r."accountId", CASE p.state
@@ -17,12 +24,25 @@ export async function liveMessagingLinks(tx: Prisma.TransactionClient, eventId: 
     JOIN "ParticipationRequest" r ON r.id = p."requestId"
     JOIN "PlanningPosition" pos ON pos.id = p."positionId"
     JOIN "PlanningShift" s ON s.id = pos."shiftId" AND s."eventId" = r."eventId"
-    WHERE r."eventId" = ${eventId}::uuid AND s."canceledAt" IS NULL
+    WHERE r."eventId" = ${eventId}::uuid AND ${livePlacement(now)}
       ${accountId ? Prisma.sql`AND r."accountId" = ${accountId}::uuid` : Prisma.empty}
-      AND ((p.state = 'CONFIRMED' AND s."endsAt" > ${now})
-        OR (r."closedAt" IS NULL AND s."startsAt" > ${now} AND
-          ((p.state = 'OFFERED' AND p."expiresAt" > ${now}) OR p.state IN ('QUEUED', 'SUSPENDED'))))
   `;
+}
+
+export async function writableMessagingThreadIds(tx: Prisma.TransactionClient, threadIds: string[], now: Date) {
+  if (!threadIds.length) return new Set<string>();
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT DISTINCT t.id FROM "MessageThread" t
+    JOIN "IdentityAccount" a ON a.id = t."volunteerId"
+    JOIN "ParticipationRequest" r ON r."accountId" = t."volunteerId" AND r."eventId" = t."eventId"
+    JOIN "ParticipationPlacement" p ON p."requestId" = r.id
+    JOIN "PlanningPosition" pos ON pos.id = p."positionId"
+    JOIN "PlanningShift" s ON s.id = pos."shiftId" AND s."eventId" = r."eventId"
+    WHERE t.id IN (${Prisma.join(threadIds.map((id) => Prisma.sql`${id}::uuid`))})
+      AND a.role = 'VOLUNTEER' AND a."disabledAt" IS NULL AND a."activatedAt" IS NOT NULL AND a."emailVerifiedAt" IS NOT NULL
+      AND ${livePlacement(now)}
+  `;
+  return new Set(rows.map(({ id }) => id));
 }
 
 export async function requireMessageHistory(tx: Prisma.TransactionClient, endedAt: Date | null) {

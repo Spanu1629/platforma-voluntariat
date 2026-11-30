@@ -5,14 +5,19 @@ CREATE TYPE "AnnouncementEmailState" AS ENUM ('PENDING', 'SENT', 'SKIPPED', 'REV
 
 ALTER TABLE "PlanningEvent" ADD COLUMN "messagingEndedAt" TIMESTAMPTZ(3);
 CREATE INDEX "PlanningEvent_messagingEndedAt_idx" ON "PlanningEvent" ("messagingEndedAt");
-WITH last_shift AS (
-  SELECT "eventId", max("endsAt") FILTER (WHERE "canceledAt" IS NULL) AS last_end,
-    max("canceledAt") AS last_cancellation
-  FROM "PlanningShift" GROUP BY "eventId"
+WITH event_end AS (
+  SELECT e.id, greatest(
+    max(s."endsAt") FILTER (WHERE s."canceledAt" IS NULL),
+    max(s."canceledAt") FILTER (WHERE s."canceledAt" >= e."publishedAt"
+      AND s."canceledAt" < s."startsAt" AND s."endsAt" IS NOT NULL)
+  ) AS ended_at
+  FROM "PlanningEvent" e
+  JOIN "PlanningShift" s ON s."eventId" = e.id
+  WHERE e."publishedAt" IS NOT NULL
+  GROUP BY e.id
 )
-UPDATE "PlanningEvent" e SET "messagingEndedAt" = coalesce(last_shift.last_end, last_shift.last_cancellation)
-FROM last_shift WHERE e.id = last_shift."eventId"
-  AND coalesce(last_shift.last_end, last_shift.last_cancellation) <= CURRENT_TIMESTAMP;
+UPDATE "PlanningEvent" e SET "messagingEndedAt" = event_end.ended_at
+FROM event_end WHERE e.id = event_end.id AND event_end.ended_at <= CURRENT_TIMESTAMP;
 
 CREATE TABLE "MessageThread" (
   id UUID PRIMARY KEY,
@@ -126,6 +131,20 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.messaging_retention_tick() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.messaging_retention_tick() TO voluntrack_app;
+
+-- A restored PENDING row may represent a send accepted after the snapshot.
+CREATE FUNCTION public.messaging_prepare_restore() RETURNS integer
+LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+DECLARE
+  changed integer;
+BEGIN
+  UPDATE public."AnnouncementRecipient" SET "emailState" = 'REVIEW', "leaseUntil" = NULL
+  WHERE "emailState" = 'PENDING';
+  GET DIAGNOSTICS changed = ROW_COUNT;
+  RETURN changed;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.messaging_prepare_restore() FROM PUBLIC;
 
 CREATE OR REPLACE FUNCTION public.privacy_replay_erasure(action text, subject uuid, event_id uuid, erased_at timestamptz)
 RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog AS $$

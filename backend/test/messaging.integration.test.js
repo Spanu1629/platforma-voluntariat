@@ -176,6 +176,10 @@ test('committed SSE changes expose identifiers and leave private text in REST', 
     expect(accumulated).toContain('event: conversation');
     expect(accumulated).not.toContain('Text sintetic pentru REST');
     expect((await fixtures.json(threadPath(thread) + '/messages', { actor: data.coordinator })).items).toHaveLength(1);
+    accumulated = '';
+    await fixtures.db.participationPlacement.update({ where: { id: data.placement.id }, data: { state: 'WITHDRAWN' } });
+    await waitFor(new RegExp(thread.id));
+    expect((await fixtures.json(threadPath(thread) + '/messages', { actor: data.coordinator })).thread.writable).toBe(false);
   } finally {
     abort.abort();
     await reader.cancel().catch(() => undefined);
@@ -235,6 +239,22 @@ test('delivery retries keep the original payload and route unsafe retries to man
     expect((await fixtures.db.announcementRecipient.findFirstOrThrow({
       where: { announcementId: skipped.id },
     })).emailState).toBe('SKIPPED');
+
+    const elapsed = await eventWith();
+    const end = new Date(Date.now() - HOUR);
+    const overdue = await create(elapsed.coordinator, elapsed.event.id);
+    await fixtures.db.planningShift.update({
+      where: { id: elapsed.shift.id }, data: { startsAt: new Date(+end - 2 * HOUR), endsAt: end },
+    });
+    const staleTime = new Date(+end - HOUR);
+    await fixtures.db.announcementRecipient.updateMany({
+      where: { announcementId: overdue.id }, data: { createdAt: staleTime, availableAt: staleTime },
+    });
+    await fixtures.app.get(AnnouncementDelivery).deliverNext(staleTime);
+    expect((await fixtures.db.announcementRecipient.findFirstOrThrow({
+      where: { announcementId: overdue.id },
+    })).emailState).toBe('SKIPPED');
+    expect(fixtures.app.get(SimulatedAnnouncementDelivery).messages).toHaveLength(1);
   } finally {
     process.env.IDENTITY_MAIL_TRANSPORT = 'disabled';
   }
@@ -274,9 +294,30 @@ test('a new draft shift does not extend the retention clock of a withdrawn event
     where: { id: data.shift.id }, data: { canceledAt: endedAt },
   });
   const start = new Date(Date.now() + 3 * DAY);
-  await fixtures.json(`/planning/events/${data.event.id}/shifts`, headers(data.coordinator, 'POST', {
+  const draft = await fixtures.json(`/planning/events/${data.event.id}/shifts`, headers(data.coordinator, 'POST', {
     locationId: data.shift.locationId, startsAt: start.toISOString(), endsAt: new Date(+start + HOUR).toISOString(),
   }), 201);
   expect((await fixtures.db.planningEvent.findUniqueOrThrow({ where: { id: data.event.id } })).messagingEndedAt).toEqual(endedAt);
+  const canceled = await fixtures.request(`/participation/events/${data.event.id}/shifts/${draft.id}/cancel`,
+    headers(data.coordinator, 'POST', { reason: 'Renunțare la ciornă' }));
+  expect(canceled.status).toBe(204);
+  expect((await fixtures.db.planningEvent.findUniqueOrThrow({ where: { id: data.event.id } })).messagingEndedAt).toEqual(endedAt);
   expect((await fixtures.request(threadPath(thread) + '/messages', { actor: data.coordinator })).status).toBe(200);
+});
+
+
+test('canceling the final upcoming shift closes a published messaging timeline at cancellation', async () => {
+  const data = await eventWith();
+  await open(data);
+  const finished = new Date(Date.now() - 2 * HOUR);
+  await fixtures.db.planningShift.create({ data: {
+    eventId: data.event.id, locationId: data.shift.locationId, startsAt: new Date(+finished - HOUR), endsAt: finished,
+  } });
+  const result = await fixtures.request(`/participation/events/${data.event.id}/shifts/${data.shift.id}/cancel`,
+    headers(data.coordinator, 'POST', { reason: 'Ultima tură viitoare a fost anulată' }));
+  expect(result.status).toBe(204);
+  const canceled = await fixtures.db.planningShift.findUniqueOrThrow({ where: { id: data.shift.id } });
+  const updated = await fixtures.db.planningEvent.findUniqueOrThrow({ where: { id: data.event.id } });
+  expect(updated.messagingEndedAt).toEqual(canceled.canceledAt);
+  expect(+updated.messagingEndedAt).toBeGreaterThan(+finished);
 });

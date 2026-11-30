@@ -3,7 +3,7 @@ import { IdentityService } from '../identity/identity.service';
 import { nowInDatabase } from '../participation/participation-store';
 import { PrismaService } from '../prisma.service';
 import { noticeCutoff } from './announcements.service';
-import { expiredMessagingEventIds, readableThread } from './messaging-scope';
+import { expiredMessagingEventIds, readableThread, writableMessagingThreadIds } from './messaging-scope';
 
 @Injectable()
 export class MessagingUpdates {
@@ -19,8 +19,10 @@ export class MessagingUpdates {
         orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], take: 100,
         select: { id: true, updatedAt: true, volunteerReadThrough: true, coordinatorReadThrough: true },
       });
+      const ids = threads.map(({ id }) => id);
+      const writable = await writableMessagingThreadIds(tx, ids, now);
       const messages = await tx.privateMessage.groupBy({
-        where: { threadId: { in: threads.map(({ id }) => id) } }, by: ['threadId'], _max: { id: true },
+        where: { threadId: { in: ids } }, by: ['threadId'], _max: { id: true },
       });
       const latest = new Map(messages.map((row) => [row.threadId, row._max.id]));
       const notices = await tx.announcementRecipient.findMany({
@@ -30,7 +32,7 @@ export class MessagingUpdates {
       });
       return [
         ...threads.map((row) => ({ type: 'conversation', id: 'thread:' + row.id,
-          version: `${row.updatedAt.getTime()}/${latest.get(row.id)}/${row.volunteerReadThrough}/${row.coordinatorReadThrough}`,
+          version: `${row.updatedAt.getTime()}/${latest.get(row.id)}/${row.volunteerReadThrough}/${row.coordinatorReadThrough}/${writable.has(row.id)}`,
           data: { threadId: row.id } })),
         ...notices.map((row) => ({ type: 'announcement', id: 'notice:' + row.id, version: String(row.readAt?.getTime() ?? 0),
           data: { notificationId: row.id, announcementId: row.announcementId } })),

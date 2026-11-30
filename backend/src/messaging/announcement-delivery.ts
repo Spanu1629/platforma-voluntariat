@@ -2,6 +2,7 @@ import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@ne
 import { DeliveryError, ResendIdentityDelivery } from '../identity/identity-mail';
 import { IdentitySettings } from '../identity/identity-settings';
 import { accountActive, lockAccount } from '../identity/identity-store';
+import { nowInDatabase } from '../participation/participation-store';
 import { lockEvent } from '../planning/planning-store';
 import { PrismaService } from '../prisma.service';
 import { noticeCutoff } from './announcements.service';
@@ -64,7 +65,7 @@ export class AnnouncementDelivery implements OnModuleInit, OnModuleDestroy {
       this.nextSweep = +now + 60_000;
     }
     for (let i = 0; i < 20; i++) {
-      if (!await this.deliverNext(now)) break;
+      if (!await this.deliverNext(new Date(Math.max(+now, Date.now())))) break;
     }
   }
 
@@ -80,32 +81,39 @@ export class AnnouncementDelivery implements OnModuleInit, OnModuleDestroy {
     const claimed = await this.db.$transaction(async (tx) => {
       await lockAccount(tx, candidate.accountId);
       if (announcement.eventId) await lockEvent(tx, announcement.eventId, announcement.organizationId);
+      const databaseTime = await nowInDatabase(tx);
+      const checkedAt = databaseTime > now ? databaseTime : now;
       const row = await tx.announcementRecipient.findUnique({ where: { id: candidate.id } });
-      if (!row || row.emailState !== 'PENDING' || (row.leaseUntil && row.leaseUntil > now) || row.availableAt > now) return;
+      if (!row || row.emailState !== 'PENDING' || (row.leaseUntil && row.leaseUntil > checkedAt) ||
+          row.availableAt > checkedAt || row.createdAt <= noticeCutoff(checkedAt)) return;
       const account = await tx.identityAccount.findUnique({ where: { id: row.accountId } });
       const inScope = account && account.organizationId === announcement.organizationId && account.role === 'VOLUNTEER' &&
         accountActive(account) && account.approvedAt && (announcement.audiences.includes('ORGANIZATION') ||
-          (announcement.eventId && (await liveMessagingLinks(tx, announcement.eventId, now, account.id))
+          (announcement.eventId && (await liveMessagingLinks(tx, announcement.eventId, checkedAt, account.id))
             .some(({ audience }) => announcement.audiences.includes(audience))));
       const where = { id: row.id, attempts: row.attempts, emailState: 'PENDING' as const };
       if (!inScope || !account || !row.mailLink) {
         await tx.announcementRecipient.updateMany({ where, data: { emailState: row.attempts ? 'REVIEW' : 'SKIPPED', leaseUntil: null } });
         return;
       }
-      const firstAttemptAt = row.firstAttemptAt ?? now;
-      if (+now >= +firstAttemptAt + safeRetryWindow || (row.mailFrom !== null && row.mailFrom !== this.from)) {
+      const firstAttemptAt = row.firstAttemptAt ?? checkedAt;
+      if (+checkedAt >= +firstAttemptAt + safeRetryWindow || (row.mailFrom !== null && row.mailFrom !== this.from)) {
         await tx.announcementRecipient.updateMany({ where, data: { emailState: 'REVIEW', leaseUntil: null } });
         return;
       }
       const attempts = row.attempts + 1;
       const result = await tx.announcementRecipient.updateMany({ where, data: {
-        attempts, firstAttemptAt, leaseUntil: new Date(+now + leaseMilliseconds), mailFrom: this.from,
+        attempts, firstAttemptAt, leaseUntil: new Date(+checkedAt + leaseMilliseconds), mailFrom: this.from,
       } });
-      if (result.count) return { id: row.id, attempts, firstAttemptAt, address: account.email, title: row.title, link: row.mailLink };
+      if (result.count) return { id: row.id, attempts, firstAttemptAt, checkedAt, address: account.email, title: row.title, link: row.mailLink };
     });
     if (!claimed) return true;
 
     const where = { id: claimed.id, attempts: claimed.attempts, emailState: 'PENDING' as const };
+    if (Date.now() >= +claimed.firstAttemptAt + safeRetryWindow) {
+      await this.db.announcementRecipient.updateMany({ where, data: { emailState: 'REVIEW', leaseUntil: null } });
+      return true;
+    }
     try {
       await this.sender.send({
         to: claimed.address,
@@ -118,7 +126,7 @@ export class AnnouncementDelivery implements OnModuleInit, OnModuleDestroy {
       const retryable = !(error instanceof DeliveryError) || error.retryable;
       const delay = Math.min(15_000 * 2 ** Math.min(claimed.attempts - 1, 6), 10 * 60_000);
       await this.db.announcementRecipient.updateMany({ where, data: retryable
-        ? { availableAt: new Date(Math.min(+now + delay, +claimed.firstAttemptAt + safeRetryWindow)), leaseUntil: null }
+        ? { availableAt: new Date(Math.min(Math.max(+claimed.checkedAt, Date.now()) + delay, +claimed.firstAttemptAt + safeRetryWindow)), leaseUntil: null }
         : { emailState: 'REVIEW', leaseUntil: null } });
       return true;
     }
