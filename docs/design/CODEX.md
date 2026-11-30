@@ -384,3 +384,35 @@ PNG din Figma la scară 1× au dimensiunile native ale capturilor
 de pagină completă și zero pixeli RGBA diferiți în toate cele 46 de cadre.
 [Manifestul capturilor](screens/review/frontend/manifest.json) ·
 [Comparația și linkurile cadrelor](screens/review/frontend/figma.json)
+
+Confirmare în conversație la 2026-11-30, pentru revizia `bd87045e`.
+„Aprob integral lotul vizual bd87045e, cu o singură modificare: pe pagina de
+login, aplică imaginii același efect de fade și aceeași tranziție către fundal
+ca pe pagina Evenimente disponibile (DS-003), adaptate pentru light și dark
+mode.” Ajustarea este aprobată în același mesaj. Direcția și durata
+gradientului DS-003 sunt păstrate, cu tokenul fundalului local al imaginii,
+`section-background`. Linkurile cadrului de review sunt în manifestul de mai sus.
+
+În aceeași etapă, responsabilul a confirmat „include eliminarea comenzii pauza
+animatii”. Aplicația respectă `prefers-reduced-motion`.
+
+### Figma · VolunTrack implementat, 2026-11-30
+
+Revizia `e9ddf952` acoperă DS-001–012 la 320 × 720 și 1440 × 900, în
+ambele teme. Capturile includ loginul, fluxul camerei, conversația,
+publicarea unui anunț și confirmarea prezenței. Randarea în Chromium a
+folosit răspunsuri controlate pentru aspect. Testele browser separate au
+folosit API-ul real cu PostgreSQL izolat.
+
+Comparația cu machetele a păstrat paletele, fonturile, spațierea, separatorii,
+cardurile și caruselul mobil, precum și ordinea secțiunilor prioritare. Datele
+și acțiunile vizibile urmează răspunsurile API. Verificarea a inclus
+comportamentul caruselului la 390, 767, 768 și 1024 px și mișcarea redusă.
+Cele patru capturi de login coincid pixel cu pixel cu macheta ajustată,
+inclusiv gradientul spre fundal în temele light și dark.
+
+Am publicat 68 de capturi PNG ale aplicației în Figma. Fiecare export nativ 1×
+are aceleași dimensiuni și aceiași pixeli RGBA ca PNG-ul din Chromium.
+[Pagina Figma](https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-2) ·
+[Comparațiile și linkurile cadrelor](screens/implementation/manifest.json) ·
+[Capturile de referință pentru login](screens/review/frontend-login/manifest.json)

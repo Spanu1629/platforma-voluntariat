@@ -7,7 +7,8 @@ const { chromium } = require('playwright');
 const axe = require('axe-core');
 
 const root = path.resolve(__dirname, '..');
-const output = path.join(root, 'screens/review/frontend');
+const loginOnly = process.argv.includes('--login');
+const output = path.join(root, 'screens/review', loginOnly ? 'frontend-login' : 'frontend');
 const contentTypes = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml',
@@ -109,7 +110,8 @@ async function main() {
   const browser = await chromium.launch();
   try {
     const entries = [];
-    for (const entry of matrix) {
+    const scenarios = loginOnly ? [{ ...matrix[0], view: 'login', state: 'autentificare', slug: 'login' }] : matrix;
+    for (const entry of scenarios) {
       const jobs = widths.filter(({ mode }) => !entry.mobileOnly || mode === 'mobil')
         .flatMap((size) => ['light', 'dark'].map((theme) => render(browser, origin, entry, theme, size)));
       entries.push(...await Promise.all(jobs));

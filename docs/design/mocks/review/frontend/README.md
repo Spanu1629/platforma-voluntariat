@@ -2,6 +2,8 @@
 
 Compozițiile extind direcția aprobată pentru DS-003–005. Machetele existente rămân referințele lor vizuale. `api-delta.js` arată acțiunile și etichetele care se aliniază la D-052 în randarea de review.
 
+Frontendul respectă preferința de sistem pentru mișcare redusă prin `prefers-reduced-motion`. Absența comenzii „Pauză animații” din antet este o diferență cerută pentru implementarea DS-003–005.
+
 | Ecran | Sursa folosită | Maparea componentelor și stărilor |
 |---|---|---|
 | DS-001 | [Acces](DS-001.html) | Panou de înregistrare, autentificare, recuperare și informare publică. Formularele din linkurile de email păstrează compoziția pentru câmpul de parolă și feedback. |

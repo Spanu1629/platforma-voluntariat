@@ -51,7 +51,11 @@ function select(root, active) {
   }
 }
 
-if (page === 'DS-001') select('access', ['login', 'reset', 'policy'].includes(params.get('view')) ? params.get('view') : 'register');
+if (page === 'DS-001') {
+  const view = ['login', 'reset', 'policy'].includes(params.get('view')) ? params.get('view') : 'register';
+  select('access', view);
+  if (view === 'login') document.querySelector('.access-intro').dataset.fade = 'section';
+}
 if (page === 'DS-010') select('ops', params.get('view') === 'documents' ? 'documents' : 'attendance');
 if (page === 'DS-007') {
   const view = params.get('view');

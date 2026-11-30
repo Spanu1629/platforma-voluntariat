@@ -90,7 +90,6 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --motion-control: var(--motion-reduced); --motion-panel: var(--motion-reduced); }
 }
-:root[data-motion="off"] { --motion-control: var(--motion-reduced); --motion-panel: var(--motion-reduced); }
 
 *, *::after, *::before { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -212,4 +211,25 @@ dialog::backdrop { background: color-mix(in srgb, var(--text) 46%, transparent);
   .topbar { padding-block: var(--space-12); }
   .mail-layout, .operations, .workspace { gap: var(--space-24); }
   .body-band { padding-block: var(--space-32) var(--space-64); }
+}
+
+@media (min-width: 1024px) {
+  .access-intro[data-fade="section"] {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-dialog);
+  }
+
+  .access-intro[data-fade="section"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, var(--section-background), transparent 30%);
+    pointer-events: none;
+  }
+}
+
+@media (min-width: 1024px) and (pointer: fine) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .access-intro[data-fade="section"]::after { transition: opacity var(--motion-panel) ease-out; }
+  .access-intro[data-fade="section"]:hover::after { opacity: .84; }
 }

@@ -20,6 +20,7 @@
 - C-010 · API pentru mesaje, anunțuri și notificări · provided
 - C-011 · API de raportare operațională · provided
 - C-012 · API administrativ și competențe declarate · provided
+- C-014 · Proiecțiile de citire pentru frontend · provided
 - C-003 · Livrarea tranzacțională prin Resend · external
 
 ### [Imagini editoriale](contracts/imagini-editoriale.md)
@@ -130,6 +131,15 @@
 - **Access:** Coordonatorul transmite `eventId` și are nevoie de legătură activă cu voluntarul și delegarea aplicabilă. GET și PUT la `/identity/profile/skills` citesc și înlocuiesc lista proprie de până la 20 de competențe, fiecare cu maximum 80 de caractere. Competențele nu influențează eligibilitatea.
 - **Consumers:** [Teste HTTP și PostgreSQL](../../backend/test/administration.integration.test.js) și clientul OpenAPI.
 - **Evidence:** D-049 și planul consolidat aprobat.
+
+## C-014 · Proiecțiile de citire pentru frontend
+- **Status:** approved
+- **Confirmed:** 2026-11-30
+- **Interface:** `GET /events/catalog` și `/events/catalog/:eventId` publică disponibilitatea pe eveniment, tură și rol, fără conturi sau alocări nominale. Locurile confirmate și ofertele active se scad din capacitatea turei viitoare. `GET /participation/program` și `/attendance/schedule` furnizează etichete și acțiuni curente pentru contul propriu. `GET /eligibility/trainings/me` listează instruirile proprii.
+- **Staff:** `GET /participation/events/:eventId/roster` și `/attendance/events/:eventId/live` expun nume și stări numai coordonatorului atribuit. `GET /identity/permissions` furnizează drepturile proprii. `GET /messaging/announcements` listează publicările pe care le poate revizui personalul. `GET /privacy/events/:eventId/archive/references` conține identificatorii și numerele PDF-urilor oficiale descărcabile în domeniul autorizat.
+- **Guarantee:** Proiecțiile documentate în OpenAPI păstrează formele răspunsurilor vechi. Backendul reverifică drepturile, eligibilitatea și starea la fiecare scriere. Clientul servește solicitările sub `/api` pe aceeași origine HTTPS, cu cookie-urile C-004 și token CSRF în memorie.
+- **Consumers:** [Frontend](../../frontend/src), [teste Playwright](../../frontend/tests), [testul proiecției catalogului](../../backend/test/planning.integration.test.js).
+- **Evidence:** D-052 și punctul 2 al planului frontend aprobat în 2026-11-30.
 
 ## Consumed
 No provider interfaces have been identified.

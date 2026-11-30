@@ -146,9 +146,14 @@ The association checks identity, age and required documents in person. VolunTrac
 stores administrative confirmations and generates unsigned PDFs for physical
 signature. [Data protection and activation checks](../privacy/GDPR.md)
 
-## Proposed screen inventory
+## Screen inventory
 
-These IDs are planning references. The design registry gains entries when the corresponding mocks are created under the Graffino procedure.
+The React frontend renders these screens from the approved mock or the shared
+composition. It consumes REST and SSE on the same HTTPS origin under `/api`.
+C-014 documents additive reads for the UI. Playwright covers role-scoped flows
+against isolated PostgreSQL and captures the screens in both themes at both
+reference viewports. [Design registry](../design/registry.yaml) ·
+[API contracts](CONTRACTS.md)
 
 | ID | Screen |
 |---|---|
