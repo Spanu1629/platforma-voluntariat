@@ -110,7 +110,14 @@ test('volunteer views minimize fields and recheck event scope and distinct permi
     expect.objectContaining({ type: 'GENERAL', domain: 'Test' }),
   ]);
   expect((await json(admin, '/administration/volunteers?limit=1')).items).toHaveLength(1);
-  expect((await json(admin, '/administration/coordinators')).items).toEqual(
+  const permissions = [];
+  let after = '';
+  do {
+    const { items, next } = await json(admin, '/administration/coordinators?limit=10' + after);
+    permissions.push(...items);
+    after = next ? '&after=' + next : '';
+  } while (after);
+  expect(permissions).toEqual(
     expect.arrayContaining([expect.objectContaining({ id: coordinator.id, canApprove: true, canManageTraining: true })]),
   );
   expect((await request(admin, '/planning/events/' + event.id + '/coordinators/' + coordinator.id, 'DELETE')).status).toBe(204);
@@ -118,4 +125,29 @@ test('volunteer views minimize fields and recheck event scope and distinct permi
   const spec = await fixture.json('/openapi.json');
   expect(spec.paths['/administration/policy'].patch.security).toContainEqual({ session: [] });
   expect(spec.paths['/identity/profile/skills'].put.security).toContainEqual({ session: [] });
+});
+
+test('a stricter planned-break policy leaves a completed shift valid when editing a published event', async () => {
+  const organizationId = 'synthetic-policy-' + randomUUID();
+  const admin = await fixture.account('ADMIN', { organizationId });
+  await fixture.db.planningPolicy.create({ data: { organizationId, breakThresholdMinutes: 240, minimumBreakMinutes: 30 } });
+  const role = await json(admin, rolesPath, 'POST', {
+    name: 'Rol sintetic izolat', minimumAge: 18, specializedTraining: false, supervisionForMinors: false,
+  }, 201);
+  const event = await json(admin, '/planning/events', 'POST', { title: 'Test', description: 'Eveniment sintetic' }, 201);
+  const root = '/planning/events/' + event.id;
+  const { id: locationId } = await json(admin, root + '/locations', 'POST', { name: 'Loc sintetic' }, 201);
+  const past = new Date(+start - 20 * 86400000);
+  const makeShift = (begin, pause) => json(admin, root + '/shifts', 'POST', {
+    locationId, startsAt: begin, endsAt: new Date(+begin + 4 * 3600000),
+    breaks: [{ startsAt: new Date(+begin + 3600000), endsAt: new Date(+begin + (60 + pause) * 60000) }],
+    positions: [{ roleId: role.id, capacity: 2 }],
+  }, 201);
+  await makeShift(past, 30);
+  const future = await makeShift(start, 35);
+  expect((await request(admin, root + '/publish', 'POST', {})).status).toBe(204);
+  expect(await json(admin, policyPath, 'PATCH', { minimumBreakMinutes: 32 }))
+    .toMatchObject({ minimumBreakMinutes: 32 });
+  expect((await json(admin, root + '/shifts/' + future.id, 'PATCH', { endsAt: new Date(+end - 300000) })).id)
+    .toBe(future.id);
 });

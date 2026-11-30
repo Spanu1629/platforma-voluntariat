@@ -5,7 +5,7 @@ import { uuid } from '../identity/identity-input';
 import { IdentityService } from '../identity/identity.service';
 import { audit, lockAccountInRole } from '../identity/identity-store';
 import { text } from '../planning/planning-input';
-import { lockEvent } from '../planning/planning-store';
+import { lockEvent, lockPlanningConfiguration } from '../planning/planning-store';
 import { PrismaService } from '../prisma.service';
 import { localDate } from './eligibility-rules';
 
@@ -47,7 +47,8 @@ export class TrainingService {
         (renewsRecordId !== undefined && !uuid(renewsRecordId))) {
         throw new BadRequestException('Invalid training record.');
       }
-      if (await tx.planningRole.count({ where: { id: { in: roleIds }, organizationId } }) !== roleIds.length) {
+      await lockPlanningConfiguration(tx, organizationId);
+      if (await tx.planningRole.count({ where: { id: { in: roleIds }, organizationId, retiredAt: null } }) !== roleIds.length) {
         throw new BadRequestException('Invalid training roles.');
       }
       const previous = renewsRecordId && await this.record(tx, id, renewsRecordId);
@@ -58,7 +59,7 @@ export class TrainingService {
 
       const record = await tx.trainingRecord.create({ data: {
         accountId: id, type, domain: text(completed.domain, 250), trainer: text(completed.trainer, 200), completedOn,
-        confirmedBy: actorId, confirmedAt: now, roles: { createMany: { data: roleIds.map((roleId) => ({ roleId })) } },
+        confirmedBy: actorId, confirmedAt: now, roles: { createMany: { data: [...roleIds].sort((a, b) => a.localeCompare(b)).map((roleId) => ({ roleId })) } },
       } });
       if (previous) {
         await tx.trainingRecord.update({ where: { id: previous.id }, data: { supersededById: record.id } });
