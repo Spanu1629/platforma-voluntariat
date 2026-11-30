@@ -123,6 +123,29 @@ export class AnnouncementsService {
     });
   }
 
+  publications(token: string | undefined, after: string | undefined, limit: number) {
+    return this.db.$transaction(async (tx) => {
+      const actor = await this.identity.principal(tx, token);
+      if (actor.role === 'VOLUNTEER') throw new ForbiddenException();
+      const now = await nowInDatabase(tx);
+      const rows = await tx.announcement.findMany({
+        where: {
+          organizationId: actor.organizationId, publishedAt: { gt: noticeCutoff(now) },
+          ...(after ? { id: { gt: after } } : {}),
+          ...(actor.role === 'COORDINATOR' ? {
+            NOT: { audiences: { has: 'ORGANIZATION' } },
+            event: { coordinators: { some: { accountId: actor.id, revokedAt: null } } },
+          } : {}),
+        },
+        orderBy: { id: 'asc' }, take: limit + 1,
+        include: { event: { select: { title: true } } },
+      });
+      return { items: rows.slice(0, limit).map((row) => ({
+        ...announcementView(row), eventTitle: row.event?.title ?? null,
+      })), nextAfter: rows.length > limit ? rows[limit - 1].id : null };
+    });
+  }
+
   inbox(token: string | undefined, after: string | undefined, limit: number) {
     return this.db.$transaction(async (tx) => {
       const actor = await this.identity.principal(tx, token);

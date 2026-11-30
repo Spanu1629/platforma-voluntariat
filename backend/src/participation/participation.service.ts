@@ -266,18 +266,18 @@ export class ParticipationService {
     });
   }
 
-  async mine(token: string | undefined) {
+  async mine(token: string | undefined, program = false) {
     return this.db.$transaction(async (tx) => {
       const actor = await this.identity.principal(tx, token);
       if (actor.role !== 'VOLUNTEER') throw new ForbiddenException();
-      return this.readRequests(tx, { accountId: actor.id });
+      return program ? this.requestOverview(tx, { accountId: actor.id }, false) : this.readRequests(tx, { accountId: actor.id });
     });
   }
 
-  async staff(token: string | undefined, eventId: string) {
+  async staff(token: string | undefined, eventId: string, overview = false) {
     return this.scoped(token, async () => ({ eventId }), async ({ tx, actor }) => {
       await this.coordinator(tx, actor, eventId);
-      return this.readRequests(tx, { eventId });
+      return overview ? this.requestOverview(tx, { eventId }, true) : this.readRequests(tx, { eventId });
     });
   }
 
@@ -472,6 +472,43 @@ export class ParticipationService {
       where: { requestId: { in: rows.map(({ id }) => id) } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
     return rows.map((row) => ({ ...row, placements: placements.filter((item) => item.requestId === row.id).map(placementView) }));
+  }
+
+  private async requestOverview(tx: Prisma.TransactionClient, where: Prisma.ParticipationRequestWhereInput, staff: boolean) {
+    const now = await nowInDatabase(tx);
+    const rows = await tx.participationRequest.findMany({
+      where, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      include: {
+        event: { select: { title: true } },
+        account: { select: { profile: { select: { firstName: true, lastName: true } } } },
+        placements: {
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          include: { position: { select: {
+            capacity: true, role: { select: { id: true, name: true } },
+            shift: { select: { id: true, startsAt: true, endsAt: true, canceledAt: true,
+              location: { select: { id: true, name: true, address: true } } },
+            },
+          } } },
+        },
+      },
+    });
+    return rows.map(({ placements, account, ...request }) => ({
+      ...request, ...(staff ? { volunteer: account?.profile ?? null } : {}),
+      placements: placements.map((placement) => {
+        const { role, shift: { canceledAt, ...shift }, capacity } = placement.position;
+        const { state, expiresAt, queueOrder } = placement;
+        const actions: string[] = [];
+        const upcoming = !canceledAt && !!shift.startsAt && shift.startsAt > now && capacity > 0 && !request.closedAt;
+        if (!staff && upcoming && (state === 'PROPOSED' || (state === 'OFFERED' && expiresAt && expiresAt > now))) actions.push('respond');
+        if (!staff && upcoming && queueOrder !== null && (state === 'DECLINED' || state === 'EXPIRED') &&
+            !placements.some((row) => liveStates.includes(row.state) && (row.positionId === placement.positionId ||
+              placement.replacesId !== null && row.replacesId === placement.replacesId))) actions.push('rejoin');
+        if (shift.startsAt && liveStates.includes(state) && (staff
+          ? shift.endsAt && shift.endsAt > now
+          : state !== 'CONFIRMED' || +now <= +shift.startsAt - 60 * minute)) actions.push('withdraw');
+        return { ...placementView(placement), role, shift, actions };
+      }),
+    }));
   }
 
   private async closeReplacements(tx: Prisma.TransactionClient, source: ParticipationPlacement, now: Date, actorId: string) {

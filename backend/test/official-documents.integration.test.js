@@ -126,6 +126,12 @@ test('official issuance rejects unapproved template bytes and missing verified p
   const archivePdf = `/privacy/events/${data.event.id}/archive/${archivedId}/documents/${issue.id}/certificate`;
   const outsider = await fixtures.account('COORDINATOR');
   expect((await fixtures.request(archivePdf, { actor: outsider })).status).toBe(404);
+  const references = `/privacy/events/${data.event.id}/archive/references`;
+  expect((await fixtures.request(references, { actor: outsider })).status).toBe(404);
+  expect(await fixtures.json(references, { actor: data.coordinator })).toEqual([
+    { archiveId: archivedId, issueId: issue.id, documentNumber: issue.documentNumber },
+  ]);
+
   const recovered = await fixtures.request(archivePdf, { actor: data.coordinator });
   expect(recovered.status).toBe(200);
   expect(recovered.headers.get('cache-control')).toContain('no-store');

@@ -90,6 +90,43 @@ export class PlanningService {
     return rows.map(publicView);
   }
 
+  async catalog(eventId?: string) {
+    const now = new Date();
+    const events = await this.db.planningEvent.findMany({
+      where: { organizationId: ORGANIZATION, publishedAt: { not: null }, ...(eventId ? { id: eventId } : {}) },
+      orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
+      select: {
+        id: true, title: true, description: true, demonstration: true,
+        shifts: {
+          ...publicEvent.shifts,
+          select: {
+            ...publicEvent.shifts.select,
+            positions: {
+              ...publicEvent.shifts.select.positions,
+              select: {
+                ...publicEvent.shifts.select.positions.select, capacity: true, tasks: true,
+                _count: { select: { placements: { where: { OR: [
+                  { state: 'CONFIRMED' }, { state: 'OFFERED', expiresAt: { gt: now } },
+                ] } } } },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (eventId && !events.length) throw new NotFoundException();
+    const views = events.map(({ shifts: rows, ...event }) => {
+      const shifts = rows.map(({ positions, ...shift }) => {
+        const roles = positions.map(({ role, tasks, capacity, _count }) => ({
+          ...role, tasks, available: !!shift.startsAt && shift.startsAt > now && _count.placements < capacity,
+        }));
+        return { ...shift, roles, available: roles.some(({ available }) => available) };
+      });
+      return { ...event, shifts, available: shifts.some(({ available }) => available) };
+    });
+    return eventId ? views[0] : views;
+  }
+
   async staffEvents(token: string | undefined) {
     return this.db.$transaction(async (tx) => {
       const actor = await this.identity.principal(tx, token);

@@ -30,6 +30,10 @@ Istoric pentru informare. Datele sesiunilor provin din raportul de configurare, 
 - Codex a aplicat prin `$build` fluxurile finale aprobate de responsabilul proiectului pentru repartizarea FIFO, documentele minorilor, eliberarea certificatului și raportului de activitate și încărcarea privată a fotografiei actului. A reutilizat deciziile D-012–D-017 și a închis Q-010, Q-013, Q-014 și Q-015 pentru regulile funcționale.
 - A documentat cele trei etape ale evaluării interesului legitim și verificările necesare înainte de utilizarea datelor reale. Necesitatea fotografiei și rezultatul balanței nu sunt demonstrate în documentația disponibilă. [Întrebări consemnate](docs/agents/OPEN-QUESTIONS.md) · [Documentația GDPR](docs/privacy/GDPR.md)
 
+## 30.11.2026 — Implementarea frontendului
+
+- Responsabilul proiectului a aprobat lotul vizual consolidat și a confirmat fade-ul imaginii de login și eliminarea comenzii manuale de pauză a animațiilor. Codex a implementat ecranele React și citirile compatibile cu API-ul, apoi a verificat fluxurile cu Chromium și PostgreSQL izolat. [Decizia frontend](docs/agents/decisions/frontend.md) · [Evidența designului](docs/design/CODEX.md)
+
 ## Reper documentar
 
 Commitul `aa2e74c` din 15.11.2026 a adăugat informațiile scrise ale asociației, datate 13.11.2026, și datele evenimentului istoric. Dovezile disponibile atestă adăugarea documentelor în Git. [Informațiile asociației](INTERVIEW.md), [evenimentul](EVENT.md)

@@ -125,19 +125,21 @@ export class AttendanceService {
     });
   }
 
-  async myTimesheets(token: string | undefined) {
+  async myTimesheets(token: string | undefined, overview = false) {
     return this.db.$transaction(async (tx) => {
       const actor = await this.identity.principal(tx, token);
       if (actor.role !== 'VOLUNTEER') throw new ForbiddenException();
-      return this.roster(tx, { accountId: actor.id, organizationId: actor.organizationId });
+      const rows = await this.roster(tx, { accountId: actor.id, organizationId: actor.organizationId });
+      return overview ? this.rosterOverview(tx, rows, false) : rows;
     });
   }
 
-  async eventTimesheets(token: string | undefined, eventId: string) {
-    return this.staffEvent(token, eventId, [], async ({ tx, event }) => ({
-      policy: await attendancePolicy(tx, eventId),
-      placements: await this.roster(tx, { eventId, organizationId: event.organizationId }),
-    }));
+  async eventTimesheets(token: string | undefined, eventId: string, overview = false) {
+    return this.staffEvent(token, eventId, [], async ({ tx, event }) => {
+      const policy = await attendancePolicy(tx, eventId);
+      const placements = await this.roster(tx, { eventId, organizationId: event.organizationId });
+      return { policy, placements: overview ? await this.rosterOverview(tx, placements, true) : placements };
+    });
   }
 
   async read(token: string | undefined, id: string) {
@@ -357,6 +359,71 @@ export class AttendanceService {
       where: { placementId: row.id }, orderBy: [{ occurredAt: 'asc' }, { id: 'asc' }],
     }) : [];
     return { placementId: row.id, eventId: row.eventId, shiftId: row.shiftId, ...summary(sheet), intervals, revisions };
+  }
+
+  private async rosterOverview(
+    tx: Prisma.TransactionClient, rows: Awaited<ReturnType<AttendanceService['roster']>>, staff: boolean,
+  ) {
+    if (!rows.length) return [];
+    const now = await nowInDatabase(tx);
+    const data = await tx.participationPlacement.findMany({
+      where: { id: { in: rows.map(({ placementId }) => placementId) } },
+      select: {
+        id: true,
+        request: { select: {
+          event: { select: { title: true } },
+          account: { select: { profile: { select: { firstName: true, lastName: true } } } },
+        } },
+        position: { select: {
+          role: { select: { name: true } },
+          shift: { select: { id: true, startsAt: true, endsAt: true, canceledAt: true,
+            location: { select: { id: true, name: true, address: true } } } },
+        } },
+        timesheet: { select: { intervals: {
+          where: { OR: [{ status: 'PENDING' }, { endsAt: null, status: { not: 'REJECTED' } }] },
+          orderBy: { startsAt: 'asc' },
+          select: { id: true, status: true, startsAt: true, endsAt: true,
+            breaks: { where: { endsAt: null }, select: { id: true } } },
+        } } },
+      },
+    });
+    const details = new Map(data.map((item) => [item.id, item]));
+    const policies = new Map<string, Policy>();
+    const result = [];
+    for (const row of rows) {
+      const detail = details.get(row.placementId);
+      if (!detail) continue;
+      const { canceledAt, ...shift } = detail.position.shift;
+      const intervals = detail.timesheet?.intervals ?? [];
+      const pending = intervals.find(({ status }) => status === 'PENDING');
+      const summary = {
+        ...row, shift, eventTitle: detail.request.event.title, roleName: detail.position.role.name,
+      };
+      if (staff) {
+        result.push({ ...summary, volunteer: detail.request.account?.profile ?? null,
+          pendingInterval: pending ? { id: pending.id, startsAt: pending.startsAt } : null });
+        continue;
+      }
+      const actions: Action['action'][] = [];
+      if (!canceledAt && shift.startsAt && shift.endsAt && row.placementState === 'CONFIRMED' &&
+          row.state !== 'VALIDATED' && row.state !== 'NO_SHOW') {
+        const times = { startsAt: shift.startsAt, endsAt: shift.endsAt };
+        let policy = policies.get(row.eventId);
+        if (!policy) {
+          policy = await attendancePolicy(tx, row.eventId);
+          policies.set(row.eventId, policy);
+        }
+        const within = (action: Action['action']) => inScanWindow(action, now, times, policy.checkInBeforeMinutes, policy.checkOutAfterMinutes);
+        const open = intervals.find(({ endsAt }) => !endsAt);
+        if (open && within('CHECK_OUT')) actions.push('CHECK_OUT');
+        if (within('CHECK_IN') && (open || !pending) &&
+            await eligibleForAttendance(tx, this.eligibility, await attendancePlacement(tx, row.placementId), now)) {
+          actions.push(open ? open.breaks.length ? 'BREAK_END' : 'BREAK_START' : 'CHECK_IN');
+        }
+      }
+      result.push({ ...summary, actions, waitingConfirmation: Boolean(pending) });
+    }
+    return result;
   }
 
   private async roster(tx: Prisma.TransactionClient, scope: { organizationId: string; accountId?: string; eventId?: string }) {

@@ -1,0 +1,65 @@
+{
+  "chromium": "159.0.8154.6",
+  "frames": [
+    {
+      "id": "DS-001",
+      "title": "Acces",
+      "state": "autentificare",
+      "mode": "mobil",
+      "theme": "light",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 928,
+      "file": "DS-001.login.mobil.light.png",
+      "frameName": "DS-001 · Acces · mobil · light · autentificare"
+    },
+    {
+      "id": "DS-001",
+      "title": "Acces",
+      "state": "autentificare",
+      "mode": "mobil",
+      "theme": "dark",
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "width": 320,
+      "height": 928,
+      "file": "DS-001.login.mobil.dark.png",
+      "frameName": "DS-001 · Acces · mobil · dark · autentificare"
+    },
+    {
+      "id": "DS-001",
+      "title": "Acces",
+      "state": "autentificare",
+      "mode": "desktop",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 992,
+      "file": "DS-001.login.desktop.light.png",
+      "frameName": "DS-001 · Acces · desktop · light · autentificare"
+    },
+    {
+      "id": "DS-001",
+      "title": "Acces",
+      "state": "autentificare",
+      "mode": "desktop",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "width": 1440,
+      "height": 992,
+      "file": "DS-001.login.desktop.dark.png",
+      "frameName": "DS-001 · Acces · desktop · dark · autentificare"
+    }
+  ]
+}

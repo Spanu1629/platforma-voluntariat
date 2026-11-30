@@ -68,6 +68,20 @@ export class AttendanceController {
     return this.service.myTimesheets(session(req));
   }
 
+  @Get('schedule')
+  @ApiOperation({ summary: 'Read own shift labels, attendance status and available attendance actions.' })
+  @ApiResponse({ status: 200, description: 'Volunteer schedule with server-computed actions.' })
+  schedule(@Req() req: Request) {
+    return this.service.myTimesheets(session(req), true);
+  }
+
+  @Get('events/:eventId/live')
+  @ApiOperation({ summary: 'Read names and pending on-site checks within the assigned event.' })
+  @ApiResponse({ status: 200, description: 'Scoped live roster with shift labels and policy.' })
+  live(@Req() req: Request, @Param('eventId') eventId: string) {
+    return this.service.eventTimesheets(session(req), accountId(eventId), true);
+  }
+
   @Get('events/:eventId')
   @ApiOperation({ summary: 'Read the policy and attendance roster for an assigned event.' })
   @ApiResponse({ status: 200, schema: schema({ policy, placements: { type: 'array', items: rosterRow } }) })

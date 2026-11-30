@@ -1,0 +1,53 @@
+import { expect, test } from '@playwright/test';
+
+test('opens the login form and switches the approved fade to the correct theme background', async ({ page }) => {
+  await page.route('/api/identity/profile', (route) => route.fulfill({ status: 401 }));
+  await page.route('/api/media/platform', (route) => route.fulfill({ json: { image: null } }));
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: 'Autentificare' })).toBeVisible();
+  const artwork = page.locator('.access-intro');
+  const fade = () => artwork.evaluate((element) => getComputedStyle(element, '::after').backgroundImage);
+  expect(await fade()).toContain('rgb(244, 234, 219)');
+  await page.getByRole('button', { name: 'Temă întunecată' }).click();
+  expect(await fade()).toContain('rgb(23, 29, 25)');
+});
+
+test('registration uses the current privacy version and the CSRF response', async ({ page }) => {
+  await page.route('/api/identity/profile', (route) => route.fulfill({ status: 401 }));
+  await page.route('/api/privacy/policy', (route) => route.fulfill({ json: {
+    version: 'test-current', sections: [], minors: [], controller: 'VolunTrack',
+  } }));
+  await page.route('/api/identity/csrf', (route) => route.fulfill({ json: { token: 'browser-test-proof' } }));
+  await page.route('/api/identity/register', async (route) => {
+    expect(route.request().headers()['x-csrf-token']).toBe('browser-test-proof');
+    expect(route.request().postDataJSON()).toEqual({
+      email: 'synthetic@example.invalid', locale: 'ro', privacyVersion: 'test-current',
+    });
+    await route.fulfill({ status: 202 });
+  });
+
+  await page.goto('/login?view=register');
+  await page.getByLabel('Adresă de email').fill('synthetic@example.invalid');
+  await page.getByRole('checkbox', { name: 'Am luat la cunoștință nota de informare.' }).check();
+  await page.getByRole('button', { name: 'Trimite emailul de verificare' }).click();
+  await expect(page.getByText('Verifică mesajele primite pentru a continua înregistrarea.')).toBeVisible();
+});
+
+test('a delayed privacy response keeps the typed email and requires versioned acknowledgement', async ({page}) => {
+  await page.route('/api/identity/profile', (route) => route.fulfill({status:401}));
+  let release!: () => void;
+  const permission = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('/api/privacy/policy', async (route) => {
+    await permission;
+    await route.fulfill({json:{version:'test-current',notice:'Informare de probă',minors:'Informare pentru minori'}});
+  });
+  await page.goto('/login?view=register');
+  const email = page.getByLabel('Adresă de email');
+  const acknowledgement = page.getByRole('checkbox');
+  await email.fill('synthetic@example.invalid');
+  await expect(acknowledgement).toBeDisabled();
+  release();
+  await expect(acknowledgement).toBeEnabled();
+  await expect(email).toHaveValue('synthetic@example.invalid');
+  await expect(acknowledgement).not.toBeChecked();
+});

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ro" data-ui="DS-007">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mesaje · VolunTrack</title>
+  <link rel="stylesheet" href="review.css">
+  <script src="review.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#page-title">Sari la conținut</a>
+  <header class="site-header">
+    <div class="layout topbar">
+      <a href="../../approved/DS-003.html" class="brand"><span class="brand-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#heart"/></svg></span>VolunTrack</a>
+      <nav aria-label="Navigare principală"><a href="../../approved/DS-003.html">Evenimente</a><a href="../../approved/DS-005.html">Programul meu</a><a href="DS-007.html" aria-current="page">Mesaje</a></nav>
+      <div class="topbar-controls">
+        <button type="button" class="button" id="theme" aria-label="Temă întunecată"><svg class="icon" aria-hidden="true"><use href="icons.svg#moon"/></svg><span class="control-label">Temă întunecată</span></button>
+      </div>
+    </div>
+  </header>
+  <main>
+
+    <section class="layout headline">
+      <div>
+        <h1 id="page-title" tabindex="-1">Mesaje</h1>
+        <p class="muted">Conversații și notificări despre evenimentele tale.</p>
+      </div>
+    </section>
+    <div class="wave" aria-hidden="true"><svg viewBox="0 0 1440 64" preserveAspectRatio="none" focusable="false"><path d="M0 24 C140 12 248 39 390 40 S630 16 750 20 968 44 1100 37 1310 13 1440 26 V64 H0 Z"/></svg></div>
+    <section class="body-band">
+      <div class="layout mail-layout" data-pane="list">
+        <section class="panel stack inbox" aria-labelledby="inbox-heading">
+          <div class="tabs">
+            <a href="?view=list" class="button" data-messages-tab="list" aria-current="page">Conversații</a>
+            <a href="?view=inbox" class="button" data-messages-tab="inbox">Notificări</a>
+          </div>
+          <h2 id="inbox-heading">Conversații</h2>
+          <ul class="thread-list" data-mail-list>
+            <li><a class="thread" href="?view=detail" aria-current="page">
+              <span class="badge-tile" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="icons.svg#heart"/></svg></span>
+              <div><strong>Trenulețul de iarnă</strong><p class="small muted">Ne întâlnim la intrarea principală.</p></div>
+            </a></li>
+            <li><a class="thread" href="?view=detail&amp;thread=atelier">
+              <span class="badge-tile" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="icons.svg#calendar"/></svg></span>
+              <div><strong>Atelier de povești</strong><p class="small muted">Am închis conversația.</p></div>
+            </a></li>
+          </ul>
+          <ul class="rows" data-inbox hidden>
+            <li class="row"><div><strong>Program actualizat</strong><p class="small muted">Trenulețul de iarnă · Astăzi, 09:15</p></div><a href="?view=notice" class="button">Citește</a></li>
+            <li class="row"><div><strong>Repartizare propusă</strong><p class="small muted">Atelier de povești · Ieri, 17:20</p></div><a href="../../approved/DS-005.html" class="button">Vezi programul</a></li>
+          </ul>
+        </section>
+        <section class="panel stack conversation" aria-labelledby="thread-heading">
+          <a href="?view=list" class="link-control mobile-only" data-back-mail> Înapoi la conversații</a>
+          <div class="stack-small">
+            <h2 id="thread-heading">Trenulețul de iarnă</h2>
+            <p class="muted small" data-thread-subtitle>Echipa de coordonare</p>
+          </div>
+          <hr class="divider">
+          <div class="message-log" aria-label="Istoricul conversației" data-example-log>
+            <div class="message">Bună! Ne întâlnim la intrarea principală a sălii, cu 15 minute înainte de tură.<time>Astăzi, 09:10</time></div>
+            <div class="message own">Mulțumesc! Ajung înainte de începerea turei.<span class="receipt">Văzut · 09:14</span></div>
+          </div>
+          <form class="stack-small" data-compose data-feedback="Mesaj trimis.">
+            <div class="field"><label for="message">Mesaj</label><textarea id="message" rows="3" placeholder="Scrie un mesaj" required></textarea></div>
+            <div class="actions"><button type="submit" class="button primary">Trimite mesajul <svg class="icon" aria-hidden="true"><use href="icons.svg#icon-arrow-right"/></svg></button></div>
+            <p class="notice success" role="status" data-form-status hidden></p>
+          </form>
+          <p class="notice warning" data-closed-thread hidden>Conversația este închisă. Poți consulta istoricul.</p>
+        </section>
+        <section class="panel stack" data-staff-publishing hidden aria-labelledby="publish-title">
+          <h2 id="publish-title">Publică un anunț</h2>
+          <form class="stack" data-feedback="Anunțul a fost publicat.">
+            <div class="field"><label for="announcement-event">Eveniment</label><select id="announcement-event"><option>Trenulețul de iarnă</option></select></div>
+            <div class="field"><label for="announcement-audience">Destinatari</label><select id="announcement-audience"><option>Voluntari cu repartizare confirmată</option><option>Voluntari cu ofertă activă</option><option>Voluntari în lista de așteptare</option></select></div>
+            <div class="field"><label for="announcement-title">Titlu</label><input id="announcement-title" value="Program actualizat" required></div>
+            <div class="field"><label for="announcement-body">Mesaj</label><textarea id="announcement-body" rows="3" required></textarea></div>
+            <div class="actions"><button class="button primary" type="submit">Publică anunțul</button></div>
+            <p class="notice success" role="status" data-form-status hidden></p>
+          </form>
+        </section>
+      </div>
+    </section>
+    <div class="wave end" aria-hidden="true"><svg viewBox="0 0 1440 64" preserveAspectRatio="none" focusable="false"><path d="M0 37 C166 46 265 17 430 19 S669 44 808 39 1034 14 1161 18 1351 44 1440 30 V64 H0 Z"/></svg></div>
+
+  </main>
+
+</body>
+</html>

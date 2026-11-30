@@ -24,6 +24,7 @@
 - PATTERN-016 · Confirmarea citirii printr-un cursor monoton · candidate
 - PATTERN-017 · Rezervarea durabilă a imaginilor din stocarea de obiecte · candidate
 - PATTERN-018 · Serializarea politicii cu validarea planificării · candidate
+- PATTERN-019 · Surse vizuale comune pentru machete și aplicație · candidate
 
 ---
 
@@ -116,3 +117,8 @@
 - **Status:** candidate
 - **How:** Obține blocarea partajată a organizației după blocările de cont și eveniment atunci când o operație validează politica de planificare. Editorul politicii obține blocarea exclusivă și citește forma comisă a turelor fără blocări pe evenimente. Scrierile concurente validează astfel o singură versiune a politicii.
 - **Example:** [Blocarea configurării](../../backend/src/planning/planning-store.ts).
+
+## PATTERN-019 · Surse vizuale comune pentru machete și aplicație
+- **Status:** candidate
+- **How:** Importă direct foaia de stil, fonturile și simbolurile din sursa aprobată când macheta și aplicația folosesc aceleași primitive. Păstrează capturile aprobate și probele de implementare în fișiere distincte. Verifică interacțiunile și permisiunile în browser cu API-ul real, iar aspectul la aceleași date sintetice, dimensiuni și teme.
+- **Example:** [Stilurile frontend](../../frontend/src/styles.css), [testele vizuale](../../frontend/tests/screens.visual.spec.ts) și [testele cu PostgreSQL](../../frontend/tests/real.spec.ts).

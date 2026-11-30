@@ -120,8 +120,8 @@ Approved project scope is in `docs/agents/PROJECT-BRIEF.md`; partner-specific de
 
 ## 2. Stack and commands
 The approved stack and architecture are in D-003 and D-005. Docker is required locally and for PostgreSQL integration tests. Managed PostgreSQL is permitted for public deployment under D-009.
-The backend uses Node.js 24. Run `npm ci`, `npm run prisma:generate` and `npm run build` from `backend/`. Run `docker compose config --quiet`, `docker compose up -d --build --wait` and `bash backend/test/run-integration.sh` from the repo root. See the [README](README.md#pornirea-backendului) for environment setup and the explicit historical seed command. Frontend and standalone lint commands remain open under Q-003, and release commands under Q-004.
-Mock screenshots use Playwright and Chromium for DS-004 at the [reference viewports](docs/design/DESIGN.md#breakpoints--window-sizes). The application screenshot procedure remains open (Q-007).
+The backend uses Node.js 24. Run `npm ci`, `npm run prisma:generate` and `npm run build` from `backend/`. Run `docker compose config --quiet`, `docker compose up -d --build --wait` and `bash backend/test/run-integration.sh` from the repo root. See the [README](README.md#pornirea-backendului) for environment setup and the explicit historical seed command. Run `npm ci`, `npm run typecheck`, `npm run lint`, `npm run build` and `npm run screenshots` from `frontend/`. Run `bash frontend/test/run-e2e.sh` from the repo root for Chromium with PostgreSQL and isolated fixtures. Release commands remain open under Q-004.
+Mock screenshots use Playwright and Chromium for DS-004 at the [reference viewports](docs/design/DESIGN.md#breakpoints--window-sizes). Q-007 records Playwright and Chromium for application screenshots in both themes and at both reference sizes.
 Ledger check (run during setup):
 
 ```bash
@@ -131,6 +131,7 @@ python3 docs/agents/tools/ledger-lint.py
 
 ## 3. Layout
 - `backend/`: NestJS and Prisma source, migrations, historical seed and integration tests.
+- `frontend/`: React, TypeScript, Vite, shared UI and Playwright tests.
 - `compose.yaml`: local PostgreSQL, one-shot migrator and backend.
 - `.github/workflows/backend-ci.yml`: backend build and integration checks.
 - `.claude/`: Claude plan/build skills and planner/builder roles.

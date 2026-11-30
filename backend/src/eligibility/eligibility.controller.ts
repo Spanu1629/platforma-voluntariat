@@ -33,6 +33,13 @@ const availability: SchemaObject = {
 export class EligibilityController {
   constructor(private readonly eligibility: EligibilityService, private readonly training: TrainingService) {}
 
+  @Get('trainings/me')
+  @ApiOperation({ summary: 'Read the volunteer’s own training record history.' })
+  @ApiResponse({ status: 200, description: 'Own training records, newest first.' })
+  trainings(@Req() request: Request) {
+    return this.training.own(cookie(request, SESSION_COOKIE));
+  }
+
   @Get('availability')
   @ApiOperation({ summary: 'Read the authenticated volunteer’s own availability.' })
   @ApiResponse({ status: 200, schema: availability })

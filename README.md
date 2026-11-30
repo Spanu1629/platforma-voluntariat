@@ -269,6 +269,35 @@ node -e "require('./dist/generated/prisma/client.js')"
 
 Buildul rulează `npm run prisma:generate` înainte de compilarea TypeScript în CommonJS. Generarea, compilarea și încărcarea clientului funcționează fără PostgreSQL sau credențiale.
 
+## Frontend React
+
+În Docker Compose local, pornește backendul cu `IDENTITY_PUBLIC_URL=https://localhost:3443`,
+`IDENTITY_SECRET` generat local și transportul de email pentru mediul ales.
+Într-un terminal separat, rulează `npm ci` și `npm run dev` din `frontend/`. Deschide
+`https://localhost:3443` și folosește certificatul local pentru acest mediu.
+Vite proxiază `/api` la backendul local. Pentru un port diferit, setează
+`VOLUNTRACK_API_ORIGIN` la originea backendului. Aplicația așteaptă o origine HTTPS
+comună pentru SPA și API. Configurarea instalării publice are o etapă dedicată.
+
+```bash
+cd frontend
+npm ci
+npm run typecheck
+npm run lint
+npm run build
+npx playwright install --with-deps chromium
+cd ..
+bash frontend/test/run-e2e.sh --workers=3
+```
+
+Scriptul e2e creează un proiect Docker izolat cu PostgreSQL și conturi sintetice,
+dezactivează livrarea emailului și elimină volumele de test la ieșire.
+`npm run screenshots` capturează separat toate ecranele la 320 × 720 și
+1440 × 900 în light și dark cu răspunsuri sintetice. Capturile merg implicit în
+`frontend/test-results`. `VOLUNTRACK_SCREEN_DIR` indică un director de evidență.
+[Contractele API](docs/agents/CONTRACTS.md#c-014--proiecțiile-de-citire-pentru-frontend) ·
+[Registrul de design](docs/design/registry.yaml)
+
 ## Date și validare
 
 - **Istoric:** seed-ul folosește agregatele ediției „Trenulețul Moșului” din 20.12.2025, cu 24 de voluntari, opt roluri și patru intervale. Alocările nominale, capacitățile pe rol și tură și pontajele individuale sunt necunoscute. [Datele evenimentului](EVENT.md)

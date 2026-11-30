@@ -155,8 +155,9 @@ it is used as a completed mandatory workflow step.
 
 ### Publish, review, approve, implement, republish
 
-1. Resolve each screen's DS- ID, repo mock and screenshots. Draw new/changed mocks
-   in the repo using its tokens; status stays `draft`. Reuse registry components;
+1. Resolve each screen's DS- ID, repo mock or shared composition mapping under
+   D-051, and screenshots. Draw new or changed visual work in the repo using its
+   tokens. Its status stays `draft`. Reuse registry components;
    native Figma library bindings are not required by the original HTML workflow.
    If native bindings are specifically required, use verified library search and
    `use_figma` capabilities or block; do not pretend plain layers provide them.
@@ -195,7 +196,7 @@ it is used as a completed mandatory workflow step.
    approvals still apply independently. Changed mocks, tokens, assets or published
    representations require renewed approval after comparison. Stale or ambiguous
    approval evidence is BLOCKED. Recheck the revision before implementing.
-6. Build only from the confirmed repo mock and tokens. Preserve all original
+6. Build from the confirmed repo mock or mapped composition and tokens. Preserve all original
    accessibility and application checks. Contrast must meet the original ratios;
    verify keyboard navigation/focus, accessible names, hit targets and reduced motion
    in the running app. Static Figma layers/screenshots do not prove interactions,

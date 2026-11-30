@@ -11,11 +11,11 @@
 ## Index
 - Q-001 · Which technologies and architecture will the application use? · _answered_
 - Q-002 · Ce reguli organizatorice de bază au fost confirmate? · _answered_
-- Q-003 · Which installation, run, build, test and quality commands will the selected stack provide? · _investigating_
+- Q-003 · Which installation, run, build, test and quality commands will the selected stack provide? · _answered_
 - Q-004 · How will deployment, versioning and releases work?
 - Q-005 · What visual tokens and supported viewport sizes should the application use? · _answered_
 - Q-006 · Which screens and shared components should be designed first? · _answered_
-- Q-007 · How will mocks and the running application be rendered and screenshotted?
+- Q-007 · How will mocks and the running application be rendered and screenshotted? · _answered_
 - Q-008 · Which Figma file will host Codex design review? · _answered_
 - Q-009 · Ce date istorice ale partenerului sunt aprobate pentru seed? · _answered_
 - Q-010 · Cum se verifică documentele minorilor înainte de participare? · _answered_
@@ -54,13 +54,10 @@
 - **Confirmed:** 2026-11-19
 
 ## Q-003 · Which installation, run, build, test and quality commands will the selected stack provide?
-- **Status:** investigating
-- **Blocks:** Frontend commands, standalone application lint and the full application definition of done.
-- **Who answers:** Project owner; partner organization or laboratory staff where applicable.
-- **Proposed answer:** Use `npm ci`, `npm run prisma:generate` and `npm run build` from `backend/` under Node.js 24. Use `docker compose up -d --build --wait` to build, migrate and start the local backend, `docker compose run --rm migrate npm run db:seed` for the historical seed and `bash backend/test/run-integration.sh` for the isolated Jest and Compose checks. Frontend commands and standalone application lint are pending.
-- **Answer:** Pending.
-- **Recorded as:** [Backend commands](../../backend/package.json) and [verification instructions](../../README.md#verificarea-backendului).
-- **Confirmed:** 2026-11-20
+- **Status:** answered
+- **Answer:** Folosește Node.js 24. Pentru backend rulează `npm ci`, `npm run prisma:generate`, `npm run build` și verificările Compose consemnate în README. Pentru frontend rulează în `frontend/` comenzile `npm ci`, `npm run dev`, `npm run build`, `npm run typecheck`, `npm run lint` și `npm run test:e2e`. Comenzile frontend se adaugă în etapa de implementare.
+- **Recorded as:** [Comenzile backend](../../README.md#verificarea-backendului) și planul frontend aprobat.
+- **Confirmed:** 2026-11-30
 
 ## Q-004 · How will deployment, versioning and releases work?
 - **Status:** open
@@ -88,11 +85,10 @@
 - **Confirmed:** 2026-11-18
 
 ## Q-007 · How will mocks and the running application be rendered and screenshotted?
-- **Status:** open
-- **Blocks:** The screenshot procedure for the running application.
-- **Who answers:** Project owner; partner organization or laboratory staff where applicable.
-- **Answer:** 2026-11-18 — The project owner approved Playwright and Chromium for local DS-004 mock verification. The screenshot procedure for the running application remains open.
-- **Recorded as:** [Local mock verification](../design/CODEX.md#repo-owned-codex-review-record).
+- **Status:** answered
+- **Answer:** Folosește Playwright și Chromium cu versiuni fixate pentru machete și aplicație. Capturează la 320 × 720 și 1440 × 900 în light și dark cu date sintetice controlate. Păstrează referințele aprobate și capturează separat stările speciale. Publicarea pentru review folosește PNG de la Chromium către panoul Q-008 și verificarea dimensiunilor și aspectului la export.
+- **Recorded as:** [Evidența vizuală](../design/CODEX.md#repo-owned-codex-review-record) și planul frontend aprobat.
+- **Confirmed:** 2026-11-30
 
 ## Q-008 · Which Figma file will host Codex design review?
 - **Status:** answered

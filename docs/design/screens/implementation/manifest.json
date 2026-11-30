@@ -1,0 +1,1372 @@
+{
+  "revision": "e9ddf952b94f9daa5a455840ca8ae181729683e9867e2cba3164a6f5e45c63aa",
+  "figmaPage": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-2",
+  "chromium": "159.0.8154.6",
+  "comparison": "native 1× RGBA pixels",
+  "frames": [
+    {
+      "id": "DS-001",
+      "file": "DS-001.dark.login.png",
+      "width": 1440,
+      "height": 992,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "autentificare",
+      "reference": "review/frontend-login/DS-001.login.desktop.dark.png",
+      "frameName": "DS-001 · Acces · desktop · dark · autentificare",
+      "sha256": "fb3803e008cc3fbbfe6d4bb842083d3ae9037c383700487247f600b86c46f7ec",
+      "nodeId": "33:3",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-3",
+      "differentExportPixels": 0,
+      "exportSha256": "3bf5c0246823828539691d832fa7f9617b535c4e215838bc539056e38d8ec85d",
+      "differentMockPixels": 0
+    },
+    {
+      "id": "DS-001",
+      "file": "DS-001.dark.mobile.login.png",
+      "width": 320,
+      "height": 928,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "autentificare",
+      "reference": "review/frontend-login/DS-001.login.mobil.dark.png",
+      "frameName": "DS-001 · Acces · mobil · dark · autentificare",
+      "sha256": "37e7cd28a874f28d2492fa369a8c5a9715dc6cbcc2f51611cb1d2380bda74992",
+      "nodeId": "33:4",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-4",
+      "differentExportPixels": 0,
+      "exportSha256": "3831357d266589298d184a1ff5ee9458c041cddcf18a6119574df64e5aec0ebf",
+      "differentMockPixels": 0
+    },
+    {
+      "id": "DS-001",
+      "file": "DS-001.dark.mobile.png",
+      "width": 320,
+      "height": 1096,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-001.inregistrare.mobil.dark.png",
+      "frameName": "DS-001 · Acces · mobil · dark · implicit",
+      "sha256": "59d26d47deb4ceae38b452bef6bdcfb2b46fb034e6c67beeacb100d0d8390f7c",
+      "nodeId": "33:5",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-5",
+      "differentExportPixels": 0,
+      "exportSha256": "c669d8f5c5f3ac73aa703b9325331967d237f3a5ed2d8fb88233df9c5cebe4f9"
+    },
+    {
+      "id": "DS-001",
+      "file": "DS-001.dark.png",
+      "width": 1440,
+      "height": 1100,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-001.inregistrare.desktop.dark.png",
+      "frameName": "DS-001 · Acces · desktop · dark · implicit",
+      "sha256": "a1b0a64d57af10f2e0434a6c5c4367306e55e2cb024045c208cf58f8af02ff3a",
+      "nodeId": "33:6",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-6",
+      "differentExportPixels": 0,
+      "exportSha256": "48e51bb4cc0fe885d519389dad6e64bdc87f8fa0f5e7131ab41212f17573cc89"
+    },
+    {
+      "id": "DS-001",
+      "file": "DS-001.light.login.png",
+      "width": 1440,
+      "height": 992,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "autentificare",
+      "reference": "review/frontend-login/DS-001.login.desktop.light.png",
+      "frameName": "DS-001 · Acces · desktop · light · autentificare",
+      "sha256": "805febbdb3242ba0066fed7be63e98520afd62dd03ac5abfa888562a859d71d9",
+      "nodeId": "33:7",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-7",
+      "differentExportPixels": 0,
+      "exportSha256": "de205e353ba400f8182c9c419f0d368e44c4b635548412d3cf57b9b710d41451",
+      "differentMockPixels": 0
+    },
+    {
+      "id": "DS-001",
+      "file": "DS-001.light.mobile.login.png",
+      "width": 320,
+      "height": 928,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "autentificare",
+      "reference": "review/frontend-login/DS-001.login.mobil.light.png",
+      "frameName": "DS-001 · Acces · mobil · light · autentificare",
+      "sha256": "85acaa72dbbd553b169cd2ddde0f8d6e41ac23213baee50d0fdf8343bef4efbd",
+      "nodeId": "33:8",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-8",
+      "differentExportPixels": 0,
+      "exportSha256": "b3ce028b0151259f5461860a747fbc048e5e89ac10a5fc9f6bab851c79cf534d",
+      "differentMockPixels": 0
+    },
+    {
+      "id": "DS-001",
+      "file": "DS-001.light.mobile.png",
+      "width": 320,
+      "height": 1096,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-001.inregistrare.mobil.light.png",
+      "frameName": "DS-001 · Acces · mobil · light · implicit",
+      "sha256": "a68b5b5d80fbc944ef85f5856ff919c5af73a36bd5c16e2552c78be4e1b3e34d",
+      "nodeId": "33:9",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-9",
+      "differentExportPixels": 0,
+      "exportSha256": "74f412edbd5a6f7816b078d5e59582d7ea1a434925d6691b7eeb0f502d341877"
+    },
+    {
+      "id": "DS-001",
+      "file": "DS-001.light.png",
+      "width": 1440,
+      "height": 1100,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-001.inregistrare.desktop.light.png",
+      "frameName": "DS-001 · Acces · desktop · light · implicit",
+      "sha256": "d1569f1c5ba8caf8885faeae612af6c863ee799b988d5fe1693d57991dbb33d5",
+      "nodeId": "33:10",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-10",
+      "differentExportPixels": 0,
+      "exportSha256": "08c0305ced778f50c5d176960b0c4819f6d76a6e66d410dd252bd64d2e6df047"
+    },
+    {
+      "id": "DS-002",
+      "file": "DS-002.dark.mobile.png",
+      "width": 320,
+      "height": 2658,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.mobil.dark.png",
+      "frameName": "DS-002 · Profil și disponibilitate · mobil · dark · implicit",
+      "sha256": "801b9517e893a19b45e758134c608de7ec934b5a6c05fb9d0d5383c0fd29260d",
+      "nodeId": "33:11",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-11",
+      "differentExportPixels": 0,
+      "exportSha256": "b064db6a17f1d9bf41ca803ee2df5a781cf89f933b185ba0ed45494ae9656adf"
+    },
+    {
+      "id": "DS-002",
+      "file": "DS-002.dark.png",
+      "width": 1440,
+      "height": 1758,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.desktop.dark.png",
+      "frameName": "DS-002 · Profil și disponibilitate · desktop · dark · implicit",
+      "sha256": "443de694a2bfb25a1137b39081f4374916f71f656d6efad9c691588632e26e91",
+      "nodeId": "33:12",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-12",
+      "differentExportPixels": 0,
+      "exportSha256": "d36ad6c5d43a23da273790a4dd2022683202669b2ab3336fa27f2873af95eaca"
+    },
+    {
+      "id": "DS-002",
+      "file": "DS-002.light.mobile.png",
+      "width": 320,
+      "height": 2658,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.mobil.light.png",
+      "frameName": "DS-002 · Profil și disponibilitate · mobil · light · implicit",
+      "sha256": "a7a4b6a55270900b0c2349f6a441122121acc9348f9eea532a4f0c72987b56b8",
+      "nodeId": "33:13",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-13",
+      "differentExportPixels": 0,
+      "exportSha256": "1db8be01fdc0d26bb5b21b9c1827eef2ecde52dcf1a2628e3e476b0cd16b2d7c"
+    },
+    {
+      "id": "DS-002",
+      "file": "DS-002.light.png",
+      "width": 1440,
+      "height": 1758,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.desktop.light.png",
+      "frameName": "DS-002 · Profil și disponibilitate · desktop · light · implicit",
+      "sha256": "380b1f9130d5fa4b0376c6cce5d3f3b1ffbd14eacf0a79c72ca87f85077baf06",
+      "nodeId": "33:14",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-14",
+      "differentExportPixels": 0,
+      "exportSha256": "937f80d4bff93cce1cb7699b1725ddd2e92b7fe018734c49583ebeadf3000e91"
+    },
+    {
+      "id": "DS-003",
+      "file": "DS-003.dark.mobile.png",
+      "width": 320,
+      "height": 1756,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-003.filtre.mobil.dark.png",
+      "frameName": "DS-003 · Evenimente disponibile · mobil · dark · implicit",
+      "sha256": "acfb52f11858d4bd3dfe586143599b9abc44fc05d8af896f1cc9181160ca4726",
+      "nodeId": "33:15",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-15",
+      "differentExportPixels": 0,
+      "exportSha256": "d995053a26b58bf5c983dd30017866b51b314c47e1601b90bdccd3a085c22190"
+    },
+    {
+      "id": "DS-003",
+      "file": "DS-003.dark.png",
+      "width": 1440,
+      "height": 1531,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-003.filtre.desktop.dark.png",
+      "frameName": "DS-003 · Evenimente disponibile · desktop · dark · implicit",
+      "sha256": "20e11e3113b3c1367bc9956c845490214acb99b15e1d3cbdf5aa3c7b4aaee81c",
+      "nodeId": "33:16",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-16",
+      "differentExportPixels": 0,
+      "exportSha256": "4a4791369c9bdca805d61ceb87169ba4273ab10b8ccc1725034472dbcb2bdbe4"
+    },
+    {
+      "id": "DS-003",
+      "file": "DS-003.light.mobile.png",
+      "width": 320,
+      "height": 1756,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-003.filtre.mobil.light.png",
+      "frameName": "DS-003 · Evenimente disponibile · mobil · light · implicit",
+      "sha256": "0ea0bcc5fcc3053d3db35b92a6fb74b69059a4d17f3850879951dab552857d9f",
+      "nodeId": "33:17",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-17",
+      "differentExportPixels": 0,
+      "exportSha256": "886362c40128d8fb3767af264b4d6e77a69e29e245b3d5610d30d55b981e411a"
+    },
+    {
+      "id": "DS-003",
+      "file": "DS-003.light.png",
+      "width": 1440,
+      "height": 1531,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-003.filtre.desktop.light.png",
+      "frameName": "DS-003 · Evenimente disponibile · desktop · light · implicit",
+      "sha256": "de1bf377658ef511a9b6e54bfd490ad377bc19da6714952c68178b5d132be8e5",
+      "nodeId": "33:18",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-18",
+      "differentExportPixels": 0,
+      "exportSha256": "2d8a58c4d8c2092a66727e7ea8a29ea0820acdf43c29e819926ede9beca2a2d8"
+    },
+    {
+      "id": "DS-004",
+      "file": "DS-004.dark.mobile.png",
+      "width": 320,
+      "height": 2196,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-004.solicitare.mobil.dark.png",
+      "frameName": "DS-004 · Detalii eveniment · mobil · dark · implicit",
+      "sha256": "c137bcdcf9b4139c6e2faf73a3ade8c1fccc3d7f2e94ecc6b1371ece4691714b",
+      "nodeId": "33:19",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-19",
+      "differentExportPixels": 0,
+      "exportSha256": "35f014ae2951974ebc8076eb1465b8348857134062bf50abde7c88d445e5bf33"
+    },
+    {
+      "id": "DS-004",
+      "file": "DS-004.dark.png",
+      "width": 1440,
+      "height": 1463,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-004.solicitare.desktop.dark.png",
+      "frameName": "DS-004 · Detalii eveniment · desktop · dark · implicit",
+      "sha256": "20723672d7af74c9711a40876b25ec12489b6b06601275c978c0a53dbd119501",
+      "nodeId": "33:20",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-20",
+      "differentExportPixels": 0,
+      "exportSha256": "431e7fb866c80682d7885b8447dedd0f49de3cefada639fb530ccf71e749bf49"
+    },
+    {
+      "id": "DS-004",
+      "file": "DS-004.light.mobile.png",
+      "width": 320,
+      "height": 2196,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-004.solicitare.mobil.light.png",
+      "frameName": "DS-004 · Detalii eveniment · mobil · light · implicit",
+      "sha256": "59ee2eaa3e2d408fd79b7ca1d8f8ea9bd9f5e83259c7c3c54a2528f99773a188",
+      "nodeId": "33:21",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-21",
+      "differentExportPixels": 0,
+      "exportSha256": "b5f892a552cecb424e72b73c32164372c46c9ef8a79662c0bea71817df1f5f12"
+    },
+    {
+      "id": "DS-004",
+      "file": "DS-004.light.png",
+      "width": 1440,
+      "height": 1463,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-004.solicitare.desktop.light.png",
+      "frameName": "DS-004 · Detalii eveniment · desktop · light · implicit",
+      "sha256": "41bf6bf99a90ef16784ede87acbe1298f612f10fa26b40127400df360c3ffd78",
+      "nodeId": "33:22",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-22",
+      "differentExportPixels": 0,
+      "exportSha256": "c2ba0b8caf8f2d4be90cd289312aa4cb30a580b3ed5b3487f5a33d31aa112e98"
+    },
+    {
+      "id": "DS-005",
+      "file": "DS-005.dark.camera.png",
+      "width": 1440,
+      "height": 1816,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "scanare cu camera",
+      "reference": "review/frontend/DS-005.camera.desktop.dark.png",
+      "frameName": "DS-005 · Programul meu · desktop · dark · scanare cu camera",
+      "sha256": "f5a1a4eae7de6857cab96b22ef4cb1ebbf8bd9551565aabf594e43e1ae801c53",
+      "nodeId": "33:23",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-23",
+      "differentExportPixels": 0,
+      "exportSha256": "955893104e1c13761e899203a02e8db9d7abf0841ad7f696b1f2cf20c01ee500"
+    },
+    {
+      "id": "DS-005",
+      "file": "DS-005.dark.mobile.camera.png",
+      "width": 320,
+      "height": 1864,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "scanare cu camera",
+      "reference": "review/frontend/DS-005.camera.mobil.dark.png",
+      "frameName": "DS-005 · Programul meu · mobil · dark · scanare cu camera",
+      "sha256": "b25ca079e3b077d7db2485b2198ce97a0c2c2f0833f3ffdfd592768a15c16c46",
+      "nodeId": "33:24",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-24",
+      "differentExportPixels": 0,
+      "exportSha256": "e12b708b6b22bf2a277abb5b3bba051e8497548f59306e1e42a0274fda9e4d3d"
+    },
+    {
+      "id": "DS-005",
+      "file": "DS-005.dark.mobile.png",
+      "width": 320,
+      "height": 1864,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "DS-005.dark.mobile.png",
+      "frameName": "DS-005 · Programul meu · mobil · dark · implicit",
+      "sha256": "1576f8ec6fe6bed79fbe828b72931f3485b58dcd8b34e3aeffdb5beac5a2c752",
+      "nodeId": "33:25",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-25",
+      "differentExportPixels": 0,
+      "exportSha256": "f355f28a0513bf000bedb39ee6657d39764ad48b7b34156e1f3b7d6256d642c5"
+    },
+    {
+      "id": "DS-005",
+      "file": "DS-005.dark.png",
+      "width": 1440,
+      "height": 1816,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "DS-005.dark.png",
+      "frameName": "DS-005 · Programul meu · desktop · dark · implicit",
+      "sha256": "30b26e6c02d878c0d94d9ee0d102c4692e1e260252b32a8b221daa12dcd14531",
+      "nodeId": "33:26",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-26",
+      "differentExportPixels": 0,
+      "exportSha256": "2d3483cb8a3dce9790aa9b817d82a202c0da7b29d4de1c05f1faf5c056fcbae6"
+    },
+    {
+      "id": "DS-005",
+      "file": "DS-005.light.camera.png",
+      "width": 1440,
+      "height": 1816,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "scanare cu camera",
+      "reference": "review/frontend/DS-005.camera.desktop.light.png",
+      "frameName": "DS-005 · Programul meu · desktop · light · scanare cu camera",
+      "sha256": "70b3a0a3c99c394e9b9e74b89d45fda8287969276e4e86863623b82ea7293137",
+      "nodeId": "33:27",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-27",
+      "differentExportPixels": 0,
+      "exportSha256": "ae1b462c5125e3fd6fa9f6473bd5a7724489de06f920b2d06fc3f8f445b516cc"
+    },
+    {
+      "id": "DS-005",
+      "file": "DS-005.light.mobile.camera.png",
+      "width": 320,
+      "height": 1864,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "scanare cu camera",
+      "reference": "review/frontend/DS-005.camera.mobil.light.png",
+      "frameName": "DS-005 · Programul meu · mobil · light · scanare cu camera",
+      "sha256": "e7997cf1c27bc59b18e998b3640d29b4d652a387bfad7d7e649e2323097fec0c",
+      "nodeId": "33:28",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-28",
+      "differentExportPixels": 0,
+      "exportSha256": "a4c6d817b78048b6aa0160eb924aba32496da56cd34a79468aad88e9f6c8198a"
+    },
+    {
+      "id": "DS-005",
+      "file": "DS-005.light.mobile.png",
+      "width": 320,
+      "height": 1864,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "DS-005.light.mobile.png",
+      "frameName": "DS-005 · Programul meu · mobil · light · implicit",
+      "sha256": "f1e7dc72c3172f322dcf9180358ee59fbbbc26130313e62b1cda4480ecfb03f4",
+      "nodeId": "33:29",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-29",
+      "differentExportPixels": 0,
+      "exportSha256": "95d32bc4634ae31df5009520f2c81476843668d800d7703ea864b5cd5beb8a32"
+    },
+    {
+      "id": "DS-005",
+      "file": "DS-005.light.png",
+      "width": 1440,
+      "height": 1816,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "DS-005.light.png",
+      "frameName": "DS-005 · Programul meu · desktop · light · implicit",
+      "sha256": "371bba708e7aa8951200a70ede6bcc1dee59d62fc81879ba7481ae13f3f21dc5",
+      "nodeId": "33:30",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-30",
+      "differentExportPixels": 0,
+      "exportSha256": "e05e32241c1b1e72c53c142ff810c93c7a426b8cf2739ad14bcfb039b84e82cc"
+    },
+    {
+      "id": "DS-006",
+      "file": "DS-006.dark.mobile.png",
+      "width": 320,
+      "height": 836,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.mobil.dark.png",
+      "frameName": "DS-006 · Ore și adeverințe · mobil · dark · implicit",
+      "sha256": "807ec4e2a19e2be77d6ea220e69d1ccf6c26bd8ae4fe499b290cb6b247353335",
+      "nodeId": "33:31",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-31",
+      "differentExportPixels": 0,
+      "exportSha256": "4b3f19741941c39d11226e4d0bfd71ba446fdc778b55fecd29e8efd3edef8295"
+    },
+    {
+      "id": "DS-006",
+      "file": "DS-006.dark.png",
+      "width": 1440,
+      "height": 900,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.desktop.dark.png",
+      "frameName": "DS-006 · Ore și adeverințe · desktop · dark · implicit",
+      "sha256": "ec9fa1321274d5309c2170afa7e1d8ce0fdf8b3e61be7b330a93ddd1b80e73ae",
+      "nodeId": "33:32",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-32",
+      "differentExportPixels": 0,
+      "exportSha256": "c8d46479316bc821dd56cce38925abea5071b30fc716f1f8c98facca323cea83"
+    },
+    {
+      "id": "DS-006",
+      "file": "DS-006.light.mobile.png",
+      "width": 320,
+      "height": 836,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.mobil.light.png",
+      "frameName": "DS-006 · Ore și adeverințe · mobil · light · implicit",
+      "sha256": "23027b4e9ab7efaccf8c2eed55f4244ab066ea6e44d1d53f24fb7867024d9d4d",
+      "nodeId": "33:33",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-33",
+      "differentExportPixels": 0,
+      "exportSha256": "8afec63a626a3630887f357cd7c6b8f4379df0a335058be97f27c314504141ab"
+    },
+    {
+      "id": "DS-006",
+      "file": "DS-006.light.png",
+      "width": 1440,
+      "height": 900,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.desktop.light.png",
+      "frameName": "DS-006 · Ore și adeverințe · desktop · light · implicit",
+      "sha256": "881aeab0615ddcd7178104e631d58da1ba2f3c2686a1655f520ee64bc0e531cf",
+      "nodeId": "33:34",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-34",
+      "differentExportPixels": 0,
+      "exportSha256": "a2df81b2fd31dfabda3d7ba31e0f701bf37e92f73c71a5f31495d7382ad8ced3"
+    },
+    {
+      "id": "DS-007",
+      "file": "DS-007.dark.anunt.png",
+      "width": 1440,
+      "height": 1119,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "publicare anunț",
+      "reference": "review/frontend/DS-007.anunt.desktop.dark.png",
+      "frameName": "DS-007 · Mesaje · desktop · dark · publicare anunț",
+      "sha256": "4ea02211f5aa1aab5cebf89c106ad94406b2f88c6ab17b2a293fb8bca32ca5b8",
+      "nodeId": "33:35",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-35",
+      "differentExportPixels": 0,
+      "exportSha256": "11132bbb72d25566c5935b00f9c10d0a0180013292d53e659b73b8f13e6a0492"
+    },
+    {
+      "id": "DS-007",
+      "file": "DS-007.dark.fir.png",
+      "width": 1440,
+      "height": 911,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "fir deschis",
+      "reference": "review/frontend/DS-007.conversatii.desktop.dark.png",
+      "frameName": "DS-007 · Mesaje · desktop · dark · fir deschis",
+      "sha256": "cc8862912bd1bc7a32c1dff844d31c5c9f0dd05c09700153ddbaa52bed5cb9f8",
+      "nodeId": "33:36",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-36",
+      "differentExportPixels": 0,
+      "exportSha256": "1e68003b0e24ec674ae00f3a38dec7ed6a763c8359f5e6a37efaa322b6bf29b1"
+    },
+    {
+      "id": "DS-007",
+      "file": "DS-007.dark.mobile.anunt.png",
+      "width": 320,
+      "height": 1259,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "publicare anunț",
+      "reference": "review/frontend/DS-007.anunt.mobil.dark.png",
+      "frameName": "DS-007 · Mesaje · mobil · dark · publicare anunț",
+      "sha256": "e073a5651481dabe07e738da082b3fca1b90efa8e080a05a5ab75918767c3220",
+      "nodeId": "33:37",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-37",
+      "differentExportPixels": 0,
+      "exportSha256": "1e0fac52684d76ce8b4e9f20bfd4b0d64d87a81dd316674e3fd2098f47691886"
+    },
+    {
+      "id": "DS-007",
+      "file": "DS-007.dark.mobile.fir.png",
+      "width": 320,
+      "height": 1079,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "fir deschis",
+      "reference": "review/frontend/DS-007.fir.mobil.dark.png",
+      "frameName": "DS-007 · Mesaje · mobil · dark · fir deschis",
+      "sha256": "389c74f728e796cd7fe8d9830b0a5e073960d12892a813b51a77ff195af2bf54",
+      "nodeId": "33:38",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-38",
+      "differentExportPixels": 0,
+      "exportSha256": "921b9cc71df39a979a1a0df18f91eae191ca0a892d9ad71da11860fe96780e0a"
+    },
+    {
+      "id": "DS-007",
+      "file": "DS-007.dark.mobile.png",
+      "width": 320,
+      "height": 720,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-007.conversatii.mobil.dark.png",
+      "frameName": "DS-007 · Mesaje · mobil · dark · implicit",
+      "sha256": "35273cc5e6a5fd9954d2c873fcb2468f83c41cfe6029dd423b1f6c92d58d03be",
+      "nodeId": "33:39",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-39",
+      "differentExportPixels": 0,
+      "exportSha256": "3f9e3391a0b5d3fa568ee57dd1f24684c07f62905b043ea58a5edaaaa06c5e74"
+    },
+    {
+      "id": "DS-007",
+      "file": "DS-007.dark.png",
+      "width": 1440,
+      "height": 911,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-007.conversatii.desktop.dark.png",
+      "frameName": "DS-007 · Mesaje · desktop · dark · implicit",
+      "sha256": "cc8862912bd1bc7a32c1dff844d31c5c9f0dd05c09700153ddbaa52bed5cb9f8",
+      "nodeId": "33:40",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-40",
+      "differentExportPixels": 0,
+      "exportSha256": "1e68003b0e24ec674ae00f3a38dec7ed6a763c8359f5e6a37efaa322b6bf29b1"
+    },
+    {
+      "id": "DS-007",
+      "file": "DS-007.light.anunt.png",
+      "width": 1440,
+      "height": 1119,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "publicare anunț",
+      "reference": "review/frontend/DS-007.anunt.desktop.light.png",
+      "frameName": "DS-007 · Mesaje · desktop · light · publicare anunț",
+      "sha256": "5c74f80af721389a1349d00fb64795618d589228169a84abf7d78eefbd241608",
+      "nodeId": "33:41",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-41",
+      "differentExportPixels": 0,
+      "exportSha256": "5da07ece7f4a0ebbe21ab8b6d6564377929becb95fa9da3901399d8b877bc9f9"
+    },
+    {
+      "id": "DS-007",
+      "file": "DS-007.light.fir.png",
+      "width": 1440,
+      "height": 911,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "fir deschis",
+      "reference": "review/frontend/DS-007.conversatii.desktop.light.png",
+      "frameName": "DS-007 · Mesaje · desktop · light · fir deschis",
+      "sha256": "c49f90963183e78dda4bb657f7bcd6a520c7a5849c0daf75cd7f71dd9531dda4",
+      "nodeId": "33:42",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-42",
+      "differentExportPixels": 0,
+      "exportSha256": "ff691375a6fb32b9c60a581e391dd35309eb20fc98c8290410d195b1007febda"
+    },
+    {
+      "id": "DS-007",
+      "file": "DS-007.light.mobile.anunt.png",
+      "width": 320,
+      "height": 1259,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "publicare anunț",
+      "reference": "review/frontend/DS-007.anunt.mobil.light.png",
+      "frameName": "DS-007 · Mesaje · mobil · light · publicare anunț",
+      "sha256": "c7d505a01f233b97eb217b1754f35c0e4e8ee70106cd90207f21fe7053cfa155",
+      "nodeId": "33:43",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-43",
+      "differentExportPixels": 0,
+      "exportSha256": "9c3cc8f53abefe323035859deefe08bce20226c22e577d958ee3995f416d4e4c"
+    },
+    {
+      "id": "DS-007",
+      "file": "DS-007.light.mobile.fir.png",
+      "width": 320,
+      "height": 1079,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "fir deschis",
+      "reference": "review/frontend/DS-007.fir.mobil.light.png",
+      "frameName": "DS-007 · Mesaje · mobil · light · fir deschis",
+      "sha256": "c1d16a2d3e89a31020ca2a154d4d5b0d65c06322406306a076898d91e38b0324",
+      "nodeId": "33:44",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-44",
+      "differentExportPixels": 0,
+      "exportSha256": "6f9c9f5598f0d7b8c4909ac005693142803e6f728372cb4b52059fd00c4ba3ef"
+    },
+    {
+      "id": "DS-007",
+      "file": "DS-007.light.mobile.png",
+      "width": 320,
+      "height": 720,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-007.conversatii.mobil.light.png",
+      "frameName": "DS-007 · Mesaje · mobil · light · implicit",
+      "sha256": "9b5f0d5358d076fc087533ddefdd74c3f0d634d326df0982078a579f148c07ae",
+      "nodeId": "33:45",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-45",
+      "differentExportPixels": 0,
+      "exportSha256": "bf5cdc5c540d21ccf22ef60a56dc27a9d52eb2c150912005cd8f010ceddd8cc7"
+    },
+    {
+      "id": "DS-007",
+      "file": "DS-007.light.png",
+      "width": 1440,
+      "height": 911,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-007.conversatii.desktop.light.png",
+      "frameName": "DS-007 · Mesaje · desktop · light · implicit",
+      "sha256": "c49f90963183e78dda4bb657f7bcd6a520c7a5849c0daf75cd7f71dd9531dda4",
+      "nodeId": "33:46",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-46",
+      "differentExportPixels": 0,
+      "exportSha256": "ff691375a6fb32b9c60a581e391dd35309eb20fc98c8290410d195b1007febda"
+    },
+    {
+      "id": "DS-008",
+      "file": "DS-008.dark.mobile.png",
+      "width": 320,
+      "height": 1207,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.mobil.dark.png",
+      "frameName": "DS-008 · Evenimente gestionate · mobil · dark · implicit",
+      "sha256": "4635947cfd6b67f22e99186566fb79aba054510b2bd29af67251d1ab83b75cd3",
+      "nodeId": "33:47",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-47",
+      "differentExportPixels": 0,
+      "exportSha256": "ebe584a77918a969b21c13d837e08c5ed23e96039c256126025644a8fb4b60a5"
+    },
+    {
+      "id": "DS-008",
+      "file": "DS-008.dark.png",
+      "width": 1440,
+      "height": 900,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.desktop.dark.png",
+      "frameName": "DS-008 · Evenimente gestionate · desktop · dark · implicit",
+      "sha256": "d06d2f0fa73d1d92d8b83cf76ca365dd4965b4ff23db311ebd1fdf3607812a54",
+      "nodeId": "33:48",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-48",
+      "differentExportPixels": 0,
+      "exportSha256": "ecaf3c1573f07775031e5965ebccf53bb2c4cdcc08037073800530f943725ab6"
+    },
+    {
+      "id": "DS-008",
+      "file": "DS-008.light.mobile.png",
+      "width": 320,
+      "height": 1207,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.mobil.light.png",
+      "frameName": "DS-008 · Evenimente gestionate · mobil · light · implicit",
+      "sha256": "b45079197882d1861ce56f5c7bb591c3987f7e947bee6ff2d1036c3282b463ed",
+      "nodeId": "33:49",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-49",
+      "differentExportPixels": 0,
+      "exportSha256": "d1b59a03aa39e1c243e1deb4e66a0d748db2189b9b6918b89b0964ef17ce8561"
+    },
+    {
+      "id": "DS-008",
+      "file": "DS-008.light.png",
+      "width": 1440,
+      "height": 900,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.desktop.light.png",
+      "frameName": "DS-008 · Evenimente gestionate · desktop · light · implicit",
+      "sha256": "18baaa079975460408353c88fae7cc5b21671e9ea8e32f68a99e9e51b0f000cc",
+      "nodeId": "33:50",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-50",
+      "differentExportPixels": 0,
+      "exportSha256": "e31aae6083e65cdf4c49266596246bd86b1e2b5d6d7aeb42f122b8cb0ecb1889"
+    },
+    {
+      "id": "DS-009",
+      "file": "DS-009.dark.mobile.png",
+      "width": 320,
+      "height": 1372,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.mobil.dark.png",
+      "frameName": "DS-009 · Solicitări și repartizări · mobil · dark · implicit",
+      "sha256": "6879745e82ff31e4613a991341e52386a964827e22f9e8d773a729316ae3c42e",
+      "nodeId": "33:51",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-51",
+      "differentExportPixels": 0,
+      "exportSha256": "cef158cf54c45d61f958c1123697a06c2a47f52c422af295cd4e23e194a05893"
+    },
+    {
+      "id": "DS-009",
+      "file": "DS-009.dark.png",
+      "width": 1440,
+      "height": 908,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.desktop.dark.png",
+      "frameName": "DS-009 · Solicitări și repartizări · desktop · dark · implicit",
+      "sha256": "9fa9432a0d88c8081f9b3f3f1794bfd3ae1bf652639ce9551a4e59c4155ae198",
+      "nodeId": "33:52",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-52",
+      "differentExportPixels": 0,
+      "exportSha256": "c6fb5200fb3540b8e09de602991df23e5ba8a0736d1943ed920dffca60eb4572"
+    },
+    {
+      "id": "DS-009",
+      "file": "DS-009.light.mobile.png",
+      "width": 320,
+      "height": 1372,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.mobil.light.png",
+      "frameName": "DS-009 · Solicitări și repartizări · mobil · light · implicit",
+      "sha256": "cf01380dd0ba94160eb3fe652f9d1845dd4a2e307d7826d15fc4f03e3ba5ddf2",
+      "nodeId": "33:53",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-53",
+      "differentExportPixels": 0,
+      "exportSha256": "68266bbc51711826d9e1b3217bec6dd77cea51f036ce4abab75af95dce70479c"
+    },
+    {
+      "id": "DS-009",
+      "file": "DS-009.light.png",
+      "width": 1440,
+      "height": 908,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.desktop.light.png",
+      "frameName": "DS-009 · Solicitări și repartizări · desktop · light · implicit",
+      "sha256": "c1a25dc278cdeed125bb502d696e82605590975eeb59a9ddfeac193dbc257f30",
+      "nodeId": "33:54",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-54",
+      "differentExportPixels": 0,
+      "exportSha256": "ae587f134179da0792ca71d058fd64ad3dc8113ec9da52ef1919d4043eb23deb"
+    },
+    {
+      "id": "DS-010",
+      "file": "DS-010.dark.confirmare.png",
+      "width": 1440,
+      "height": 900,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "confirmare la locație",
+      "reference": "review/frontend/DS-010.confirmare.desktop.dark.png",
+      "frameName": "DS-010 · Prezență în timp real · desktop · dark · confirmare la locație",
+      "sha256": "48b10b955c5b4df55910b735196a21b873b56fa1a6214a270978cfaa90679250",
+      "nodeId": "33:55",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-55",
+      "differentExportPixels": 0,
+      "exportSha256": "cf525dd5ab9801a65b0f874c407b31136ebefd4f595212050dec83b6676e5394"
+    },
+    {
+      "id": "DS-010",
+      "file": "DS-010.dark.mobile.confirmare.png",
+      "width": 320,
+      "height": 1504,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "confirmare la locație",
+      "reference": "review/frontend/DS-010.confirmare.mobil.dark.png",
+      "frameName": "DS-010 · Prezență în timp real · mobil · dark · confirmare la locație",
+      "sha256": "2e365dd732ae655e5921a996cb401d2421ee469b319bff946e669356dfdf3cf9",
+      "nodeId": "33:56",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-56",
+      "differentExportPixels": 0,
+      "exportSha256": "5327d8166eb779c59ccf75279db7d587656ad4926164a0cd0327e12ae1243006"
+    },
+    {
+      "id": "DS-010",
+      "file": "DS-010.dark.mobile.png",
+      "width": 320,
+      "height": 1504,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-010.live.mobil.dark.png",
+      "frameName": "DS-010 · Prezență în timp real · mobil · dark · implicit",
+      "sha256": "6523a7877721377a5c23e369201effd7c66669981f410a40ec8aa7d12b57fb43",
+      "nodeId": "33:57",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-57",
+      "differentExportPixels": 0,
+      "exportSha256": "6466acb60fdc3c34efc10c02610828fa37b61ab0979e13ebc9035f0f6031a3a9"
+    },
+    {
+      "id": "DS-010",
+      "file": "DS-010.dark.png",
+      "width": 1440,
+      "height": 900,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-010.live.desktop.dark.png",
+      "frameName": "DS-010 · Prezență în timp real · desktop · dark · implicit",
+      "sha256": "0c857f341007863bb8ce56fc4ec1bf65859ff1b70db24ade566932f7fbe1c617",
+      "nodeId": "33:58",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-58",
+      "differentExportPixels": 0,
+      "exportSha256": "2a7320a9cc8508124ae9f4dead71c989ff39ad42e1a01f9ccd3eb6bc0ba02fda"
+    },
+    {
+      "id": "DS-010",
+      "file": "DS-010.light.confirmare.png",
+      "width": 1440,
+      "height": 900,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "confirmare la locație",
+      "reference": "review/frontend/DS-010.confirmare.desktop.light.png",
+      "frameName": "DS-010 · Prezență în timp real · desktop · light · confirmare la locație",
+      "sha256": "095858e4a555dafa1c350cd14f8652d142e60e077bf5684a962caca3af6a01a8",
+      "nodeId": "33:59",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-59",
+      "differentExportPixels": 0,
+      "exportSha256": "b3f3316d070cdb49e1d4987f3514e9260ed0e1a0961fbe71c4ca2156bf6e5e55"
+    },
+    {
+      "id": "DS-010",
+      "file": "DS-010.light.mobile.confirmare.png",
+      "width": 320,
+      "height": 1504,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "confirmare la locație",
+      "reference": "review/frontend/DS-010.confirmare.mobil.light.png",
+      "frameName": "DS-010 · Prezență în timp real · mobil · light · confirmare la locație",
+      "sha256": "e6f39c0af2b5eb25fd9ff0b77ba134097ecae900e841c8cb21a28a186046b245",
+      "nodeId": "33:60",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-60",
+      "differentExportPixels": 0,
+      "exportSha256": "24a818c4784f3017aa36809152c92b518c6f91a566382325cf74e32b4bdc541a"
+    },
+    {
+      "id": "DS-010",
+      "file": "DS-010.light.mobile.png",
+      "width": 320,
+      "height": 1504,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-010.live.mobil.light.png",
+      "frameName": "DS-010 · Prezență în timp real · mobil · light · implicit",
+      "sha256": "cc8e4a63f21e2025bc5533aa016b370ffb02a5d9ae9ea4e76b96f42536b6d77c",
+      "nodeId": "33:61",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-61",
+      "differentExportPixels": 0,
+      "exportSha256": "990aede725405b83e3b12c13290fff55d34a64f0d3eb5adb92ccf5170e54ec51"
+    },
+    {
+      "id": "DS-010",
+      "file": "DS-010.light.png",
+      "width": 1440,
+      "height": 900,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-010.live.desktop.light.png",
+      "frameName": "DS-010 · Prezență în timp real · desktop · light · implicit",
+      "sha256": "9c82d00e032edb30441316e8e52c097a868019c4048d91133c6c3ef2606c24b4",
+      "nodeId": "33:62",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-62",
+      "differentExportPixels": 0,
+      "exportSha256": "30297a903732e087681a5ffbe2557e5beaa7e9649939c311e03c11a016a723f2"
+    },
+    {
+      "id": "DS-011",
+      "file": "DS-011.dark.mobile.png",
+      "width": 320,
+      "height": 1473,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.mobil.dark.png",
+      "frameName": "DS-011 · Utilizatori și permisiuni · mobil · dark · implicit",
+      "sha256": "0915b9a695a794c84cb3b4dbc15727afd9ade83a6827b3bda5dae54133ae9d95",
+      "nodeId": "33:63",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-63",
+      "differentExportPixels": 0,
+      "exportSha256": "121b2dba84f0239dbf0c1bc519148957665aa9af5ec4f4e37affd500df7fbfd2"
+    },
+    {
+      "id": "DS-011",
+      "file": "DS-011.dark.png",
+      "width": 1440,
+      "height": 1044,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.desktop.dark.png",
+      "frameName": "DS-011 · Utilizatori și permisiuni · desktop · dark · implicit",
+      "sha256": "08a00ab5219daf1fc6865e5f6d864d1baedc4ceed8dce923267eb739f0fb719e",
+      "nodeId": "33:64",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-64",
+      "differentExportPixels": 0,
+      "exportSha256": "6206ffb1870a898dc510614d67e3d627597e81929cb77b519970709481f1f9bd"
+    },
+    {
+      "id": "DS-011",
+      "file": "DS-011.light.mobile.png",
+      "width": 320,
+      "height": 1473,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.mobil.light.png",
+      "frameName": "DS-011 · Utilizatori și permisiuni · mobil · light · implicit",
+      "sha256": "d357827f4a3a9d527eff36816dabf126e2e8fe9b57742263035ff53444cb8b44",
+      "nodeId": "33:65",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-65",
+      "differentExportPixels": 0,
+      "exportSha256": "5a0d4ce942cf5539578a9d1434900b4657c4f7f40d96a5c19b2e5f17d6bd59a6"
+    },
+    {
+      "id": "DS-011",
+      "file": "DS-011.light.png",
+      "width": 1440,
+      "height": 1044,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.desktop.light.png",
+      "frameName": "DS-011 · Utilizatori și permisiuni · desktop · light · implicit",
+      "sha256": "1f84a12d510ea8303af4c35cde1501ec3e2b08e1abc4b62546ea862181bee7cf",
+      "nodeId": "33:66",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-66",
+      "differentExportPixels": 0,
+      "exportSha256": "204a764a8623abc37fba44d5c82713ec72a7009d8fb5b7422e074fd3ddcfae63"
+    },
+    {
+      "id": "DS-012",
+      "file": "DS-012.dark.mobile.png",
+      "width": 320,
+      "height": 1060,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "dark",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.mobil.dark.png",
+      "frameName": "DS-012 · Administrare · mobil · dark · implicit",
+      "sha256": "52c2329e44b09647522f0b92dabd40f47082d3015eed5f35f0b199fd5056fe76",
+      "nodeId": "33:67",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-67",
+      "differentExportPixels": 0,
+      "exportSha256": "e4f941bd3b226913ca42d37c8481ea5c7554925b06f9f6ca988b2c4659ee8423"
+    },
+    {
+      "id": "DS-012",
+      "file": "DS-012.dark.png",
+      "width": 1440,
+      "height": 980,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "dark",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.desktop.dark.png",
+      "frameName": "DS-012 · Administrare · desktop · dark · implicit",
+      "sha256": "3c4bb015b36a956dac4d12ad673062bf103f93cfc358ef185ee23e3b1d243b8a",
+      "nodeId": "33:68",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-68",
+      "differentExportPixels": 0,
+      "exportSha256": "6eaac8bc3a8b41398722b23f88ea7a835a8d152942ff02c5846f697db487dbce"
+    },
+    {
+      "id": "DS-012",
+      "file": "DS-012.light.mobile.png",
+      "width": 320,
+      "height": 1060,
+      "viewport": {
+        "width": 320,
+        "height": 720
+      },
+      "theme": "light",
+      "mode": "mobil",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.mobil.light.png",
+      "frameName": "DS-012 · Administrare · mobil · light · implicit",
+      "sha256": "7747d941ffedcf08c241c42a1550a974c9d67c4746e67979da3a9263e44ed8b0",
+      "nodeId": "33:69",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-69",
+      "differentExportPixels": 0,
+      "exportSha256": "32250660f01c02432a7fa809e2b572094a2938c70fbee93aa9719c1ca5c17178"
+    },
+    {
+      "id": "DS-012",
+      "file": "DS-012.light.png",
+      "width": 1440,
+      "height": 980,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "theme": "light",
+      "mode": "desktop",
+      "state": "implicit",
+      "reference": "review/frontend/DS-013.lista.desktop.light.png",
+      "frameName": "DS-012 · Administrare · desktop · light · implicit",
+      "sha256": "fc72f491e1e5729cf33824ae18636cb3985d579fd84119a8513b7e54bc8f67e0",
+      "nodeId": "33:70",
+      "frameUrl": "https://www.figma.com/design/QAC75bztvLOiXcU7oKRHEe?node-id=33-70",
+      "differentExportPixels": 0,
+      "exportSha256": "71ee8fc035e8d52aa68a67612b2da7d7dc69932c2fcc5112abceea37ba6dfa6a"
+    }
+  ]
+}

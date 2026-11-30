@@ -290,3 +290,26 @@ test('reservation counts supplied in the planning transaction guard capacity and
   await expect(planning.saveShift(coordinator.raw, id, { endsAt: new Date(stamp('14:30')) }, shiftId))
     .rejects.toMatchObject({ status: 409 });
 });
+
+test('catalog projects anonymous capacity without changing the published-event contract', async () => {
+  const coordinator = await testDb.account('COORDINATOR');
+  const { path, id, position } = await fullDraft(coordinator);
+  await status(null, `/events/catalog/${id}`, 'GET', undefined, 404);
+  await status(coordinator, `${path}/publish`, 'POST', {}, 204);
+  const view = await testDb.json(`/events/catalog/${id}`);
+  expect(view).toMatchObject({ id, available: true, shifts: [{ available: true, roles: [
+    { id: role, available: true, tasks: 'Sarcini sintetice' },
+  ] }] });
+  const account = await testDb.account('VOLUNTEER');
+  const request = await testDb.db.participationRequest.create({ data: { accountId: account.id, eventId: id } });
+  const row = await write(coordinator, position, 'PUT', { capacity: 1 });
+  await testDb.db.participationPlacement.create({ data: {
+    requestId: request.id, positionId: row.id, proposedBy: coordinator.id, state: 'CONFIRMED',
+  } });
+  const items = await testDb.json('/events/catalog');
+  expect(items.find((item) => item.id === id)).toMatchObject({ available: false, shifts: [
+    { available: false, roles: [{ id: role, available: false }] },
+  ] });
+  expect(JSON.stringify(items)).not.toContain(account.id);
+  expect(await testDb.json(`/events/${id}`)).not.toHaveProperty('available');
+});

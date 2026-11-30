@@ -44,6 +44,15 @@ const publicEvent = bodySchema({
   id, title: string, description: string, shifts: { type: 'array', items: publicShift },
 }, ['id', 'title', 'description', 'shifts']);
 
+const catalogRole = bodySchema({ ...publicRole.properties, tasks: nullableString, available: { type: 'boolean' } },
+  [...publicRole.required!, 'tasks', 'available']);
+const catalogShift = bodySchema({
+  ...publicShift.properties, available: { type: 'boolean' }, roles: arrayOf(catalogRole),
+}, [...publicShift.required!, 'available']);
+const catalogEvent = bodySchema({
+  ...publicEvent.properties, shifts: arrayOf(catalogShift), available: { type: 'boolean' }, demonstration: { type: 'boolean' },
+}, [...publicEvent.required!, 'available', 'demonstration']);
+
 const staffSummary = bodySchema({
   id, title: nullableString, description: nullableString, publishedAt: nullableDateTime,
 }, ['id', 'title', 'description', 'publishedAt']);
@@ -100,6 +109,21 @@ export class EventsController {
   @ApiResponse({ status: 200, schema: { type: 'array', items: publicEvent } })
   list() {
     return this.planning.published();
+  }
+
+  @Get('catalog')
+  @ApiOperation({ summary: 'Read anonymous public event availability.' })
+  @ApiResponse({ status: 200, schema: arrayOf(catalogEvent) })
+  catalog() {
+    return this.planning.catalog();
+  }
+
+  @Get('catalog/:eventId')
+  @ApiOperation({ summary: 'Read the public event and availability of its shifts and roles.' })
+  @ApiResponse({ status: 200, schema: catalogEvent })
+  @ApiResponse({ status: 404 })
+  catalogDetail(@Param('eventId') eventId: string) {
+    return this.planning.catalog(accountId(eventId));
   }
 
   @Get(':eventId')

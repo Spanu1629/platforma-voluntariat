@@ -4,7 +4,7 @@ import {
 } from '@nestjs/common';
 import { ApiBody, ApiHeader, ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { certificatePdf, documentNumber, type PdfKind } from '../documents/certificate-pdf';
+import { certificatePdf, documentNumber, officialTemplateVersion, type PdfKind } from '../documents/certificate-pdf';
 import type { CertificateSnapshot } from '../documents/certificate-source';
 import { documentScope } from '../documents/documents-access';
 import { localDate, parseCalendarDate } from '../eligibility/eligibility-rules';
@@ -83,6 +83,29 @@ export class PrivacyEvidenceController {
     return this.db.$transaction(async (tx) => {
       await documentScope(tx, this.identity, token(request), eventId, [], ['ADMIN']);
       return tx.$queryRaw`SELECT * FROM public.privacy_archive_list(${eventId}::uuid)`;
+    });
+  }
+
+  @Get('archive/references')
+  @ApiOperation({ summary: 'Discover references for downloadable official archive PDFs in the assigned event.' })
+  @ApiResponse({ status: 200, description: 'Archive and issue identifiers and official document numbers only.' })
+  references(@Req() request: Request, @Param('eventId') event: string) {
+    const eventId = accountId(event);
+    return this.db.$transaction(async (tx) => {
+      await documentScope(tx, this.identity, token(request), eventId, [], ['ADMIN', 'COORDINATOR']);
+      const rows = await tx.$queryRaw<Array<Pick<ArchiveIssue, 'id' | 'mode' | 'series' | 'number' | 'templateVersion'> & { archiveId: string }>>`
+        SELECT archive.id AS "archiveId", issue.id, issue.mode, issue.series, issue.number, issue."templateVersion"
+        FROM public.privacy_archive_list(${eventId}::uuid) archive
+        CROSS JOIN LATERAL pg_catalog.jsonb_to_recordset(
+          CASE WHEN pg_catalog.jsonb_typeof(public.privacy_archive_read(${eventId}::uuid, archive.id)->'issues') = 'array'
+            THEN public.privacy_archive_read(${eventId}::uuid, archive.id)->'issues'
+            ELSE '[]'::jsonb END
+        ) AS issue(id uuid, mode text, series text, number integer, "templateVersion" integer, "canceledAt" text, snapshot jsonb)
+        WHERE issue.mode = 'OFFICIAL' AND issue."templateVersion" = ${officialTemplateVersion} AND issue."canceledAt" IS NULL
+          AND pg_catalog.jsonb_typeof(issue.snapshot->'official') = 'object'
+        ORDER BY archive."archivedAt" DESC, archive.id, issue.number
+      `;
+      return rows.map(({ archiveId, ...row }) => ({ archiveId, issueId: row.id, documentNumber: documentNumber(row) }));
     });
   }
 

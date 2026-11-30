@@ -209,7 +209,8 @@ test('delivery retries keep the original payload and route unsafe retries to man
       actual.push(message);
       throw new Error('The transport acknowledged the request but no local receipt was saved.');
     });
-    const now = new Date();
+    // Publication uses the PostgreSQL clock, which can lead the container clock.
+    const now = new Date(Math.max(Date.now(), +row.availableAt));
     await Promise.all([worker.deliverNext(now), worker.deliverNext(now)]);
     expect(actual).toHaveLength(1);
     expect((await fixtures.db.announcementRecipient.findUniqueOrThrow({ where })).emailState).toBe('PENDING');
@@ -338,6 +339,12 @@ test('organization announcements exclude unapproved and foreign accounts and exp
   }
   const queue = `/messaging/announcements/${publication.id}/deliveries`;
   expect((await fixtures.request(queue, { actor: data.coordinator })).status).toBe(404);
+  expect((await fixtures.request('/messaging/announcements', { actor: data.volunteer })).status).toBe(403);
+  const visibleToAdmin = await fixtures.json('/messaging/announcements', { actor: data.admin });
+  const visibleToCoordinator = await fixtures.json('/messaging/announcements', { actor: data.coordinator });
+  expect(visibleToAdmin.items.some(({ id }) => id === publication.id)).toBe(true);
+  expect(visibleToCoordinator.items.some(({ id }) => id === publication.id)).toBe(false);
+
   const inbox = await fixtures.json('/messaging/inbox', { actor: data.volunteer });
   expect(inbox.items).toEqual([expect.objectContaining({ title: 'Text propriu', text: 'Conținut neschimbat' })]);
   const expired = new Date(Date.now() - 91 * DAY);

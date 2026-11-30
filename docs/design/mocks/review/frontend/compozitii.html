@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ro" data-ui="DS-013">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compoziții comune · VolunTrack</title>
+  <link rel="stylesheet" href="review.css">
+  <script src="review.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#page-title">Sari la conținut</a>
+  <header class="site-header">
+    <div class="layout topbar">
+      <a href="../../approved/DS-003.html" class="brand"><span class="brand-icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#heart"/></svg></span>VolunTrack</a>
+
+      <div class="topbar-controls">
+        <button type="button" class="button" id="theme" aria-label="Temă întunecată"><svg class="icon" aria-hidden="true"><use href="icons.svg#moon"/></svg><span class="control-label">Temă întunecată</span></button>
+      </div>
+    </div>
+  </header>
+  <main>
+
+    <section class="layout headline">
+      <div>
+        <h1 id="page-title" tabindex="-1">Voluntari</h1>
+        <p class="muted">Consultă profilurile și starea aprobării în organizație.</p>
+      </div>
+      <div class="tabs" data-composition-nav>
+        <a href="?view=workspace" class="button" aria-current="page" data-composition-tab="workspace">Listă și detaliu</a>
+        <a href="?view=states" class="button" data-composition-tab="states">Stări comune</a>
+      </div>
+    </section>
+    <div class="wave" aria-hidden="true"><svg viewBox="0 0 1440 64" preserveAspectRatio="none" focusable="false"><path d="M0 24 C140 12 248 39 390 40 S630 16 750 20 968 44 1100 37 1310 13 1440 26 V64 H0 Z"/></svg></div>
+    <section class="body-band">
+      <div class="layout workspace" data-composition="workspace">
+        <section class="panel stack" aria-labelledby="records-title">
+          <h2 id="records-title">Lista voluntarilor</h2>
+          <form role="search" class="field" data-filter-form>
+            <label for="record-search">Caută după nume</label>
+            <input id="record-search" type="search" placeholder="Caută în listă">
+          </form>
+          <ul class="rows" data-records>
+            <li class="row"><div><strong>Voluntar A</strong><p><span class="status success"><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg>Aprobat</span></p></div><a class="button" href="#record-title">Vezi profilul</a></li>
+            <li class="row"><div><strong>Voluntar B</strong><p><span class="status warning"><svg class="icon" aria-hidden="true"><use href="icons.svg#clock"/></svg>În așteptarea aprobării</span></p></div><a class="button" href="#record-title">Vezi profilul</a></li>
+          </ul>
+          <p class="notice" data-empty-records hidden>Nu s-a găsit niciun voluntar pentru această căutare.</p>
+        </section>
+        <section class="panel stack" aria-labelledby="record-title">
+          <h2 id="record-title" tabindex="-1">Profil voluntar</h2>
+          <div><h3>Voluntar B</h3><p class="muted">Adresa de email a fost verificată.</p></div>
+          <div class="actions"><button class="button primary" type="button" data-dialog="approve">Aprobă contul</button></div>
+          <hr class="divider">
+          <dl class="metric-list small"><div><dt>Instruire generală</dt><dd>În așteptare</dd></div></dl>
+        </section>
+      </div>
+      <div class="layout state-grid" data-composition="states" hidden>
+        <section class="panel stack" aria-labelledby="state-loading"><h2 id="state-loading">Se încarcă voluntarii</h2><div aria-hidden="true"><div class="skeleton"></div><div class="skeleton short"></div></div><p class="muted small" role="status">În curs de încărcare…</p></section>
+        <section class="panel stack" aria-labelledby="state-empty"><h2 id="state-empty">Niciun rezultat</h2><p>Elimină filtrele pentru a vedea întreaga listă.</p><div><button class="button">Resetează filtrele</button></div></section>
+        <section class="panel stack" aria-labelledby="state-failed"><h2 id="state-failed">Lista voluntarilor</h2><p class="notice danger" role="alert">Lista nu s-a încărcat. Încearcă din nou.</p><div><button class="button">Reîncarcă lista</button></div></section>
+        <section class="panel stack" aria-labelledby="state-saved"><h2 id="state-saved">Politică actualizată</h2><p class="notice success" role="status">Modificările au fost salvate.</p><div><button class="button" disabled>Salvează modificările</button></div></section>
+        <section class="panel stack" aria-labelledby="state-long"><h2 id="state-long">Planificare</h2><ul class="rows"><li class="row"><div><strong>Pregătirea atelierelor de iarnă, distribuirea materialelor și orientarea participanților la intrarea principală</strong><p class="muted small">Un rezultat · 19 decembrie 2026</p></div><a href="../../approved/DS-004.html" class="button">Vezi detalii</a></li></ul></section>
+        <section class="panel stack" aria-labelledby="state-action"><h2 id="state-action">Acțiuni</h2><div class="actions"><button class="button primary" id="state-primary">Confirmă</button><button class="button" id="state-secondary" aria-pressed="true">Filtre active</button><button class="button" disabled>În așteptare</button></div></section>
+      </div>
+    </section>
+    <div class="wave end" aria-hidden="true"><svg viewBox="0 0 1440 64" preserveAspectRatio="none" focusable="false"><path d="M0 37 C166 46 265 17 430 19 S669 44 808 39 1034 14 1161 18 1351 44 1440 30 V64 H0 Z"/></svg></div>
+    <dialog id="approve" aria-labelledby="approve-title">
+      <form method="dialog" class="stack"><h2 id="approve-title">Aprobă contul voluntarului</h2><p>Voluntarul poate trimite solicitări de participare după aprobare.</p><div class="actions"><button class="button" value="cancel">Înapoi</button><button class="button primary" value="approved">Aprobă contul</button></div></form>
+    </dialog>
+
+  </main>
+
+</body>
+</html>
