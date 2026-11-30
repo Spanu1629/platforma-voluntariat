@@ -95,6 +95,7 @@ networks:
     ipam:
       config:
         - subnet: ${APP_SUBNET:?}
+          ip_range: ${APP_DYNAMIC_RANGE:?}
   tunnel: {}
 volumes:
   edge-data:

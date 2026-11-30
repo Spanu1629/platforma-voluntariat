@@ -57,6 +57,7 @@ jobs:
           PROVIDER_QUOTA_SCOPE: stage
           EDGE_ADDRESS: 172.29.114.2
           APP_SUBNET: 172.29.114.0/28
+          APP_DYNAMIC_RANGE: 172.29.114.8/29
           IDENTITY_SECRET: placeholder
           RESEND_API_KEY: placeholder
           MEDIA_S3_ENDPOINT: https://object.example.test

@@ -8,12 +8,12 @@ runtime="${1:?Select staging or primary.}"
 case "$runtime" in
   staging)
     export PUBLIC_HOST=staging.voluntrack.dev PROVIDER_QUOTA_SCOPE=stage
-    export MEDIA_S3_BUCKET=voluntrack-stage-editorial APP_SUBNET=172.29.114.0/28 EDGE_ADDRESS=172.29.114.2
+    export MEDIA_S3_BUCKET=voluntrack-stage-editorial APP_SUBNET=172.29.114.0/28 APP_DYNAMIC_RANGE=172.29.114.8/29 EDGE_ADDRESS=172.29.114.2
     quota_role=voluntrack_quota_stage
     ;;
   primary)
     export PUBLIC_HOST=voluntrack.dev PROVIDER_QUOTA_SCOPE=presentation
-    export MEDIA_S3_BUCKET=voluntrack-presentation-editorial APP_SUBNET=172.29.115.0/28 EDGE_ADDRESS=172.29.115.2
+    export MEDIA_S3_BUCKET=voluntrack-presentation-editorial APP_SUBNET=172.29.115.0/28 APP_DYNAMIC_RANGE=172.29.115.8/29 EDGE_ADDRESS=172.29.115.2
     quota_role=voluntrack_quota_presentation
     ;;
   *) exit 2 ;;
