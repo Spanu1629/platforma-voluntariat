@@ -25,6 +25,17 @@ export function activeParticipationLink(link: Pick<ParticipationLink, 'kind' | '
 export class TrainingService {
   constructor(private readonly db: PrismaService, private readonly identity: IdentityService) {}
 
+  async own(token: string | undefined) {
+    return this.db.$transaction(async (tx) => {
+      const actor = await this.identity.principal(tx, token);
+      if (actor.role !== 'VOLUNTEER') throw new ForbiddenException();
+      return tx.trainingRecord.findMany({
+        where: { accountId: actor.id }, orderBy: [{ completedOn: 'desc' }, { id: 'asc' }],
+        select: { id: true, type: true, domain: true, completedOn: true, canceledAt: true, supersededById: true },
+      });
+    });
+  }
+
   async setPermission(token: string | undefined, id: string, granted: boolean): Promise<void> {
     await this.db.$transaction(async (tx) => {
       const actor = await this.identity.principalWithAccounts(tx, token, [id], (account) => {

@@ -13,6 +13,7 @@ test('catalog renders availability and filters real response projections by loca
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Eveniment sintetic A' })).toBeVisible();
   await expect(page.getByText('Locuri disponibile', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Filtre', exact: true }).click();
   await page.getByRole('combobox', { name: 'Locație' }).selectOption({ label: 'Mediaș' });
   await expect(page.getByRole('heading', { name: 'Eveniment sintetic A' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Eveniment sintetic B' })).toBeVisible();

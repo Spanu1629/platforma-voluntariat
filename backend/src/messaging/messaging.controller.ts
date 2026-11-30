@@ -147,6 +147,15 @@ export class MessagingController {
     return this.announcements.read(session(req), accountId(recipient));
   }
 
+  @Get('announcements')
+  @ApiOperation({ summary: 'Discover published announcements within the authorized delivery-review scope.' })
+  @ApiQuery({ name: 'after', required: false, schema: identifier })
+  @ApiQuery({ name: 'limit', required: false, schema: { type: 'integer', minimum: 1, maximum: 50 } })
+  @ApiResponse({ status: 200, description: 'Paginated announcements without recipient details.' })
+  publications(@Req() req: Request, @Query('after') after: unknown, @Query('limit') limit: unknown) {
+    return this.announcements.publications(session(req), after === undefined ? undefined : id(after), pageSize(limit));
+  }
+
   @Get('announcements/:id/deliveries')
   @ApiOperation({ summary: 'List delivery state within the caller’s publication scope.' })
   @ApiQuery({ name: 'after', required: false, schema: identifier })

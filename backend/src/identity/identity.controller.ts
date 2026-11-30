@@ -199,6 +199,16 @@ export class IdentityController {
     return this.identity.profileSkills(cookie(request, SESSION_COOKIE), skillsInput(body));
   }
 
+  @Get('permissions')
+  @ReadSession('Read approval and training authority for the signed-in account.')
+  @ApiResponse({ status: 200, schema: {
+    type: 'object', required: ['canApprove', 'canManageTraining'],
+    properties: { canApprove: { type: 'boolean' }, canManageTraining: { type: 'boolean' } },
+  } })
+  permissions(@Req() request: Request) {
+    return this.identity.permissions(cookie(request, SESSION_COOKIE));
+  }
+
   @Get('accounts/pending')
   @ApiResponse({ status: 200, schema: { type: 'array', items: {
     type: 'object', properties: { id: idField, email }, required: ['id', 'email'],

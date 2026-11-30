@@ -295,6 +295,19 @@ export class IdentityService {
     });
   }
 
+  async permissions(token: string | undefined) {
+    return this.db.$transaction(async (tx) => {
+      const account = await this.principal(tx, token);
+      const training = account.role === 'COORDINATOR' && await tx.trainingPermission.findUnique({
+        where: { accountId: account.id }, select: { accountId: true },
+      });
+      return {
+        canApprove: account.role === 'ADMIN' || (account.role === 'COORDINATOR' && account.canApprove),
+        canManageTraining: Boolean(training),
+      };
+    });
+  }
+
   async pendingAccounts(token: string | undefined) {
     return this.db.$transaction(async (tx) => {
       const actor = await this.principal(tx, token);

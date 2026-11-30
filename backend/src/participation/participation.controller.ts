@@ -75,6 +75,18 @@ export class ParticipationController {
   @ApiResponse({ status: 200, schema: requestList })
   mine(@Req() req: Request) { return this.service.mine(session(req)); }
 
+  @Get('program')
+  @ApiOperation({ summary: 'Read the volunteer’s participation history with public planning labels and available controls.' })
+  @ApiResponse({ status: 200, description: 'Own requests, shifts, role names and placement actions.' })
+  program(@Req() req: Request) { return this.service.mine(session(req), true); }
+
+  @Get('events/:eventId/roster')
+  @ApiOperation({ summary: 'Read participation requests and volunteer names within the assigned event.' })
+  @ApiResponse({ status: 200, description: 'Requests and scoped volunteer names.' })
+  roster(@Req() req: Request, @Param('eventId') eventId: string) {
+    return this.service.staff(session(req), accountId(eventId), true);
+  }
+
   @Get('events/:eventId')
   @ApiOperation({ summary: 'Read requests for an assigned event.' })
   @ApiResponse({ status: 200, schema: requestList })
