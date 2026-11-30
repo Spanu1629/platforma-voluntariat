@@ -125,7 +125,7 @@ adapter uses S3 operations. Public reads check the published event and image
 before delivering bytes. Upload reservations and deletion leases persist in
 PostgreSQL, while a private local S3Mock volume holds the bytes. The erasure
 journal prevents a restored catalog from publishing a previously withdrawn
-image. [Editorial media contract](CONTRACTS.md#c-013--api-pentru-imagini-editoriale)
+image. [Editorial media contract](contracts/imagini-editoriale.md#c-013--api-pentru-imagini-editoriale)
 
 The approved direction is a separate React frontend (TypeScript, Vite, Tailwind) and a NestJS modular monolith (TypeScript) with REST/OpenAPI, SSE and PostgreSQL through Prisma. Docker Compose serves local development. Jest and PostgreSQL integration tests run in GitHub Actions. D-003 and D-005 through D-009 describe the approved technical and design constraints. D-012 through D-017 record the organizational clarifications. [Scope and acceptance criteria](PROJECT-BRIEF.md)
 

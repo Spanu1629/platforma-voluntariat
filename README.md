@@ -239,7 +239,7 @@ verifică vizibilitatea curentă la fiecare cerere.
 imaginile pe volumul `media-data`. Testele folosesc un proiect și un bucket
 izolate. Proba pe R2 și configurarea contului, bucketului și alertelor de
 furnizor se fac la deployment.
-[Contractul de imagini](docs/agents/CONTRACTS.md#c-013--api-pentru-imagini-editoriale) ·
+[Contractul de imagini](docs/agents/contracts/imagini-editoriale.md#c-013--api-pentru-imagini-editoriale) ·
 [Restaurarea datelor](docs/privacy/restore.md#restaurare-controlată)
 
 ## Verificarea backendului
