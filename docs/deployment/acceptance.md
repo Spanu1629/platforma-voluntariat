@@ -33,8 +33,8 @@ probele locale, cele prin Cloudflare Access și cele pe dispozitiv fizic.
 | D-014, D-033, D-036, D-037, D-052 | Suitele planning și participation acoperă publicarea, accesul, proiecțiile, concurența, FIFO, expirarea și înlocuirea. Regresiile browser verifică erorile pe tură, ștergerea în siguranță și proiecția ofertei. |
 | D-017, D-042, D-043 | Suitele documents, official-documents, attendance și Playwright acoperă verificarea fizică, invalidarea datelor, emiterea și numerotarea PDF. Asociația gestionează documentele și semnarea în afara aplicației. |
 | D-020, D-021, D-022, D-023, D-025, D-026, D-027, D-030, D-049, D-053 | Suitele identity, administration și Playwright verifică bootstrapul, rolurile și delegările, aprobările, parolele, limitele, invitațiile, linkurile consumate, sesiunea și acordarea accesului după verificarea emailului. |
-| D-024, D-028, D-029, D-047 | Suitele identity și messaging acoperă generatorul, idempotency, coada și condițiile de trimitere. Șabloanele și expeditorul folosesc configurația aprobată. Proba de primire prin Resend pe revizia nouă rămâne deschisă. |
-| D-031, D-050 | Suitele media și provider-quota verifică validarea fișierelor, publicarea și retragerea, limitele și izolarea. Proba de scriere R2 pe revizia nouă rămâne deschisă. |
+| D-024, D-028, D-029, D-047 | Suitele identity și messaging acoperă generatorul, idempotency, coada și condițiile de trimitere. Șabloanele și expeditorul folosesc configurația aprobată. Primirea mesajului de recuperare prin Resend a fost confirmată în proba cu Gmail. |
+| D-031, D-050 | Suitele media și provider-quota verifică validarea fișierelor, publicarea și retragerea, limitele și izolarea. Proba R2 pe revizia instalată a trecut conform rezultatului de mai jos. |
 | D-044, D-045 | Suitele privacy-retention, messaging și documents verifică retenția, ștergerea și accesul. Procedura, aprobările furnizorilor și activarea cu date reale sunt explicate în [documentația GDPR](../privacy/GDPR.md). |
 | D-046, D-048 | Suitele messaging și reporting verifică accesul, citirea și agregarea datelor validate. |
 
@@ -69,7 +69,7 @@ pentru PITR și acceptare sunt în runbook. [Runbook](runbook.md)
 
 [28 de capturi sintetice](../design/screens/implementation/retest-303115d/README.md)
 
-## Verificarea livrării din 1 decembrie
+## Verificarea infrastructurii înainte de rollout
 
 - Staging a răspuns prin HTTPS cu certificat valid și HTTP 302 de la
   Cloudflare Access. Prin sesiunea operațională SSM am verificat
@@ -92,8 +92,57 @@ pentru PITR și acceptare sunt în runbook. [Runbook](runbook.md)
   [Reluarea cu digest fixat](https://github.com/Spanu1629/platforma-voluntariat/actions/runs/46603420150)
 - În timpul buildului sesiunea AWS a expirat. Încercarea de reînnoire
   automată a primit `ValidationException / INVALID_REQUEST`. Pentru
-  această revizie, publicarea și scanarea ECR, migrarea în staging,
-  restaurarea copiei de după migrare și scenariile browser pe release
-  așteaptă o sesiune AWS validă. Primirea emailurilor în inboxul de test,
-  accesul autentificat în browserul public și camera pe telefon fizic
-  rămân probe separate. [Runbook](runbook.md)
+  acea etapă, publicarea ECR și rolloutul au fost suspendate până la
+  reautentificare. Rezultatele după reluare sunt documentate mai jos.
+  [Runbook](runbook.md)
+
+## Revizia publicată `1dc517a`
+
+- Cele trei imagini ARM existente au fost publicate în ECR după
+  verificarea digesturilor. Scanările Basic au trecut fără constatări
+  High sau Critical. Migrările `20261201010000_operational_notice_inbox`
+  și `20261201020000_planning_remove_unused` au trecut. Etichetele
+  backend și edge confirmă revizia `1dc517a`. Backendul, edge și tunelul
+  au devenit sănătoase. Ruta publică a răspuns cu certificat TLS valid
+  și redirect Cloudflare Access.
+- Copia S3 `20261201T083935Z` a fost restaurată în 5 secunde într-un
+  PostgreSQL fără acces la rețea. Proba a verificat marcajul copiei și
+  prezența migrării, a parcurs jurnalul de ștergeri și a izolat din coadă
+  emailurile aflate în așteptare. Proba PITR nativă rămâne în ordinea
+  aprobată după validarea Primary și dezafectarea staging.
+- În Chromium, prin accesul operațional SSM la instanța publicată, au
+  trecut datele și capacitățile, coordonatorii afișați nominal, blocarea
+  acceptării și cererea de verificare fizică, notificarea și citirea ei,
+  aprobarea delegată, disponibilitatea până la 24:00, respectarea
+  capacității la accept și retragere, istoricul, FIFO la eliberare și
+  refuz, acceptarea concurentă pentru ultimul loc, înlocuirea unei
+  repartizări, expirarea automată a ofertei la începutul turei și publicarea blocată cu detalii și ștergerea ciornei.
+- R2 a trecut încărcarea, publicarea, citirea și retragerea galeriei
+  sintetice. Workerul a finalizat ștergerea celor două imagini retrase
+  în proba R2. Certificatul și raportul PDF demonstrative s-au deschis
+  în sesiunea coordonatorului, iar voluntarul a văzut emiterea în
+  „Documentele mele”. QR-ul semnat a trecut cu video virtual în browser,
+  inclusiv izolarea rolurilor, sosirea, confirmarea, pauza, plecarea și SSE. Proba unui pontaj sintetic din runda anterioară a confirmat validarea după expirarea ferestrei. Un mesaj privat și confirmarea citirii au fost sincronizate între două sesiuni.
+- Recuperarea parolei trimisă din browser către destinatarul dedicat
+  Resend a produs un job `RESET_PASSWORD` în starea `SENT` după o
+  singură încercare. Titularul a confirmat și primirea emailului de recuperare în inboxul Gmail de test. [Destinatarii de test Resend](https://resend.com/changelog/sending-test-emails)
+- Prin ruta publică Cloudflare Access, sesiunea autentificată de
+  administrator a afișat cererea sintetică și a desemnat coordonatorul
+  pentru verificare. Coordonatorul a consemnat rezultatul pe contul
+  sintetic, iar sesiunea voluntarului a deblocat acceptarea. Schimbarea
+  prenumelui sintetic a invalidat verificarea și a blocat din nou acceptarea.
+- Raportul pe eveniment a afișat orele validate. Editarea evenimentului
+  și anularea motivată a turei sintetice au trimis notificările așteptate.
+- Telefonul fizic a scanat QR-ul de staging pentru sosire și plecare.
+  Sesiunea coordonatorului a primit sosirea, a confirmat-o și a afișat
+  plecarea după a doua scanare. Pontajul turei fizice a rămas în curs în
+  fereastra permisă. Validarea automată după expirare a fost verificată
+  separat pe pontajul sintetic din runda anterioară.
+- Primele încercări R2, PDF și QR au expus probleme în scripturile de
+  probă. Scripturile au fost ajustate pentru citirea din același context
+  de browser, contractul PDF și selectarea turei exacte. Probele repetate
+  au trecut pe aceeași aplicație.
+- Verificările de staging pentru release sunt încheiate. Aprobarea
+  finală a responsabilului precedă promovarea în Primary.
+
+[Capturi din staging](../design/screens/implementation/staging-1dc517a/README.md)

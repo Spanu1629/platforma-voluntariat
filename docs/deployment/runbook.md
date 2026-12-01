@@ -95,3 +95,11 @@ Promovarea, integrarea în `main` și dezafectarea staging așteaptă acceptarea
 explicită a titularului. Testul PITR nativ urmează după validarea Primary și
 dezafectarea staging. Fereastra de 30 de zile este de buget, iar data
 dezafectării se stabilește separat.
+
+### Retestare după rollout
+
+Staging rulează `1dc517a`. Runda sintetică `retest-1201b` și probele
+distincte pentru concurență și expirare sunt consemnate în raport. Copia
+de după migrare a fost restaurată într-un PostgreSQL izolat. Acceptarea
+finală și aprobarea promovării rămân la responsabilul proiectului.
+[Raport și dovezi](acceptance.md#revizia-publicată-1dc517a)
