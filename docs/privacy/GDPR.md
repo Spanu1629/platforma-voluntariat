@@ -75,11 +75,48 @@ Asociația desemnează personalul de escaladare și testează un exercițiu. La 
 
 Inventarul contractual include versiunea aplicabilă, rolul fiecărui furnizor, entitățile, accesul și transferurile, garanțiile, termenele și condițiile de returnare/ștergere. Stocarea într-o regiune UE nu stabilește singură toate transferurile. Actualizăm informarea cu rezultatul efectiv. Păstrăm secretele în mecanismul organizației și datele voluntarilor în mediile de lucru aprobate. GitHub conține doar cod și date sintetice. [GDPR, art. 28, 32 și cap. V](https://eur-lex.europa.eu/eli/reg/2016/679/oj?locale=ro)
 
+## Pilot demonstrativ și acces public
+
+Aprobările asociației pentru furnizori și documentația GDPR sunt consemnate
+în secțiunea 15 din interviu. Pilotul P16 are scop academic. Manu Roxana
+gestionează cererile persoanelor în numele asociației. Responsabilul
+proiectului configurează și verifică ștergerea după evaluare.
+[Confirmările asociației](../../INTERVIEW.md#15-aprobările-comunicate-la-30112026)
+
+| Serviciu instalat | Temei contractual și verificare |
+| --- | --- |
+| AWS Free, EC2 și RDS în Stockholm | AWS include automat DPA în Service Terms. Clauzele standard se aplică transferurilor relevante către țări terțe, conform termenilor. RDS privat, TLS, criptarea și restaurarea izolată au fost probate. [DPA AWS](https://docs.aws.amazon.com/whitepapers/latest/navigating-gdpr-compliance/aws-data-processing-addendum-dpa.html) |
+| Cloudflare Self-Serve, DNS, edge, Tunnel și R2 UE | Secțiunea 6.1 include DPA. Acesta descrie Data Privacy Framework în aria certificării și aplicarea clauzelor standard pentru transferurile restricționate. Jurisdicția UE este verificată pentru bucketul editorial. CDN și datele de rețea urmează DPA separat de acea localizare. [Acord Self-Serve](https://www.cloudflare.com/terms/) · [DPA Cloudflare](https://www.cloudflare.com/cloudflare-customer-dpa/) |
+| Resend, email tranzacțional | DPA include SCC 2021/914. Modulul 2 se aplică atunci când clientul este operator, iar Resend prelucrează emailul în numele său. Regiunea de expediere și retenția logurilor sunt evidențe distincte de transferul în SUA. [DPA Resend](https://resend.com/legal/dpa) · [Retenție și locație](https://resend.com/security/gdpr) |
+| Căsuța de contact pentru drepturi | Identificatorul Gmail nu arată ce contract acoperă contul. Pentru Google Workspace, se verifică tipul abonamentului și dovada că Cloud Data Processing Addendum acoperă serviciul folosit de căsuța asociației. [Termeni Google](https://cloud.google.com/terms/data-processing-addendum) · [Dovada din consola Google](https://knowledge.workspace.google.com/admin/compliance/privacy-compliance-and-records-for-google-workspace-and-cloud-identity) |
+
+Pentru pilot, verificările urmăresc informarea exactă RO/EN înainte de
+înregistrare, accesul pe rol și eveniment, minimizarea datelor, gestionarea
+cererilor, retenția și backupurile, precum și baza contractuală și
+transferurile pentru conturile efectiv folosite. RDS, backupurile,
+reaplicarea ștergerilor, CSRF, accesul și cache-ul aplicației au dovezi în
+raportul tehnic. Cazurile cu minori folosesc regulile și verificările
+asociației. Participantul primește documente marcate demonstrativ.
+[Raportul tehnic](../deployment/acceptance.md) · [Instrucțiunile pilotului](../PILOT.md)
+
+Pentru ștergerea pilotului, responsabilul înregistrează data evaluării pe
+baza dedicată demonstrației și urmează procedura de clasificare și
+retenție. La expirare, verifică agregatele anonime, ștergerea efectivă,
+copiile și rejocul jurnalului înaintea oricărei restaurări. [Procedura de retenție și restaurare](restore.md)
+
 ## Verificări obligatorii înainte de activarea cu date reale
 
-- [ ] Obținem referința exemplarului PDF aprobat, comparăm randarea exactă, inclusiv textul legal, identificarea aprobată, contractele cu mai multe evenimente și fluxul de semnare și eliberare fizică. Consemnăm rezultatul în Q-022. Inventariem seria VT și reconciliem PDF-urile originale din arhiva fizică a asociației pentru eventualele emiteri din rendererul anterior înainte de dezafectarea configurațiilor vechi. Fluxul actual emite pe eveniment, iar acoperirea contractelor care traversează evenimente se verifică înainte de activare.
 - [ ] Inventariem eventualele obiecte, fișiere, exporturi, volume, copii și credențiale ale fluxului foto vechi. Oprim workerul înaintea migrării, eliminăm artefactele dedicate și verificăm dovada în staging. Menținem R2 editorial.
 - [ ] Verificăm conturile, contractele furnizorilor, transferurile, adresa de drepturi, configurarea criptării și cache-ului, testul RDS și testul de restaurare cu jurnal independent. Înregistrăm RDS și pg 9 în Q-020 și dovezile de producție în Q-023.
 - [ ] Finalizăm DPIA cu dovezile tehnice, analiza DPO, evaluarea riscului rezidual și consultarea prealabilă dacă este necesară. Testăm o cerere GDPR și un incident folosind date sintetice.
 - [ ] Asociația confirmă operațional documentele și condițiile pentru minori înaintea participării reale. Consemnează excepțiile legale și scadențele de arhivare aplicabile.
 - [ ] Frontendul include informarea și înregistrarea. Înainte de activare verificăm textele și marcăm separat pentru validare orice schimbare substanțială derivată din DPA-uri, DPIA sau analiza juridică.
+
+## Verificări pentru exploatarea oficială
+
+Probele de emitere oficială, seriile VT, reconcilierea arhivei istorice și
+contractele care acoperă mai multe evenimente sunt condiții pentru
+exploatarea oficială. Pilotul folosește exclusiv emiterea demonstrativă.
+
+
+- [ ] Obținem referința exemplarului PDF aprobat, comparăm randarea exactă, inclusiv textul legal, identificarea aprobată, contractele cu mai multe evenimente și fluxul de semnare și eliberare fizică. Consemnăm rezultatul în Q-022. Inventariem seria VT și reconciliem PDF-urile originale din arhiva fizică a asociației pentru eventualele emiteri din rendererul anterior înainte de dezafectarea configurațiilor vechi. Fluxul actual emite pe eveniment, iar acoperirea contractelor care traversează evenimente se verifică înainte de activare.

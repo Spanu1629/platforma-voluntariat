@@ -74,6 +74,16 @@ Istoric pentru informare. Datele sesiunilor provin din raportul de configurare, 
   a validat restaurarea PITR în izolare, inclusiv replay-ul jurnalului.
   [Acceptare](docs/deployment/acceptance.md) · [PR #14](https://github.com/Spanu1629/platforma-voluntariat/pull/14)
 
+## 01.12.2026 — Închiderea probelor tehnice și pregătirea pilotului
+
+- AI a revocat cheia Resend staging și a verificat pe EC2 recuperarea
+  a două oferte după oprire și repornire. A consemnat FIFO, lipsa
+  notificărilor duplicate și curățarea resurselor de probă.
+- A configurat prin interfață ediția demonstrativă în Primary, a
+  publicat-o după aprobarea titularului și a atribuit organizatorul
+  după activarea contului. A corectat și verificat informarea Stockholm
+  pe revizia instalată. [Dovezi](docs/deployment/acceptance.md) · [Pilot](docs/PILOT.md)
+
 ## Reper documentar
 
 Commitul `aa2e74c` din 15.11.2026 a adăugat informațiile scrise ale asociației, datate 13.11.2026, și datele evenimentului istoric. Dovezile disponibile atestă adăugarea documentelor în Git. [Informațiile asociației](INTERVIEW.md), [evenimentul](EVENT.md)

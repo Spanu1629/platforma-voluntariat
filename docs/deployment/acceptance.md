@@ -222,3 +222,14 @@ workerul a oferit locul exact următorului candidat eligibil FIFO.
 A doua repornire a păstrat termenul noii oferte și o singură notificare.
 Candidatul următor a rămas în așteptare. Containerele și rețeaua probei
 au fost eliminate. Backendul Primary a rămas sănătos.
+
+
+### Informarea GDPR pentru Primary
+
+Revizia `cbf0d24` a reutilizat artefactele ARM scanate de GitHub Actions.
+ECR a confirmat digesturile și zero constatări High sau Critical.
+Primary a pornit cu backendul, Caddy și tunelul sănătoase. Prisma a
+găsit cele 13 migrări aplicate. În browser am confirmat versiunea
+`2026-12-01.1` și mențiunea Stockholm în română și engleză.
+Cloudflare a afișat regula de limitare la edge activă. Evenimentul
+publicat și organizatorul atribuit au rămas în baza Primary.
