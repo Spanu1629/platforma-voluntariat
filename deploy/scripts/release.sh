@@ -49,16 +49,21 @@ RESEND_API_KEY="$(read_parameter "$runtime/resend")"
 MEDIA_S3_ACCESS_KEY_ID="$(read_parameter "$runtime/r2-access-key")"
 MEDIA_S3_SECRET_ACCESS_KEY="$(read_parameter "$runtime/r2-secret")"
 MEDIA_S3_ENDPOINT="$(read_parameter config/r2-endpoint)"
-TUNNEL_TOKEN="$(read_parameter "$runtime/tunnel")"
+TUNNEL_TOKEN=''
+if [[ "${VOLUNTRACK_CONNECT_TUNNEL:-0}" == 1 ]]; then
+  TUNNEL_TOKEN="$(read_parameter "$runtime/tunnel")"
+  [[ -n "$TUNNEL_TOKEN" ]] || exit 2
+fi
 [[ "$MEDIA_S3_ENDPOINT" =~ ^https://[a-f0-9]{32}\.eu\.r2\.cloudflarestorage\.com$ ]] || exit 2
 [[ "$IDENTITY_SECRET" =~ ^[a-f0-9]{64}$ ]] || exit 2
 
 compose() { docker compose --project-name "voluntrack-$runtime" -f compose.yaml "$@"; }
 compose config --quiet
-compose --profile maintenance pull --quiet
+compose --profile maintenance pull --quiet migrate backend edge
 compose --profile maintenance run --rm --no-deps migrate
 compose up -d --wait --wait-timeout 120 backend edge
 if [[ "${VOLUNTRACK_CONNECT_TUNNEL:-0}" == 1 ]]; then
+  compose pull --quiet tunnel
   if ! compose up -d --no-deps --wait --wait-timeout 60 tunnel; then
     compose stop tunnel
     printf '%s\n' 'Cloudflare connector did not establish a connection. Check the managed tunnel settings.' >&2

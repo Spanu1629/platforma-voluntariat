@@ -89,7 +89,7 @@ services:
     depends_on:
       edge: { condition: service_healthy }
     environment:
-      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?}
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
     volumes:
       - edge-trust:/origin:ro
     networks:
