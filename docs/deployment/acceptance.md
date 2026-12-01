@@ -198,10 +198,8 @@ pentru PITR și acceptare sunt în runbook. [Runbook](runbook.md)
   prezente. Parametrii staging au fost eliminați, iar rolul de cote
   staging are login dezactivat. Contul AWS a raportat planul Free activ
   și 120 USD în credite la ultima verificare.
-- Verificările P16 pentru revenirea ofertelor după restart sunt în suita
-  PostgreSQL. Dovezile publicate arată expirarea în hosting. O probă
-  separată de restart în hosting cu două oferte în curs nu este
-  consemnată în evidența disponibilă.
+- Cheia `voluntrack-staging` a fost revocată din Resend. După
+  reîncărcarea inventarului a rămas listată cheia `voluntrack-primary`.
 - După eliberarea slotului staging, RDS a restaurat Primary într-o
   clonă privată, criptată, fără backend conectat, la
   `2026-12-01T13:46:56Z`. Vechimea punctului la inițiere a fost de 264
@@ -210,3 +208,28 @@ pentru PITR și acceptare sunt în runbook. [Runbook](runbook.md)
   Query-ul de verificare a folosit TLS 1.3 cu CA RDS. Jurnalul din S3
   a fost reaplicat și izolarea trimiterilor a fost verificată.
   [Procedura de restaurare](../privacy/restore.md#restaurare-controlată)
+
+
+### Recuperarea ofertelor după restart în hosting
+
+La 1 decembrie 2026, backendul `1dc517a` a rulat pe EC2 Stockholm cu o
+bază PostgreSQL separată, date sintetice, rețea Docker internă și email
+dezactivat. API-ul a emis două oferte pentru ture viitoare. Termenul
+uneia a trecut în timp ce backendul era oprit. Ambele oferte și joburile
+lor au rămas în aceeași bază. După pornire, oferta validă și-a păstrat
+termenul inițial. API-ul a respins oferta expirată cu HTTP 409, iar
+workerul a oferit locul exact următorului candidat eligibil FIFO.
+A doua repornire a păstrat termenul noii oferte și o singură notificare.
+Candidatul următor a rămas în așteptare. Containerele și rețeaua probei
+au fost eliminate. Backendul Primary a rămas sănătos.
+
+
+### Informarea GDPR pentru Primary
+
+Revizia `cbf0d24` a reutilizat artefactele ARM scanate de GitHub Actions.
+ECR a confirmat digesturile și zero constatări High sau Critical.
+Primary a pornit cu backendul, Caddy și tunelul sănătoase. Prisma a
+găsit cele 13 migrări aplicate. În browser am confirmat versiunea
+`2026-12-01.1` și mențiunea Stockholm în română și engleză.
+Cloudflare a afișat regula de limitare la edge activă. Evenimentul
+publicat și organizatorul atribuit au rămas în baza Primary.

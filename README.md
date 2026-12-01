@@ -3,7 +3,7 @@
 VolunTrack este un proiect universitar pentru coordonarea voluntarilor Asociației „Mâini Mici, Suflete Mari”. Aplicația web acoperă planificarea turelor, înscrierea voluntarilor, evidența prezenței și validarea orelor pentru o singură organizație. Asociația organizează evenimente caritabile și activități pentru copii și familii în Dumbrăveni, Mediaș și Sibiu. La data documentării, organizatorii comunicau direct programul și responsabilitățile. [Informații furnizate de asociație](INTERVIEW.md)
 
 **Aplicația live** este publicată la [voluntrack.dev](https://voluntrack.dev),
-prin Cloudflare Access. Primary rulează revizia aplicației `1dc517a`.
+prin Cloudflare Access. Primary rulează revizia aplicației `cbf0d24`.
 Pilotul cu participanți reali este o etapă separată.
 
 | Pentru evaluare | Documente |
@@ -11,6 +11,7 @@ Pilotul cu participanți reali este o etapă separată.
 | Predare P16 | [Fișa de predare](SUBMISSION.md), [raportul proiectului](docs/PROJECT-REPORT.md), [cerințele aprobate](docs/agents/PROJECT-BRIEF.md) |
 | Implementare | [Arhitectură, API și date](docs/agents/ARCHITECTURE.md), [contracte REST și SSE](docs/agents/CONTRACTS.md), [schema Prisma](backend/prisma/schema.prisma) |
 | Verificare | [Acceptare și rezultate](docs/deployment/acceptance.md), [capturi Primary](docs/design/screens/implementation/primary-1dc517a/README.md), [capturi funcționale staging](docs/design/screens/implementation/staging-1dc517a/README.md), [CI](https://github.com/Spanu1629/platforma-voluntariat/actions) |
+| Pilot și prezentare | [Instrucțiuni și scenarii](docs/PILOT.md) |
 | Operare | [Runbook](docs/deployment/runbook.md), [restaurare](docs/privacy/restore.md), [condiții GDPR](docs/privacy/GDPR.md) |
 
 ## Funcționalități

@@ -26,6 +26,7 @@ services:
       MEDIA_S3_BUCKET: ${MEDIA_S3_BUCKET:?}
       MEDIA_S3_ACCESS_KEY_ID: ${MEDIA_S3_ACCESS_KEY_ID:?}
       MEDIA_S3_SECRET_ACCESS_KEY: ${MEDIA_S3_SECRET_ACCESS_KEY:?}
+      PRIVACY_AWS_REGION: eu-north-1
       DOCUMENTS_DEMO: 'true'
     volumes:
       - ./rds-ca.pem:/run/trust/rds-ca.pem:ro
