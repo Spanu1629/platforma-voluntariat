@@ -45,6 +45,8 @@ jobs:
         working-directory: backend
       - run: bash backend/test/run-provider-quota.sh
       - run: python3 docs/agents/tools/ledger-lint.py
+      - name: Verify Caddy HTTPS routing
+        run: bash deploy/scripts/test-edge-routing.sh
       - name: Validate deployment Compose file
         env:
           MIGRATION_IMAGE: migrate:test
