@@ -26,3 +26,56 @@ Verificarea prin Cloudflare Access, furnizorii R2 și Resend, camera fizică și
 restaurarea se raportează pentru revizia instalată. Probe locale ca emularea
 camerei sau furnizorul S3 de test nu înlocuiesc dovezile din staging. Regulile
 pentru PITR și acceptare sunt în runbook. [Runbook](runbook.md)
+
+## Verificări pentru revizia de aplicație `303115d`
+
+- PostgreSQL local a trecut cele 16 suite backend, cu 162 de teste trecute.
+  Cinci verificări dependente de baza de cote sunt omise în acea suită și
+  sunt acoperite de rularea dedicată. Suita dedicată a trecut 7 teste,
+  inclusiv regresia pentru fereastra mobilă. Migrarea izolată și regresia
+  Caddy pentru schema OpenAPI au trecut.
+- Playwright a trecut toate cele 106 scenarii Chromium, inclusiv 88 de
+  scenarii vizuale și de accesibilitate. Testele folosesc sesiuni simultane,
+  PostgreSQL real sau fixture-uri de design potrivit scenariului. Regresia
+  în trei sesiuni verifică notificarea propunerii, citirea persistentă,
+  solicitarea fizică, desemnarea și actualizarea rezultatului. Altă probă
+  verifică avertismentul pentru modificări nesalvate, publicarea unei
+  ciorne incomplete și ștergerea ei.
+- Selectorul a trecut și probele Chromium cu profilurile mobile Pixel 7
+  și iPhone 13. Probele pe dispozitive fizice rămân separate.
+- Auditul npm de producție a raportat zero constatări după actualizarea
+  `cross-spawn` la 7.1.2. Buildurile TypeScript și Vite, lintul frontend
+  și lintul registrului au trecut.
+- Pe PR #14 au trecut Backend CI, Frontend CI și verificarea release-ului
+  pentru `303115d`. [Rezultatele CI](https://github.com/Spanu1629/platforma-voluntariat/pull/14/checks)
+
+[28 de capturi sintetice](../design/screens/implementation/retest-303115d/README.md)
+
+## Verificarea livrării din 1 decembrie
+
+- Staging a răspuns prin HTTPS cu certificat valid și HTTP 302 de la
+  Cloudflare Access. Prin sesiunea operațională SSM am verificat
+  autentificarea în Chromium a unui coordonator și a unui voluntar
+  sintetic pe revizia deja instalată `afa0ddd`.
+- Stackul era în `UPDATE_COMPLETE`, hostul era online în SSM și
+  containerele backend, Caddy și Cloudflare Tunnel erau sănătoase. Cele
+  două instanțe RDS erau disponibile, private și cu retenție nativă de o
+  zi. Ultima copie verificată avea marcajul de finalizare, arhivă nenulă,
+  criptare AES256 și retenție de șapte zile. Observațiile de cotă R2 și
+  Resend erau valabile la acea probă.
+- Verificările PR au trecut pentru codul aplicației `303115d`. Jobul
+  manual OCI a semnalat metadate de pachete din imaginea Node Alpine
+  schimbată între runnere. Imaginile construite local pe digestul
+  anterior au trecut SHA-256 și Gitleaks. Revizia `1dc517a` fixează
+  acel digest în Dockerfile și păstrează scanarea straturilor. Artefactele
+  ARM pentru `1dc517a` au fost reconstruite local. SHA-256 și scanarea
+  Gitleaks a imaginilor și a straturilor au trecut.
+  [Rularea OCI inițială](https://github.com/Spanu1629/platforma-voluntariat/actions/runs/46601449019) ·
+  [Reluarea cu digest fixat](https://github.com/Spanu1629/platforma-voluntariat/actions/runs/46603420150)
+- În timpul buildului sesiunea AWS a expirat. Încercarea de reînnoire
+  automată a primit `ValidationException / INVALID_REQUEST`. Pentru
+  această revizie, publicarea și scanarea ECR, migrarea în staging,
+  restaurarea copiei de după migrare și scenariile browser pe release
+  așteaptă o sesiune AWS validă. Primirea emailurilor în inboxul de test,
+  accesul autentificat în browserul public și camera pe telefon fizic
+  rămân probe separate. [Runbook](runbook.md)
