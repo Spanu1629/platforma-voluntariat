@@ -12,7 +12,7 @@ Sibiu. Ediția demonstrativă este publicată în Primary, separat de reperul is
 | 18:00–20:00 | Punct de intrare și acces. Primire 1, acces trenuleț 1, informare caritabilă 1, materiale și cadouri 1. |
 | 20:00–21:00 | Punct logistic și materiale. Coordonare generală 1, amenajare și logistică 2. |
 
-Sunt 15 locuri pe zi și 30 cumulat. Un coleg poate participa într-o singură
+Sunt 15 locuri pe zi și 30 cumulat. Cohorta aprobată cuprinde 15 colegi majori. Un coleg poate participa într-o singură
 zi. Între turele aceleiași persoane trebuie să existe cel puțin 30 de minute.
 Niciuna dintre turele propuse nu atinge pragul de patru ore pentru pauza
 planificată obligatorie. Coordonatorul respectă vârsta, instruirea,

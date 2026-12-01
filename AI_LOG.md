@@ -82,7 +82,8 @@ Istoric pentru informare. Datele sesiunilor provin din raportul de configurare, 
 - A configurat prin interfață ediția demonstrativă în Primary, a
   publicat-o după aprobarea titularului și a atribuit organizatorul
   după activarea contului. A corectat și verificat informarea Stockholm
-  pe revizia instalată. [Dovezi](docs/deployment/acceptance.md) · [Pilot](docs/PILOT.md)
+  pe revizia instalată. După nota de încadrare pentru cohorta adultă,
+  a retras OTP și a verificat accesul public și formularul de înregistrare. [Dovezi](docs/deployment/acceptance.md) · [Pilot](docs/PILOT.md)
 
 ## Reper documentar
 

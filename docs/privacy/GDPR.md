@@ -104,11 +104,43 @@ baza dedicată demonstrației și urmează procedura de clasificare și
 retenție. La expirare, verifică agregatele anonime, ștergerea efectivă,
 copiile și rejocul jurnalului înaintea oricărei restaurări. [Procedura de retenție și restaurare](restore.md)
 
+### Încadrarea necesității DPIA pentru pilotul P16
+
+Responsabilul proiectului a comunicat aprobarea Manu Roxana, reprezentanta
+asociației, pentru pilotul delimitat la cei 15 colegi majori și pentru
+condițiile discutate. Aprobarea este consemnată ca mesaj transmis de
+responsabil. La pilot se aprobă manual doar conturile cohortei. Solicitările din afara
+cohortei rămân neaprobate și sunt gestionate conform procedurii de retenție.
+Se aplică
+informarea RO/EN înainte de înregistrare și se folosesc documente
+demonstrative. Accesul la date urmează rolul și atribuirea în eveniment.
+Prezentarea și raportul folosesc rezultate anonimizate, iar datele
+pilotului se șterg la 30 de zile după evaluare.
+
+Am examinat natura, scara, contextul și scopul în raport cu art. 35 GDPR
+și art. 1 din Decizia ANSPDCP nr. 174/2018. Verificarea fizică păstrează
+rezultatul, fără copii de acte, biometrie sau CNP. QR-ul și pontajul
+înregistrează punctual sosirea și plecarea la ture. Fluxul nu urmărește
+deplasările și nu colectează GPS. Regulile de eligibilitate și FIFO
+susțin o aprobare umană și o repartizare pentru exercițiu. Acestea nu
+produc decizii automate cu efect juridic ori similar semnificativ.
+Pilotul are durată limitată și exclude minorii, datele din categorii
+speciale, monitorizarea la scară largă și combinarea cu evidențe externe.
+Accesul personalului este restrâns, iar rolurile și retenția reduc
+riscurile de divulgare și păstrare nejustificată.
+
+Pe baza acestei delimitări, nu rezultă un risc ridicat probabil și
+niciun caz obligatoriu din lista națională. **O DPIA completă nu este
+obligatorie pentru acest pilot.** Se revizuiește concluzia dacă se
+schimbă cohorta, scopul sau datele colectate. DPIA preventivă pentru
+exploatarea oficială și verificarea contractuală Gmail rămân deschise.
+[EDPB privind pragul DPIA](https://www.edpb.europa.eu/topics/accountability-and-compliance-tools/data-protection-impact-assessment_en) · [Decizia ANSPDCP nr. 174/2018](https://www.dataprotection.ro/servlet/ViewDocument?id=1556)
+
 ## Verificări obligatorii înainte de activarea cu date reale
 
 - [ ] Inventariem eventualele obiecte, fișiere, exporturi, volume, copii și credențiale ale fluxului foto vechi. Oprim workerul înaintea migrării, eliminăm artefactele dedicate și verificăm dovada în staging. Menținem R2 editorial.
 - [ ] Verificăm conturile, contractele furnizorilor, transferurile, adresa de drepturi, configurarea criptării și cache-ului, testul RDS și testul de restaurare cu jurnal independent. Înregistrăm RDS și pg 9 în Q-020 și dovezile de producție în Q-023.
-- [ ] Finalizăm DPIA cu dovezile tehnice, analiza DPO, evaluarea riscului rezidual și consultarea prealabilă dacă este necesară. Testăm o cerere GDPR și un incident folosind date sintetice.
+- [x] Încadrarea DPIA pentru pilotul restrâns la 15 adulți este consemnată mai sus.
 - [ ] Asociația confirmă operațional documentele și condițiile pentru minori înaintea participării reale. Consemnează excepțiile legale și scadențele de arhivare aplicabile.
 - [ ] Frontendul include informarea și înregistrarea. Înainte de activare verificăm textele și marcăm separat pentru validare orice schimbare substanțială derivată din DPA-uri, DPIA sau analiza juridică.
 
@@ -118,5 +150,5 @@ Probele de emitere oficială, seriile VT, reconcilierea arhivei istorice și
 contractele care acoperă mai multe evenimente sunt condiții pentru
 exploatarea oficială. Pilotul folosește exclusiv emiterea demonstrativă.
 
-
+- [ ] Finalizăm DPIA preventivă pentru exploatarea oficială, analiza DPO și evaluarea riscului rezidual. Verificăm procedurile pentru drepturi și incidente.
 - [ ] Obținem referința exemplarului PDF aprobat, comparăm randarea exactă, inclusiv textul legal, identificarea aprobată, contractele cu mai multe evenimente și fluxul de semnare și eliberare fizică. Consemnăm rezultatul în Q-022. Inventariem seria VT și reconciliem PDF-urile originale din arhiva fizică a asociației pentru eventualele emiteri din rendererul anterior înainte de dezafectarea configurațiilor vechi. Fluxul actual emite pe eveniment, iar acoperirea contractelor care traversează evenimente se verifică înainte de activare.

@@ -2,8 +2,7 @@
 
 VolunTrack este un proiect universitar pentru coordonarea voluntarilor Asociației „Mâini Mici, Suflete Mari”. Aplicația web acoperă planificarea turelor, înscrierea voluntarilor, evidența prezenței și validarea orelor pentru o singură organizație. Asociația organizează evenimente caritabile și activități pentru copii și familii în Dumbrăveni, Mediaș și Sibiu. La data documentării, organizatorii comunicau direct programul și responsabilitățile. [Informații furnizate de asociație](INTERVIEW.md)
 
-**Aplicația live** este publicată la [voluntrack.dev](https://voluntrack.dev),
-prin Cloudflare Access. Primary rulează revizia aplicației `cbf0d24`.
+**Aplicația live** este disponibilă direct la [voluntrack.dev](https://voluntrack.dev). Primary rulează revizia `cbf0d24` și folosește autentificarea proprie VolunTrack pentru zonele protejate.
 Pilotul cu participanți reali este o etapă separată.
 
 | Pentru evaluare | Documente |
@@ -289,7 +288,7 @@ Buildul rulează `npm run prisma:generate` înainte de compilarea TypeScript în
 `https://localhost:3443` și folosește certificatul local pentru acest mediu.
 Vite proxiază `/api` la backendul local. Pentru un port diferit, setează
 `VOLUNTRACK_API_ORIGIN` la originea backendului. Aplicația așteaptă o origine HTTPS
-comună pentru SPA și API. Instalarea publică folosește ruta Caddy `/api` și politica Access descrise în runbook.
+comună pentru SPA și API. Instalarea publică folosește ruta Caddy `/api` și protecțiile Cloudflare descrise în runbook.
 
 ```bash
 cd frontend
