@@ -1,10 +1,19 @@
 # VolunTrack – Platformă web pentru gestionarea voluntarilor și a evenimentelor caritabile
 
-VolunTrack este un proiect universitar pentru coordonarea voluntarilor Asociației „Mâini Mici, Suflete Mari”. Aplicația web va acoperi planificarea turelor, înscrierea voluntarilor, evidența prezenței și validarea orelor pentru o singură organizație. Asociația organizează evenimente caritabile și activități pentru copii și familii în Dumbrăveni, Mediaș și Sibiu. La data documentării, organizatorii comunicau direct programul și responsabilitățile. [Informații furnizate de asociație](INTERVIEW.md)
+VolunTrack este un proiect universitar pentru coordonarea voluntarilor Asociației „Mâini Mici, Suflete Mari”. Aplicația web acoperă planificarea turelor, înscrierea voluntarilor, evidența prezenței și validarea orelor pentru o singură organizație. Asociația organizează evenimente caritabile și activități pentru copii și familii în Dumbrăveni, Mediaș și Sibiu. La data documentării, organizatorii comunicau direct programul și responsabilitățile. [Informații furnizate de asociație](INTERVIEW.md)
 
-**Stadiu.** VolunTrack are frontend React, backend modular NestJS și PostgreSQL prin Prisma, cu Docker Compose pentru dezvoltare și teste. Implementarea completă a fost validată în staging la revizia `1dc517a`. [Rezultatele acceptării](docs/deployment/acceptance.md) · [Raportul P16](docs/PROJECT-REPORT.md) · [Registrul de design](docs/design/registry.yaml)
+**Aplicația live** este publicată la [voluntrack.dev](https://voluntrack.dev),
+prin Cloudflare Access. Primary rulează revizia aplicației `1dc517a`.
+Pilotul cu participanți reali este o etapă separată.
 
-## Funcționalități planificate
+| Pentru evaluare | Documente |
+| --- | --- |
+| Predare P16 | [Fișa de predare](SUBMISSION.md), [raportul proiectului](docs/PROJECT-REPORT.md), [cerințele aprobate](docs/agents/PROJECT-BRIEF.md) |
+| Implementare | [Arhitectură, API și date](docs/agents/ARCHITECTURE.md), [contracte REST și SSE](docs/agents/CONTRACTS.md), [schema Prisma](backend/prisma/schema.prisma) |
+| Verificare | [Acceptare și rezultate](docs/deployment/acceptance.md), [capturi Primary](docs/design/screens/implementation/primary-1dc517a/README.md), [capturi funcționale staging](docs/design/screens/implementation/staging-1dc517a/README.md), [CI](https://github.com/Spanu1629/platforma-voluntariat/actions) |
+| Operare | [Runbook](docs/deployment/runbook.md), [restaurare](docs/privacy/restore.md), [condiții GDPR](docs/privacy/GDPR.md) |
+
+## Funcționalități
 
 | Domeniu | Funcționalități aprobate |
 | --- | --- |
@@ -32,13 +41,15 @@ VolunTrack este un proiect universitar pentru coordonarea voluntarilor Asociați
 | Backend | Monolit modular NestJS în TypeScript. REST documentat cu Swagger/OpenAPI și Server-Sent Events (SSE) pentru actualizări în timp real |
 | Persistență | PostgreSQL și Prisma, cu tranzacții pentru capacitate și programul voluntarului, plus joburi persistente în PostgreSQL |
 | Dezvoltare și verificare | Docker Compose pentru backend și PostgreSQL local, Jest, teste de integrare cu PostgreSQL în Docker și GitHub Actions |
-| Deploy public | HTTPS și backend containerizat. PostgreSQL administrat este permis. Furnizorii și fluxul de release rămân deschiși la Q-004 |
+| Deploy public | Caddy și Cloudflare Tunnel cu TLS verificat, EC2 și RDS PostgreSQL private la Stockholm, ECR cu imagini ARM, R2 privat și Resend |
 
-Backend-ul va grupa modulele pentru identitate și organizație, eligibilitate, planificare, înscrieri și listă de așteptare, prezență și raportare, documente și comunicare. Joburile își păstrează termenele și progresul la restart și se reiau idempotent. Actualizările SSE se publică după commit, iar interfața recitește starea prin REST după reconectare. [Arhitectură propusă](docs/agents/ARCHITECTURE.md), [decizii aprobate](docs/agents/DECISIONS.md)
+Backendul grupează modulele pentru identitate și organizație, eligibilitate, planificare, înscrieri și listă de așteptare, prezență și raportare, documente și comunicare. Joburile își păstrează termenele și progresul la restart și se reiau idempotent. Actualizările SSE se publică după commit, iar interfața recitește starea prin REST după reconectare. [Arhitectură](docs/agents/ARCHITECTURE.md), [decizii aprobate](docs/agents/DECISIONS.md)
 
 ## Pornirea backendului
 
-Din rădăcina repository-ului, pornește Docker Engine și setează în mediu trei valori distincte pentru `POSTGRES_PASSWORD`, `MIGRATOR_PASSWORD` și `APP_PASSWORD`. Poți genera fiecare valoare cu `openssl rand -hex 32`. Folosește numai caractere nerezervate în URL. Bootstrapul configurează rolurile pe un volum gol. Pentru un volum existent, folosește aceleași credențiale. [Variabilele necesare](.env.example)
+Repository-ul se clonează cu `git clone https://github.com/Spanu1629/platforma-voluntariat.git`. Comenzile pornesc din checkout.
+
+Ai nevoie de Docker Engine, Docker Compose v2 și Node.js 24 LTS pentru frontend și buildurile locale. Copiază `.env.example` ca `.env` în rădăcină și înlocuiește parolele `POSTGRES_PASSWORD`, `MIGRATOR_PASSWORD` și `APP_PASSWORD` cu trei valori distincte generate prin `openssl rand -hex 32`. Pentru interfața cu autentificare, setează și `IDENTITY_PUBLIC_URL=https://localhost:3443` și un `IDENTITY_SECRET` hexazecimal independent de 32 de octeți. Transportul de email local rămâne `disabled` în proba standard. Bootstrapul configurează rolurile pe un volum gol. Pentru un volum existent, folosește aceleași credențiale. [Variabilele necesare](.env.example)
 
 ```bash
 docker compose config --quiet
@@ -66,7 +77,7 @@ După migrare, încarcă explicit agregatele istorice aprobate cu `docker compos
   există deja un administrator. Contul dezvoltatorului se inițializează
   separat în baza de dezvoltare.
 - Suita de integrare folosește transportul simulat. Proba manuală locală
-  urmează instrucțiunile de mai jos. Pentru staging, confirmă Q-011 și
+  urmează instrucțiunile de mai jos. Pentru un mediu publicat,
   configurează `IDENTITY_MAIL_TRANSPORT=resend`, `IDENTITY_MAIL_FROM` și
   `RESEND_API_KEY` cu expeditorul de pe domeniul verificat la furnizor.
   Producția folosește propriul set de variabile și credențiale. Păstrează
@@ -277,7 +288,7 @@ Buildul rulează `npm run prisma:generate` înainte de compilarea TypeScript în
 `https://localhost:3443` și folosește certificatul local pentru acest mediu.
 Vite proxiază `/api` la backendul local. Pentru un port diferit, setează
 `VOLUNTRACK_API_ORIGIN` la originea backendului. Aplicația așteaptă o origine HTTPS
-comună pentru SPA și API. Configurarea instalării publice are o etapă dedicată.
+comună pentru SPA și API. Instalarea publică folosește ruta Caddy `/api` și politica Access descrise în runbook.
 
 ```bash
 cd frontend
@@ -302,15 +313,28 @@ dezactivează livrarea emailului și elimină volumele de test la ieșire.
 
 - **Istoric:** seed-ul folosește agregatele ediției „Trenulețul Moșului” din 20.12.2025, cu 24 de voluntari, opt roluri și patru intervale. Alocările nominale, capacitățile pe rol și tură și pontajele individuale sunt necunoscute. [Datele evenimentului](EVENT.md)
 - **Pilot:** minimum 15 colegi vor testa un eveniment demonstrativ separat, inclusiv confirmarea opțională la locație în cel puțin o tură. Pilotul poate include adulți și minori eligibili, după verificările asociației. Adeverințele vor avea serie proprie și marcaj demonstrativ. Raportarea va fi anonimă, iar datele personale din aplicație se vor șterge la 30 de zile după evaluare, cu excepțiile motivate de obligații legale de păstrare. [Criteriile pilotului](docs/agents/PROJECT-BRIEF.md#istoric-pilot-și-acceptare)
-- **Teste și predare:** datele sintetice rămân separate de istoric și pilot. Sunt planificate minimum 10 teste automate, dintre care minimum 6 de eligibilitate, precum și verificarea persistenței ofertelor și joburilor la restart pe hosting. Cerințele complete de predare sunt în brief. [D-006](docs/agents/DECISIONS.md#d-006--separarea-istoricului-de-demonstrație), [criterii de acceptare](docs/agents/PROJECT-BRIEF.md#istoric-pilot-și-acceptare)
+- **Teste și predare:** datele sintetice rămân separate de istoric și pilot. Verificările automate includ integrarea pe PostgreSQL, suitele de eligibilitate, reluarea joburilor și scenariile Playwright. Cerințele complete de predare sunt în brief. [D-006](docs/agents/DECISIONS.md#d-006--separarea-istoricului-de-demonstrație), [criterii de acceptare](docs/agents/PROJECT-BRIEF.md#istoric-pilot-și-acceptare)
 
 ## Documentație și lucru în repository
 
 - Glosarul proiectului și jurnalul sesiunilor sunt în [CONTEXT.md](CONTEXT.md) și [AI_LOG.md](AI_LOG.md).
-- Regulile Graffino și întrebările încă deschise, inclusiv despre capturi, hosting, email și evaluare, sunt în [AGENTS.md](AGENTS.md) și [registrul de întrebări](docs/agents/OPEN-QUESTIONS.md). Designul începe cu DS-004, DS-005 și DS-010, iar token-urile și mock-urile se aprobă înainte de implementarea ecranelor. [Ordinea livrării](docs/agents/PROJECT-BRIEF.md#ordinea-livrării)
+- Regulile de lucru și întrebările încă deschise sunt în [AGENTS.md](AGENTS.md) și [registrul de întrebări](docs/agents/OPEN-QUESTIONS.md). Deciziile, contractele și regulile de design păstrează traseul de la machete la implementare. [Ordinea livrării](docs/agents/PROJECT-BRIEF.md#ordinea-livrării)
 - Politica de prelucrare, testul interesului legitim și cerințele de activare sunt în [documentația GDPR](docs/privacy/GDPR.md).
 - Analiza avizelor și remedierile backendului sunt în [documentația de securitate a dependențelor](docs/security/DEPENDENCIES.md).
-- Registrul se verifică cu `python3 docs/agents/tools/ledger-lint.py`. Comenzile frontend și lint-ul de aplicație rămân deschise. [Q-003](docs/agents/OPEN-QUESTIONS.md#q-003--which-installation-run-build-test-and-quality-commands-will-the-selected-stack-provide)
+- Registrul se verifică cu `python3 docs/agents/tools/ledger-lint.py`. Comenzile de verificare frontend sunt în secțiunea Frontend React. [Q-003](docs/agents/OPEN-QUESTIONS.md#q-003--which-installation-run-build-test-and-quality-commands-will-the-selected-stack-provide)
+
+## Utilizarea aplicației
+
+- Administratorul deschide **Utilizatori** pentru aprobări și accesul
+  coordonatorilor. **Administrare** oferă politica organizației, rolurile
+  de voluntariat și imaginea platformei.
+- Coordonatorul lucrează din **Evenimente gestionate** și **Prezență**.
+  În evenimentele atribuite propune repartizări, urmărește capacitatea,
+  confirmă prezența când este necesar și revizuiește pontajul.
+- Voluntarul își completează profilul și disponibilitatea, alege un
+  eveniment din catalog și solicită participarea. **Programul meu**
+  afișează propunerile, turele și scanarea QR. **Orele și adeverințele
+  mele** afișează istoricul validat și documentele disponibile.
 
 ## Configurarea și verificarea unui eveniment
 
@@ -331,4 +355,4 @@ rezultatul verificării fizice. Documentele de identitate se prezintă la locaț
 Bulina din **Mesaje** indică mesaje sau notificări necitite. Notificările au
 acțiunea **Marchează ca citit**.
 
-[Runbook pentru staging](docs/deployment/runbook.md)
+[Runbook de operare](docs/deployment/runbook.md)

@@ -12,7 +12,16 @@ case "$source_scope" in primary|staging) ;; *) exit 2 ;; esac
 [[ "$recovery_point" =~ ^[0-9]{8}T[0-9]{6}Z$ ]]
 [[ "$restored_db" =~ ^voluntrack_restore_[a-z0-9_]{1,28}$ ]]
 [[ "$restore_host" =~ ^[a-z0-9.-]+\.eu-north-1\.rds\.amazonaws\.com$ ]]
-[[ "$restore_host" != "$(database_host primary)" && "$restore_host" != "$(database_host staging)" ]]
+primary_host="$(database_host primary)"
+[[ "$restore_host" != "$primary_host" ]]
+if staging_host="$(aws_cmd ssm get-parameter --name "/$stack/config/staging-host" \
+  --query 'Parameter.Value' --output text 2>&1)"; then
+  [[ "$staging_host" =~ ^[a-z0-9.-]+\.eu-north-1\.rds\.amazonaws\.com$ ]]
+  [[ "$restore_host" != "$staging_host" ]]
+elif [[ "$source_scope" != primary || "$staging_host" != *ParameterNotFound* ]]; then
+  printf 'Could not verify the live staging endpoint.\n' >&2
+  exit 1
+fi
 
 prepare_trust
 export PGHOST="$restore_host" PGUSER=voluntrack_migrator PGDATABASE="$restored_db"

@@ -170,8 +170,7 @@ pentru PITR și acceptare sunt în runbook. [Runbook](runbook.md)
 - Copia S3 Primary `20261201T091443Z` a fost restaurată în 5 secunde într-un
   container PostgreSQL fără rețea, cu verificarea jurnalului de ștergeri
   și izolarea trimiterilor. RDS are deja o zi de retenție a backupurilor
-  automate. Proba nativă urmează după validare și eliberarea slotului de
-  staging.
+  automate. Proba nativă este consemnată mai jos.
 - Titularul a inițializat administratorul Primary. În sesiunea sa Edge,
   prin Cloudflare Access și HTTPS public, au trecut redirectul de după
   login, gestionarea evenimentelor, utilizatorii, administrarea,
@@ -183,4 +182,31 @@ pentru PITR și acceptare sunt în runbook. [Runbook](runbook.md)
   pentru apex. Din AWS Stockholm, DNS normal și HTTPS au ajuns la
   Cloudflare Access. Pentru cache-ul negativ al rețelei locale a fost
   folosit temporar rezolvatorul securizat Cloudflare în profilul Edge
-  dedicat.
+  dedicat. Odată ce DNS-ul implicit a răspuns în Windows și WSL,
+  setarea temporară Edge a fost retrasă.
+
+[Capturi Primary în ambele teme și la ambele dimensiuni](../design/screens/implementation/primary-1dc517a/README.md)
+
+### Verificare după dezafectarea staging
+
+- PR #14 a intrat în `main` prin `ada50d9`, după acceptarea publică și CI.
+  CloudFormation a terminat actualizarea `WithStaging=no`. Containerele,
+  volumele, rețeaua și timerul de backup staging au fost retrase.
+- Ruta, CNAME-ul, tunelul și aplicația Access staging au fost eliminate.
+  Bucketul și cheia R2 staging au fost retrase de la furnizor. Prefixele
+  S3 de backup și jurnal staging sunt goale. Backupurile Primary rămân
+  prezente. Parametrii staging au fost eliminați, iar rolul de cote
+  staging are login dezactivat. Contul AWS a raportat planul Free activ
+  și 120 USD în credite la ultima verificare.
+- Verificările P16 pentru revenirea ofertelor după restart sunt în suita
+  PostgreSQL. Dovezile publicate arată expirarea în hosting. O probă
+  separată de restart în hosting cu două oferte în curs nu este
+  consemnată în evidența disponibilă.
+- După eliberarea slotului staging, RDS a restaurat Primary într-o
+  clonă privată, criptată, fără backend conectat, la
+  `2026-12-01T13:46:56Z`. Vechimea punctului la inițiere a fost de 264
+  secunde. Verificarea completă a durat 883 de secunde. Clona a avut
+  13 migrări, un administrator, zero evenimente și zero repartizări.
+  Query-ul de verificare a folosit TLS 1.3 cu CA RDS. Jurnalul din S3
+  a fost reaplicat și izolarea trimiterilor a fost verificată.
+  [Procedura de restaurare](../privacy/restore.md#restaurare-controlată)

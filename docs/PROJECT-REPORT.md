@@ -50,8 +50,11 @@ Primary a preluat digesturile reviziei `1dc517a`, cu PostgreSQL propriu,
 13 migrări, bucket R2 separat și tunel dedicat la `voluntrack.dev`.
 Verificările de origine, DNS, TLS, Cloudflare Access, PostgreSQL, R2,
 Resend și restaurare S3 sunt în registrul de acceptare. Verificarea
-autentificată cu administratorul Primary a trecut prin ruta publică
-înainte de închiderea staging și de proba de restaurare nativă. [Acceptarea Primary](deployment/acceptance.md#primary--1-decembrie-2026)
+autentificată cu administratorul Primary a trecut prin ruta publică.
+PR #14 a intrat în `main` prin `ada50d9`. După dezafectarea staging,
+PITR a restaurat baza într-o clonă privată și reproba a trecut în
+14 minute și 43 de secunde. Punctul restaurat avea o vechime de
+4 minute și 24 de secunde la începutul exercițiului. [Acceptarea Primary](deployment/acceptance.md#primary--1-decembrie-2026)
 
 ## Condiții pentru activarea cu date reale
 

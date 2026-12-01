@@ -63,6 +63,17 @@ Istoric pentru informare. Datele sesiunilor provin din raportul de configurare, 
   copie criptată, precum și rezultatele GitHub Actions pentru revizia
   destinată staging. Titularul a autorizat sesiunea temporară din browser.
 
+## 01.12.2026 — Promovare Primary și audit de predare
+
+- AI a promovat digesturile verificate în Primary și a validat migrările
+  pe baza separată, HTTPS, Cloudflare Access, PostgreSQL, R2 și Resend.
+  Titularul a inițializat administratorul și s-a autentificat direct.
+- AI a verificat ecranele de administrare și conexiunea SSE prin ruta
+  publică, a integrat PR #14 după CI și a confirmat eliminarea RDS staging.
+  A actualizat fișa de predare, a verificat referințele documentației și
+  a validat restaurarea PITR în izolare, inclusiv replay-ul jurnalului.
+  [Acceptare](docs/deployment/acceptance.md) · [PR #14](https://github.com/Spanu1629/platforma-voluntariat/pull/14)
+
 ## Reper documentar
 
 Commitul `aa2e74c` din 15.11.2026 a adăugat informațiile scrise ale asociației, datate 13.11.2026, și datele evenimentului istoric. Dovezile disponibile atestă adăugarea documentelor în Git. [Informațiile asociației](INTERVIEW.md), [evenimentul](EVENT.md)

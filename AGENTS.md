@@ -115,12 +115,12 @@ A mandatory step without its required capability is blocked, never silently skip
 ## 1. What this repo is
 VolunTrack – Platformă web pentru gestionarea voluntarilor și a evenimentelor caritabile
 A university web application for a real volunteer organization.
-It will support volunteers, coordinators and administrators through responsive interfaces.
+It supports volunteers, coordinators and administrators through responsive interfaces.
 Approved project scope is in `docs/agents/PROJECT-BRIEF.md`; partner-specific details follow D-002.
 
 ## 2. Stack and commands
 The approved stack and architecture are in D-003 and D-005. Docker is required locally and for PostgreSQL integration tests. Managed PostgreSQL is permitted for public deployment under D-009.
-The backend uses Node.js 24. Run `npm ci`, `npm run prisma:generate` and `npm run build` from `backend/`. Run `docker compose config --quiet`, `docker compose up -d --build --wait` and `bash backend/test/run-integration.sh` from the repo root. See the [README](README.md#pornirea-backendului) for environment setup and the explicit historical seed command. Run `npm ci`, `npm run typecheck`, `npm run lint`, `npm run build` and `npm run screenshots` from `frontend/`. Run `bash frontend/test/run-e2e.sh` from the repo root for Chromium with PostgreSQL and isolated fixtures. Release commands remain open under Q-004.
+The backend uses Node.js 24. Run `npm ci`, `npm run prisma:generate` and `npm run build` from `backend/`. Run `docker compose config --quiet`, `docker compose up -d --build --wait` and `bash backend/test/run-integration.sh` from the repo root. See the [README](README.md#pornirea-backendului) for environment setup and the explicit historical seed command. Run `npm ci`, `npm run typecheck`, `npm run lint`, `npm run build` and `npm run screenshots` from `frontend/`. Run `bash frontend/test/run-e2e.sh` from the repo root for Chromium with PostgreSQL and isolated fixtures. See the [deployment runbook](docs/deployment/runbook.md) for the release process and Q-004 for remaining hosting decisions.
 Mock screenshots use Playwright and Chromium for DS-004 at the [reference viewports](docs/design/DESIGN.md#breakpoints--window-sizes). Q-007 records Playwright and Chromium for application screenshots in both themes and at both reference sizes.
 Ledger check (run during setup):
 
@@ -149,8 +149,7 @@ python3 docs/agents/tools/ledger-lint.py
 - UI work loads both `docs/design/DESIGN.md` and `docs/design/CODEX.md` in Codex.
 
 ## 5. Release
-No release configuration exists. See the [Git workflow](#git-workflow) for branch operations.
-Release workflow, version source and deployment target remain open (Q-004).
+GitHub Actions verifies the release configuration and builds the OCI artifacts on demand. The Primary runtime pins image digests and keeps the application revision in its OCI labels. See the [Git workflow](#git-workflow) and [deployment runbook](docs/deployment/runbook.md).
 Commit, merge and push require the user's authorization.
 
 ## 6. Definition of done

@@ -61,7 +61,7 @@
 
 ## Q-004 · How will deployment, versioning and releases work?
 - **Status:** open
-- **Blocks:** Deployment and release configuration.
+- **Blocks:** Calendarul final al găzduirii Primary. Activarea cu date reale este urmărită la Q-022 și Q-023.
 - **Who answers:** Project owner; partner organization or laboratory staff where applicable.
 - **Proposed answer:** Public HTTPS with a containerized backend and managed PostgreSQL permitted under D-009. D-045 consemnează furnizorii producției. Rămân de verificat conturile și livrarea, restartul, SSE și persistența.
 - **Confirmed choice:** 2026-11-26 — Cloudflare R2 Standard with the `eu` jurisdiction for production editorial images. Use S3-compatible storage in Docker for local development and testing. The dedicated delivery configures the account, buckets and credentials.
@@ -69,6 +69,7 @@
 - **Finding:** Politica AWS pentru noua experiență refuză `iam:*Provider*`. Responsabilul a aprobat buildul și verificările GitHub Actions cu publicarea artefactelor identificate prin digest și operațiile AWS prin sesiune temporară autorizată în browser. [Politicile AWS pentru proiecte](https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.html)
 - **Confirmed choice:** 2026-11-30 — AWS Free Plan a respins șapte zile de retenție nativă RDS. Responsabilul a aprobat cel puțin o zi de PITR nativ, copii logice criptate în S3 privat cu expirare la șapte zile și puncte de recuperare la cel mult zece minute. Probe efective în cont validează RPO și RTO. A aprobat cote comune, persistente și fail-closed pentru R2 și Resend, limite sub cotele gratuite și verificarea consumului raportat. [Controale de cost](../deployment/cost-controls.md)
 - **Confirmed choice:** 2026-12-01 — Responsabilul a păstrat instanța RDS de prezentare. Proba nativă PITR se face după publicarea și validarea mediului Primary, apoi după dezafectarea stagingului, când există capacitate pentru o instanță izolată în AWS Free Plan.
+- **Finding:** Primary a publicat revizia de aplicație `1dc517a` la domeniul aprobat. CI și acceptarea autentificată au precedat integrarea PR #14 în `main`. CloudFormation a eliminat baza staging, iar calendarul final al mediului Primary rămâne de stabilit. [Raport de acceptare](../deployment/acceptance.md#primary--1-decembrie-2026)
 - **Recorded as:** [D-031](DECISIONS.md#d-031--administrarea-publicarea-și-stocarea-imaginilor), for image storage.
 
 ## Q-005 · What visual tokens and supported viewport sizes should the application use?

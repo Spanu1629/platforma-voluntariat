@@ -1,9 +1,55 @@
 # Architecture — VolunTrack
 
-<!-- graffino-agentic:begin v1 -->
-> This document distinguishes the current repository from the approved direction.
-> Once application code exists, update this page to match the code.
-<!-- graffino-agentic:end -->
+## Runtime topology
+
+```mermaid
+flowchart LR
+  Browser["React browser"]
+  Access["Cloudflare DNS and Access"]
+  Tunnel["Cloudflare Tunnel"]
+  Edge["Caddy and Vite assets"]
+  API["NestJS REST, SSE and workers"]
+  DB[("Private RDS PostgreSQL 17")]
+  Bucket[("Cloudflare R2 EU")]
+  Backup[("Private encrypted S3")]
+  Mail["Resend"]
+  Browser -->|HTTPS| Access --> Tunnel -->|Verified TLS| Edge
+  Edge -->|/api| API
+  API -->|Verified TLS| DB
+  API --> Bucket
+  API --> Mail
+  DB -->|Logical backup and erasure journal| Backup
+```
+
+Caddy and NestJS run in separate containers on EC2 in Stockholm. Cloudflare
+Access restricts the presentation deployment. The API uses the same browser
+origin as the frontend. Caddy strips the `/api` prefix and blocks OpenAPI
+at the public edge. The backend serves the OpenAPI JSON from
+`GET /openapi.json` on the local or operator-only endpoint. Controller
+decorators generate the specification. Authentication uses cookies and
+CSRF on mutations. SSE sends change signals and REST provides fresh state.
+[Deployment runbook](../deployment/runbook.md) · [API contracts](CONTRACTS.md)
+
+## Data model
+
+The Prisma schema declares 50 models. The following diagram shows the main
+workflow relationships. The schema and SQL migrations hold the exact keys,
+constraints, transaction functions, and role grants.
+
+```mermaid
+erDiagram
+  IdentityAccount ||--o{ ParticipationRequest : submits
+  PlanningEvent ||--o{ PlanningLocation : includes
+  PlanningEvent ||--o{ PlanningShift : schedules
+  PlanningEvent ||--o{ ParticipationRequest : receives
+  PlanningShift ||--o{ PlanningPosition : contains
+  PlanningPosition ||--o{ ParticipationPlacement : bounds
+  ParticipationPlacement ||--o| AttendanceTimesheet : tracks
+```
+
+[Prisma schema](../../backend/prisma/schema.prisma) · [SQL migrations](../../backend/prisma/migrations) · [Backup and restoration](../privacy/restore.md)
+
+## Backend modules
 
 The backend foundation in `backend/` uses NestJS 11 on Node.js 24 LTS. The build generates the Prisma 7 client before TypeScript 5.9 compiles the application and client to CommonJS. Docker Compose uses PostgreSQL 17 on a named volume and starts the compiled backend after the one-shot migrator exits successfully. The backend connects with the application role. The bootstrap account creates the roles, and the migrator owns the application and local shadow databases and runs the explicit seed. [Readiness contract](CONTRACTS.md#c-001--readiness-ul-backendului)
 
@@ -23,8 +69,7 @@ worker takes a short database lease and rebuilds the same signed link on retry,
 using a runtime secret. D-029 permits a manual Resend check in a dedicated local
 Compose project with a separate PostgreSQL volume and a loopback HTTPS proxy.
 Automated tests use an in-process simulated transport. Staging and production
-have their own configuration and credentials. Real staging verification remains
-a release criterion under Q-011. [Delivery contract](CONTRACTS.md#c-003--livrarea-tranzacțională-prin-resend) · [Local setup](../../README.md#testare-locală-cu-resend)
+have their own configuration and credentials. Resend delivery in staging was confirmed under Q-011 and by provider checks in Primary. [Delivery contract](CONTRACTS.md#c-003--livrarea-tranzacțională-prin-resend) · [Local setup](../../README.md#testare-locală-cu-resend)
 
 The planning module persists events, locations, shifts, planned breaks, role
 positions and active or revoked coordinator assignments. PostgreSQL constraints
@@ -127,7 +172,7 @@ PostgreSQL, while a private local S3Mock volume holds the bytes. The erasure
 journal prevents a restored catalog from publishing a previously withdrawn
 image. [Editorial media contract](contracts/imagini-editoriale.md#c-013--api-pentru-imagini-editoriale)
 
-The approved direction is a separate React frontend (TypeScript, Vite, Tailwind) and a NestJS modular monolith (TypeScript) with REST/OpenAPI, SSE and PostgreSQL through Prisma. Docker Compose serves local development. Jest and PostgreSQL integration tests run in GitHub Actions. D-003 and D-005 through D-009 describe the approved technical and design constraints. D-012 through D-017 record the organizational clarifications. [Scope and acceptance criteria](PROJECT-BRIEF.md)
+The deployed application uses a separate React frontend (TypeScript, Vite, Tailwind) and a NestJS modular monolith (TypeScript) with REST/OpenAPI, SSE and PostgreSQL through Prisma. Docker Compose serves local development. Jest and PostgreSQL integration tests run in GitHub Actions. D-003 and D-005 through D-009 describe the approved technical and design constraints. D-012 through D-017 record the organizational clarifications. [Scope and acceptance criteria](PROJECT-BRIEF.md)
 
 | Module | Conceptual entities and responsibilities |
 |---|---|
@@ -140,7 +185,7 @@ The approved direction is a separate React frontend (TypeScript, Vite, Tailwind)
 
 REST governs authenticated actions. The backend enforces access by event and permission. Access roles and volunteer roles are separate concepts. Assignment, capacity and offer changes use PostgreSQL transactions. Each FIFO queue belongs to an exact role and shift. An eligible volunteer who accepts a coordinator-authorized assignment enters that queue when capacity is unavailable. Accepting a FIFO offer confirms that authorized assignment after transactional revalidation. Job state and deadlines persist in PostgreSQL. The dashboard receives SSE updates after commit and retrieves the current state through REST after reconnecting. Historical aggregates, pilot activity and synthetic data remain distinct.
 
-D-009 requires Docker locally and PostgreSQL in Docker for integration tests. It permits managed PostgreSQL for public deployment while keeping the public backend containerized. D-045 selects EC2 and encrypted RDS in Frankfurt, with production verification tracked separately. A sleeping process cannot deliver the next offer until it resumes. Expired offers are rejected using the stored deadline. Email delivery requires a verified sender before the pilot.
+D-009 requires Docker locally and PostgreSQL in Docker for integration tests. It permits managed PostgreSQL for public deployment while keeping the public backend containerized. D-045 records the approved data-governance configuration. Q-004 records Stockholm for the restricted presentation environment. Operational use with real data remains subject to Q-023. A sleeping process cannot deliver the next offer until it resumes. Expired offers are rejected using the stored deadline. Email delivery requires a verified sender before the pilot.
 
 The association checks identity, age and required documents in person. VolunTrack
 stores administrative confirmations and generates unsigned PDFs for physical
