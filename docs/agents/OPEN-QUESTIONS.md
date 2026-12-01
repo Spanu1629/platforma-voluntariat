@@ -19,7 +19,7 @@
 - Q-008 · Which Figma file will host Codex design review? · _answered_
 - Q-009 · Ce date istorice ale partenerului sunt aprobate pentru seed? · _answered_
 - Q-010 · Cum se verifică documentele minorilor înainte de participare? · _answered_
-- Q-011 · Ce expeditor va livra emailurile reale ale pilotului?
+- Q-011 · Ce expeditor va livra emailurile reale ale pilotului? · _answered_
 - Q-012 · Ce dovezi suplimentare sunt necesare pentru evaluare?
 - Q-013 · Cum se generează și se eliberează documentele de voluntariat? · _answered_
 - Q-014 · Cum se leagă lista de așteptare FIFO de repartizarea decisă de coordonator? · _answered_
@@ -65,7 +65,10 @@
 - **Who answers:** Project owner; partner organization or laboratory staff where applicable.
 - **Proposed answer:** Public HTTPS with a containerized backend and managed PostgreSQL permitted under D-009. D-045 consemnează furnizorii producției. Rămân de verificat conturile și livrarea, restartul, SSE și persistența.
 - **Confirmed choice:** 2026-11-26 — Cloudflare R2 Standard with the `eu` jurisdiction for production editorial images. Use S3-compatible storage in Docker for local development and testing. The dedicated delivery configures the account, buckets and credentials.
-- **Answer:** D-045 consemnează furnizorii aprobați. Configurarea mediilor, probele pe furnizorii reali, versionarea și fluxul de release rămân deschise.
+- **Answer:** 2026-11-30 — Responsabilul proiectului a aprobat deploymentul inițial cu date sintetice în Stockholm (`eu-north-1`), în contul său AWS Free Plan cu 100 USD credite și plafon de cheltuieli proprii de 0 USD. A acceptat Single-AZ, obiectivele RPO de 15 minute și RTO de patru ore și a autorizat ramura `feat/voluntrack-deployment`. El va fi administratorul inițial. Cele 30 de zile sunt o ipoteză de buget. Perioada online și data dezafectării rămân de stabilit. Activarea operațională urmează D-045, Q-022 și Q-023.
+- **Finding:** Politica AWS pentru noua experiență refuză `iam:*Provider*`. Responsabilul a aprobat buildul și verificările GitHub Actions cu publicarea artefactelor identificate prin digest și operațiile AWS prin sesiune temporară autorizată în browser. [Politicile AWS pentru proiecte](https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.html)
+- **Confirmed choice:** 2026-11-30 — AWS Free Plan a respins șapte zile de retenție nativă RDS. Responsabilul a aprobat cel puțin o zi de PITR nativ, copii logice criptate în S3 privat cu expirare la șapte zile și puncte de recuperare la cel mult zece minute. Probe efective în cont validează RPO și RTO. A aprobat cote comune, persistente și fail-closed pentru R2 și Resend, limite sub cotele gratuite și verificarea consumului raportat. [Controale de cost](../deployment/cost-controls.md)
+- **Confirmed choice:** 2026-12-01 — Responsabilul a păstrat instanța RDS de prezentare. Proba nativă PITR se face după publicarea și validarea mediului Primary, apoi după dezafectarea stagingului, când există capacitate pentru o instanță izolată în AWS Free Plan.
 - **Recorded as:** [D-031](DECISIONS.md#d-031--administrarea-publicarea-și-stocarea-imaginilor), for image storage.
 
 ## Q-005 · What visual tokens and supported viewport sizes should the application use?
@@ -114,16 +117,16 @@
 - **Confirmed:** 2026-11-19
 
 ## Q-011 · Ce expeditor va livra emailurile reale ale pilotului?
-- **Status:** open
-- **Blocks:** Configurarea expeditorului și verificarea livrării reale în staging, inclusiv pentru anunțurile C-010. Adaptorul Resend se poate implementa și testa automat înaintea configurării externe.
+- **Status:** answered
 - **Who answers:** Responsabilul proiectului pentru domeniu, adresa expeditorului și URL-ul HTTPS de staging.
 - **Confirmed choice:** 2026-11-20 — Resend prin API din prima livrare a modulului, cu configurare prin variabile de mediu, transport simulat pentru testele automate și acceptare după proba reală în staging. [D-028](decisions/identitate-si-acces.md#d-028--resend-prin-api-și-acceptarea-livrării-în-staging).
-- **Answer:** Așteaptă doar domeniul, adresa expeditorului și URL-ul HTTPS de staging.
+- **Answer:** 2026-11-30 — Responsabilul proiectului a confirmat `https://voluntrack.dev`, `https://staging.voluntrack.dev` și expeditorul `VolunTrack <noreply@mail.voluntrack.dev>`. A confirmat că domeniul `mail.voluntrack.dev` este verificat în Resend în Irlanda (`eu-west-1`), cu DKIM, SPF, DMARC și tracking dezactivat. Titularul a confirmat primirea în Gmail a emailului real de recuperare și a acceptat staging la 01.12.2026. Validarea furnizorului înainte de activarea cu date reale rămâne la Q-023.
+- **Recorded as:** [Rezultatele testelor staging](../deployment/acceptance.md#revizia-publicată-1dc517a).
 
 ## Q-012 · Ce dovezi suplimentare sunt necesare pentru evaluare?
 - **Status:** open
 - **Blocks:** Stabilirea calendarului evaluării și a eventualelor dovezi suplimentare. Planificarea urmează cerințele universitare furnizate în prompt.
-- **Answer:** Pending.
+- **Answer:** 2026-11-30 — Prezentarea este joi, 3 decembrie 2026. Data evaluării, perioada de funcționare, calendarul pilotului și eventualele dovezi universitare suplimentare rămân de confirmat.
 
 ## Q-013 · Cum se generează și se eliberează documentele de voluntariat?
 - **Status:** answered
@@ -147,10 +150,10 @@
 
 ## Q-020 · Cum validăm compatibilitatea cu AWS RDS și pg 9?
 - **Status:** open
-- **Blocks:** Validarea pe un RDS de staging și adoptarea unei versiuni publicate de pg 9 cu suport Prisma.
+- **Blocks:** Adoptarea unei versiuni publicate de pg 9 cu suport Prisma.
 - **Who answers:** Responsabilul proiectului confirmă disponibilitatea mediului de staging și momentul validării.
 - **Proposed answer:** Pe RDS, verifică readiness, starea migrărilor și citirile tranzacționale cu rolurile distincte, CA AWS și `sslmode=verify-full`. Verifică respingerea unui CA greșit. Pentru pg 9, repetă suita PostgreSQL cu versiuni Prisma compatibile când sunt disponibile.
-- **Answer:** Pending. Validările sunt amânate până la disponibilitatea mediului și a versiunilor.
+- **Answer:** Pe RDS PostgreSQL s-au validat migrările, readiness și citirile. Proba Primary a negociat TLS 1.3 cu CA AWS și `sslmode=verify-full` și a respins un CA greșit. Verificarea pentru pg 9 așteaptă o versiune publicată și compatibilă cu Prisma.
 
 
 ## Q-021 · Ce stocare temporară și ce retenție aprobă asociația pentru acte reale?
@@ -163,7 +166,7 @@
 - **Status:** open
 - **Blocks:** Activarea emiterii oficiale.
 - **Who answers:** Asociația și responsabilul proiectului.
-- **Answer:** 2026-11-30 — Aprobarea de către Manu Roxana a modelelor prezentate, a surselor, seriei VT începând cu VT-0001 și a semnării fizice a fost comunicată de responsabilul proiectului. Se așteaptă exemplarele aprobate pentru comparația de fidelitate și probele privind câmpurile legale, emiterea și contractele care acoperă mai multe evenimente.
+- **Answer:** 2026-11-30 — Aprobarea de către Manu Roxana a modelelor prezentate, a surselor, seriei VT începând cu VT-0001 și a semnării fizice a fost comunicată de responsabilul proiectului. Responsabilul a confirmat și verificarea și aprobarea exemplarelor PDF realizate anterior. Pentru activare rămân asocierea exemplarelor aprobate cu versiunea și digestul configurației de emitere, comparația cu rezultatul instalat și probele pentru câmpurile legale, emitere și contractele care acoperă mai multe evenimente.
 - **Recorded as:** [D-043](decisions/gdpr-documente.md#d-043--emitere-oficială-vt-și-semnare-fizică).
 
 ## Q-023 · Ce dovezi produc conturile, transferurile și restaurarea din staging?

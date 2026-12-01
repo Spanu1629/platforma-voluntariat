@@ -1,0 +1,37 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Public V8 integer constant shipped in the Node development headers"
+condition = "AND"
+regexTarget = "line"
+paths = ['''(?:^|/)usr/local/include/node/v8-internal\.h$''']
+regexes = ['''(?m)^const int kApiTaggedSize = kApiInt32Size;[[:space:]]*$''']
+
+[[rules.allowlists]]
+description = "Dependency and provides records in the official ARM64 Node Alpine base layer"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^/(?:layers|tmp/voluntrack-oci-files\.[A-Za-z0-9]+)/5990dbc8d622cb596f58f9515f179915723cd1126e3b5264bfc403a1430e880d/var/cache/apk/APKINDEX\.(?:3cace40b|5773bea6)\.tar\.gz!APKINDEX$''']
+regexes = ['''(?m)^[Dpi]:''']
+
+
+[[rules.allowlists]]
+description = "OCaml and Coq module names in long provides records in the official ARM64 Node Alpine base layer"
+condition = "AND"
+regexTarget = "match"
+paths = ['''^/(?:layers|tmp/voluntrack-oci-files\.[A-Za-z0-9]+)/5990dbc8d622cb596f58f9515f179915723cd1126e3b5264bfc403a1430e880d/var/cache/apk/APKINDEX\.3cace40b\.tar\.gz!APKINDEX$''']
+regexes = ['''^(?:Ocaml_utils__Diffing_with_keys|Netsys_gssapi|Rpc_auth_gssapi(?:_aux)?|Rpc_auth_local|Rpc_auth_sys|CoqworkmgrApi|Keys):''']
+
+[[rules]]
+id = "sourcegraph-access-token"
+
+[[rules.allowlists]]
+description = "Public package source commit hashes in the official ARM64 Node Alpine base layer"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^/(?:layers|tmp/voluntrack-oci-files\.[A-Za-z0-9]+)/5990dbc8d622cb596f58f9515f179915723cd1126e3b5264bfc403a1430e880d/var/cache/apk/APKINDEX\.3cace40b\.tar\.gz!APKINDEX$''']
+regexes = ['''(?m)^c:[a-f0-9]{40}[[:space:]]*$''']

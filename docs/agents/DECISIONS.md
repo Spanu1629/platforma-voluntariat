@@ -20,6 +20,11 @@
 - D-019 · Fundal pentru secțiunile care grupează carduri
 - D-031 · Administrarea, publicarea și stocarea imaginilor
 
+### [Acceptare staging](decisions/acceptare-staging.md)
+- D-053 · Sesiuni și linkuri de acces în interfață
+- D-054 · Prezență individuală, aprobare și sincronizare
+- D-055 · Retestare cu un eveniment sintetic repetabil
+
 ### [Documente](decisions/documente.md)
 - all superseded: see [DECISIONS-SUPERSEDED.md](DECISIONS-SUPERSEDED.md)
 

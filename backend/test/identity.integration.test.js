@@ -392,6 +392,21 @@ test('unactivated staff can request a fresh activation email after the original 
   await sessionFor(email);
 });
 
+test('concurrent approvals create one private notification and one email', async () => {
+  const subject = await volunteer();
+  const approver = await administrator();
+  const approve = () => request('/accounts/' + subject.account.id + '/approve', { method: 'POST', session: approver.session });
+  const results = await Promise.all([approve(), approve()]);
+  expect(results.map(({ status }) => status)).toEqual([204, 204]);
+  const notices = await fetch(url + '/messaging/inbox', { headers: { Cookie: subject.session.split(';')[0] } });
+  expect(notices.status).toBe(200);
+  expect((await notices.json()).items.filter((row) => row.kind === 'ACCOUNT_APPROVED')).toHaveLength(1);
+  const { worker, delivery } = mailServices();
+  for (let attempt = 0; attempt < 30 && await worker.deliverNext(); attempt++) {}
+  const approvalMail = delivery.messages.filter((entry) => entry.to === subject.email && new URL(entry.link).pathname === '/mesaje');
+  expect(approvalMail.length).toBe(1);
+});
+
 test('first administrator is initialized once and the last active administrator survives concurrent changes', async () => {
   const admin = await administrator();
   const { bootstrapAdministrator } = require('../dist/identity/bootstrap-admin');
@@ -564,4 +579,27 @@ test('Resend adapter sends the transactional payload with the stable idempotency
   } finally {
     fetchStub.mockRestore();
   }
+});
+
+test('a verification link is inspectable without consumption and becomes unusable after completion', async () => {
+  const email = await register();
+  const { token } = await deliveredTo(email);
+  const inspectLink = (proof) => request('/link/status', { method: 'POST', body: { purpose: 'VERIFY_EMAIL', token: proof } });
+  expect(await (await inspectLink(token)).json()).toEqual({ status: 'valid' });
+  expect(await (await inspectLink(token)).json()).toEqual({ status: 'valid' });
+  expect((await request('/email/verify', { method: 'POST', body: { token, password } })).status).toBe(204);
+  expect(await (await inspectLink(token)).json()).toEqual({ status: 'used' });
+  expect(await (await inspectLink('invalid')).json()).toEqual({ status: 'invalid' });
+  expect((await request('/email/verify', { method: 'POST', body: { token, password } })).status).toBe(400);
+});
+
+test('session cookies are transient by default and persistent only by explicit opt-in', async () => {
+  await migrator.identityLoginBucket.deleteMany({ where: { kind: 'IP' } });
+  const { email, session } = await volunteer();
+  expect(/(?:Max-Age|Expires)=/i.test(session)).toBe(false);
+  const response = await request('/login', { method: 'POST', body: { email, password, rememberMe: true } });
+  expect(response.status).toBe(200);
+  expect(cookies(response, sessionCookie)?.includes('Max-Age=604800')).toBe(true);
+  const malformed = await request('/login', { method: 'POST', body: { email, password, rememberMe: 'true' } });
+  expect(malformed.status).toBe(400);
 });

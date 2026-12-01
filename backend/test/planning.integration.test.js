@@ -313,3 +313,33 @@ test('catalog projects anonymous capacity without changing the published-event c
   expect(JSON.stringify(items)).not.toContain(account.id);
   expect(await testDb.json(`/events/${id}`)).not.toHaveProperty('available');
 });
+
+test('publication identifies each incomplete shift and unused draft records can be removed', async () => {
+  const admin = await testDb.account('ADMIN');
+  const unrelated = await testDb.account('COORDINATOR');
+  const { path, shiftPath, position, location } = await fullDraft(admin);
+  const incomplete = await write(admin, path + '/shifts', 'POST', {}, 201);
+  const error = await write(admin, path + '/publish', 'POST', {}, 409);
+  expect(error.shiftIssues).toEqual([{shiftId: incomplete.id, issues: [
+    'SHIFT_START_REQUIRED', 'SHIFT_END_REQUIRED', 'SHIFT_LOCATION_REQUIRED', 'SHIFT_POSITION_REQUIRED',
+  ]}]);
+  await status(unrelated, shiftPath, 'DELETE', undefined, 404);
+  await status(admin, path + '/locations/' + location.id, 'DELETE', undefined, 409);
+  await status(admin, position, 'DELETE', undefined, 204);
+  await status(admin, shiftPath, 'DELETE', undefined, 204);
+  await status(admin, path + '/locations/' + location.id, 'DELETE', undefined, 204);
+  await status(admin, path, 'DELETE', undefined, 204);
+  await status(admin, path, 'GET', undefined, 404);
+});
+
+test('historic placement protects its position and shift even after the request is closed', async () => {
+  const admin = await testDb.account('ADMIN');
+  const volunteer = await testDb.account('VOLUNTEER');
+  const { id, path, shiftPath, position } = await fullDraft(admin);
+  const configured = await write(admin, position, 'PUT', { capacity: 2 });
+  const request = await testDb.db.participationRequest.create({data: {eventId:id, accountId:volunteer.id, closedAt:new Date()}});
+  await testDb.db.participationPlacement.create({data: {
+    requestId:request.id, positionId:configured.id, proposedBy:admin.id, state:'DECLINED',
+  }});
+  for (const resource of [position, shiftPath, path]) await status(admin, resource, 'DELETE', undefined, 409);
+});

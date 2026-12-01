@@ -20,8 +20,8 @@ export function Icon({ name }: { name: string }) {
   return <svg className="icon" aria-hidden="true"><use href={'#' + name}/></svg>;
 }
 
-export function Header({ profile, theme, toggleTheme, toggleLanguage, catalog }: {
-  profile?: Profile; theme: 'light' | 'dark'; toggleTheme: () => void; toggleLanguage: () => void; catalog: boolean;
+export function Header({ profile, theme, toggleTheme, toggleLanguage, catalog, unread }: {
+  profile?: Profile; theme: 'light' | 'dark'; toggleTheme: () => void; toggleLanguage: () => void; catalog: boolean; unread?: boolean;
 }) {
   const locale = useContext(LanguageContext);
   const t = useText();
@@ -42,7 +42,9 @@ export function Header({ profile, theme, toggleTheme, toggleLanguage, catalog }:
             <NavLink to="/utilizatori">{t('Utilizatori', 'Users')}</NavLink>
             {profile.role === 'ADMIN' && <NavLink to="/administrare">{t('Administrare', 'Administration')}</NavLink>}
           </>}
-          <NavLink to="/mesaje">{t('Mesaje', 'Messages')}</NavLink>
+          <NavLink to="/mesaje" aria-label={t('Mesaje', 'Messages')} aria-describedby={unread ? 'unread-messages' : undefined}>{t('Mesaje', 'Messages')}
+            {unread && <span id="unread-messages" className="unread-dot" role="img" aria-label={t('Mesaje sau notificări necitite', 'Unread messages or notifications')}/>}
+          </NavLink>
           <NavLink to="/profil">{t('Profil', 'Profile')}</NavLink>
         </nav>}
         <div className="topbar-controls">
@@ -132,6 +134,10 @@ const statusOptions: Record<string, [string, string, string]> = {
   OFFERED: ['Loc oferit', 'Place offered', 'warning'], QUEUED: ['Pe lista de așteptare', 'On the waiting list', 'warning'],
   SUSPENDED: ['În așteptare · eligibilitate de verificat', 'Waiting · eligibility under review', 'warning'],
   CONFIRMED: ['Confirmat', 'Confirmed', 'success'], DECLINED: ['Refuzat', 'Declined', ''],
+  UPCOMING: ['Viitoare', 'Upcoming', ''], FINISHED: ['Încheiată', 'Finished', ''],
+  UNSCHEDULED: ['Neprogramată', 'Unscheduled', ''], NOT_ARRIVED: ['Nesosit', 'Not arrived', ''],
+  PRESENT: ['Prezent', 'Present', 'success'], ON_BREAK: ['În pauză', 'On break', 'warning'],
+  CHECKED_OUT: ['Plecare înregistrată', 'Checked out', 'success'],
   WAITING_ONSITE: ['Așteaptă confirmarea la locație', 'Awaiting on-site confirmation', 'warning'],
   EXPIRED: ['Expirat', 'Expired', ''], WITHDRAWN: ['Retras', 'Withdrawn', ''],
   CANCELED: ['Anulat', 'Cancelled', 'danger'], CANCELLED: ['Anulat', 'Cancelled', 'danger'],
@@ -151,6 +157,21 @@ export function Status({ value }: {value: string | null | undefined}) {
   const t = useText();
   const row = value ? statusOptions[value] : undefined;
   return <span className={'status ' + (row?.[2] ?? '')}>{row ? t(row[0], row[1]) : value ?? t('Neînregistrat', 'Unrecorded')}</span>;
+}
+
+export function PresenceStatuses({ row, showShift = false }: {
+  row: Pick<import('./types').RosterRow, 'shiftStatus' | 'presenceStatus' | 'presenceConfirmed' | 'presenceAwaitingConfirmation' | 'state'>;
+  showShift?: boolean;
+}) {
+  const t = useText();
+  return <div className="stack-small" aria-live="polite">
+    {showShift && row.shiftStatus && <p className="small">{t('Tură', 'Shift')} <Status value={row.shiftStatus}/></p>}
+    {row.presenceStatus && <p className="small">{t('Prezență', 'Attendance')} <Status
+      value={row.presenceStatus === 'PENDING' ? 'WAITING_ONSITE' : row.presenceStatus}/></p>}
+    {row.presenceConfirmed && <p className="small">{t('Prezență la locație confirmată', 'On-site attendance confirmed')}</p>}
+    {row.presenceAwaitingConfirmation && row.presenceStatus !== 'PENDING' && <Status value="WAITING_ONSITE"/>}
+    {row.state && <p className="small">{t('Pontaj', 'Time record')} <Status value={row.state}/></p>}
+  </div>;
 }
 
 export function Modal({ title, close, children, className }: {title: string; close: () => void; children: ReactNode; className?: string}) {

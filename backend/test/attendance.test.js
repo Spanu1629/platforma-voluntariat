@@ -48,3 +48,19 @@ test('entrance excludes shift end while the checkout window includes its final m
   expect(inScanWindow('CHECK_OUT', at('14:30'), shift, 15, 30)).toBe(true);
   expect(inScanWindow('CHECK_OUT', new Date(+at('14:30') + 1), shift, 15, 30)).toBe(false);
 });
+
+test('projects individual presence separately from the shift and the timesheet', () => {
+  const { attendancePresence } = rules();
+  const shift = { ...span('09:00', '14:00'), canceledAt: null };
+  const pending = { startsAt: at('09:00'), endsAt: null, status: 'PENDING', decidedAt: null, breaks: [] };
+  const confirmed = { ...pending, status: 'VALIDATED', decidedAt: at('09:01') };
+  expect(attendancePresence(shift, [], at('08:59'))).toMatchObject({ shiftStatus: 'UPCOMING', presenceStatus: 'NOT_ARRIVED' });
+  expect(attendancePresence(shift, [pending], at('09:00'))).toMatchObject({ shiftStatus: 'ACTIVE', presenceStatus: 'PENDING' });
+  expect(attendancePresence(shift, [confirmed], at('11:00'))).toMatchObject({ presenceStatus: 'PRESENT', presenceConfirmed: true });
+  expect(attendancePresence(shift, [{ ...confirmed, breaks: [{ endsAt: null }] }], at('11:05')))
+    .toMatchObject({ presenceStatus: 'ON_BREAK', presenceConfirmed: true });
+  expect(attendancePresence(shift, [{ ...confirmed, endsAt: at('12:00') }], at('12:01')))
+    .toMatchObject({ shiftStatus: 'ACTIVE', presenceStatus: 'CHECKED_OUT', presenceConfirmed: true });
+  expect(attendancePresence(shift, [{ ...confirmed, endsAt: at('12:00') }, { ...pending, startsAt: at('12:10') }], at('12:11')))
+    .toMatchObject({ presenceStatus: 'PENDING', presenceConfirmed: false });
+});

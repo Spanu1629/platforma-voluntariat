@@ -6,7 +6,7 @@ import type { ManagedEvent, Participation, Profile } from './types';
 
 type Thread = { id: string; eventId: string; volunteerId: string; updatedAt: string; writable?: boolean };
 type Message = { id: string; senderId: string; sender: 'VOLUNTEER' | 'STAFF'; text: string; createdAt: string; seen: boolean };
-type Notice = { id: string; announcementId: string; title: string; text: string; publishedAt: string; readAt: string | null };
+type Notice = { id: string; eventId?: string; announcementId: string | null; title: string; text: string; publishedAt: string; readAt: string | null };
 type Announcement = { id: string; eventTitle: string | null; eventId: string | null; publishedAt: string; recipientCount: number };
 type Delivery = { id: string; accountId: string; state: string; attempts: number; reviewedAt: string | null };
 type Batch<T> = {items: T[]; nextAfter: string | null};
@@ -133,7 +133,7 @@ function Deliveries({ id }: {id: string}) {
     <Link className="link-control mobile-only" to="/mesaje?view=publicatii">{t('Înapoi la anunțuri', 'Back to announcements')}</Link>
     <ResourceState source={deliveries} empty={deliveries.data?.items.length === 0 ? t('Nu sunt livrări.', 'There are no deliveries.') : undefined}>
       <ul className="rows" role="list">{deliveries.data?.items.map((item, index) => <li className="row" key={item.id}>
-        <div><h3>{t('Livrare', 'Delivery')} {index + 1}</h3><p>{item.id}</p><Status value={item.state}/><p className="hint">{item.attempts} {t('încercări', 'attempts')}</p></div>
+        <div><h3>{t('Livrare', 'Delivery')} {index + 1}</h3><Status value={item.state}/><p className="hint">{item.attempts} {t('încercări', 'attempts')}</p></div>
         {item.state === 'REVIEW' && <form className="stack-small" onSubmit={form((data) => result.run(async () => {
           await send(base + '/' + key(item.id) + '/review', 'PUT', {outcome: value(data, 'outcome'), reference: value(data, 'reference')});
           deliveries.reload();
@@ -167,6 +167,7 @@ export function Messages({ profile }: {profile: Profile}) {
   const announcements = useResource<Batch<Announcement>>(!volunteer && view === 'publicatii' ? nextPage('/messaging/announcements', after) : null);
   const staffEvents = useResource<ManagedEvent[]>(volunteer ? null : '/planning/events');
   const volunteerRequests = useResource<Participation[]>(volunteer ? '/participation/program' : null);
+  useUpdates(volunteer ? '/participation/updates' : null, 'participation', volunteerRequests.reload);
   const {reload: reloadThreads} = threads;
   const {reload: reloadInbox} = inbox;
   const refresh = useCallback(() => {
@@ -174,7 +175,7 @@ export function Messages({ profile }: {profile: Profile}) {
     reloadInbox();
     setRevision((previous) => previous + 1);
   }, [reloadThreads, reloadInbox]);
-  useUpdates('/messaging/updates', 'conversation announcement refresh', refresh);
+  useUpdates('/messaging/updates', 'conversation announcement approval operational-notice refresh', refresh);
   const result = useAction();
   const available = volunteerRequests.data?.filter((request) => request.placements.some((item) =>
     ['CONFIRMED', 'OFFERED', 'QUEUED', 'SUSPENDED'].includes(item.state))) ?? [];
@@ -245,6 +246,9 @@ export function Messages({ profile }: {profile: Profile}) {
           <ResourceState source={inbox} empty={inbox.data && !activeNotice && (!announcementLink || !advance)
             ? t('Notificarea nu este disponibilă.', 'This notification is unavailable.') : undefined}>{activeNotice && <>
             <p className="free-text">{activeNotice.text}</p>
+            {activeNotice.eventId && <Link className="link-control" to={volunteer
+              ? '/program' : '/gestionare/' + key(activeNotice.eventId)}>{volunteer
+                ? t('Vezi programul meu', 'View my schedule') : t('Vezi evenimentul gestionat', 'View managed event')}</Link>}
             {!activeNotice.readAt && <Button onClick={() => void result.run(async () => {
               await send('/messaging/inbox/' + key(activeNotice.id) + '/read', 'PUT');
               reloadInbox();

@@ -1,0 +1,49 @@
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+https://{$PUBLIC_HOST} {
+	tls internal
+	header {
+		-Server
+		Referrer-Policy no-referrer
+		X-Content-Type-Options nosniff
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		X-Frame-Options DENY
+	}
+
+	@schema path /api/openapi /api/openapi/* /api/openapi.json
+	route {
+		respond @schema 404
+
+		handle_path /api/* {
+			header Cache-Control no-store
+			reverse_proxy backend:3000 {
+				flush_interval -1
+				header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+				header_up X-Forwarded-Proto https
+				header_up -CF-Connecting-IP
+				header_up -X-Real-IP
+				header_up -Forwarded
+				header_up -Cf-Access-Jwt-Assertion
+			}
+		}
+		handle /assets/* {
+			header Cache-Control "public, max-age=31536000, immutable"
+			root * /srv
+			file_server
+		}
+		handle {
+			header Cache-Control no-store
+			root * /srv
+			try_files {path} /index.html
+			file_server
+		}
+	}
+	handle_errors {
+		header Cache-Control no-store
+		respond "{err.status_text}" {err.status_code}
+	}
+}

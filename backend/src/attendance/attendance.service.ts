@@ -11,7 +11,7 @@ import { PrismaService } from '../prisma.service';
 import type { attendanceActionInput, attendanceConfirmationInput, attendanceCorrectionInput,
   attendanceDocumentInput, attendancePolicyInput } from './attendance-input';
 import { shiftQr, validShiftQr } from './attendance-qr';
-import { checkoutDeadline, inScanWindow } from './attendance-rules';
+import { attendancePresence, checkoutDeadline, inScanWindow } from './attendance-rules';
 import { attendanceIntervals, attendanceNotice, attendancePlacement, attendancePolicy, eligibleForAttendance, flagActiveAttendance, flagIneligibleAttendance, timesheetResult, type Placement } from './attendance-store';
 
 type Action = ReturnType<typeof attendanceActionInput>;
@@ -380,10 +380,9 @@ export class AttendanceService {
             location: { select: { id: true, name: true, address: true } } } },
         } },
         timesheet: { select: { intervals: {
-          where: { OR: [{ status: 'PENDING' }, { endsAt: null, status: { not: 'REJECTED' } }] },
           orderBy: { startsAt: 'asc' },
-          select: { id: true, status: true, startsAt: true, endsAt: true,
-            breaks: { where: { endsAt: null }, select: { id: true } } },
+          select: { id: true, status: true, startsAt: true, endsAt: true, decidedAt: true,
+            breaks: { where: { endsAt: null }, select: { endsAt: true } } },
         } } },
       },
     });
@@ -397,7 +396,7 @@ export class AttendanceService {
       const intervals = detail.timesheet?.intervals ?? [];
       const pending = intervals.find(({ status }) => status === 'PENDING');
       const summary = {
-        ...row, shift, eventTitle: detail.request.event.title, roleName: detail.position.role.name,
+        ...row, ...attendancePresence(detail.position.shift, intervals, now), shift, eventTitle: detail.request.event.title, roleName: detail.position.role.name,
       };
       if (staff) {
         result.push({ ...summary, volunteer: detail.request.account?.profile ?? null,
@@ -414,7 +413,7 @@ export class AttendanceService {
           policies.set(row.eventId, policy);
         }
         const within = (action: Action['action']) => inScanWindow(action, now, times, policy.checkInBeforeMinutes, policy.checkOutAfterMinutes);
-        const open = intervals.find(({ endsAt }) => !endsAt);
+        const open = intervals.find(({ endsAt, status }) => !endsAt && status !== 'REJECTED');
         if (open && within('CHECK_OUT')) actions.push('CHECK_OUT');
         if (within('CHECK_IN') && (open || !pending) &&
             await eligibleForAttendance(tx, this.eligibility, await attendancePlacement(tx, row.placementId), now)) {

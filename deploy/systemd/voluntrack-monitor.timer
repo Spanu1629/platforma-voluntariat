@@ -1,0 +1,10 @@
+[Unit]
+Description=Check VolunTrack recovery points, provider quota and credits
+
+[Timer]
+OnCalendar=*-*-* *:00/15:00
+AccuracySec=15s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

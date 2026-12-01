@@ -3,11 +3,11 @@ import { ApiError, key, send, useAction, useResource } from './api';
 import { Button, Check, Feedback, form, LanguageContext, Modal, optional, Panel, ResourceState, Select, Status, TextField, useText, when } from './ui';
 import type { MediaAsset } from './types';
 
-export function EditorialImages({ eventId }: { eventId?: string }) {
+export function EditorialImages({ eventId, markDirty }: { eventId?: string; markDirty?: (dirty: boolean) => void }) {
   const t = useText();
   const locale = useContext(LanguageContext);
   const base = '/media/admin/' + (eventId ? 'events/' + key(eventId) : 'platform');
-  const source = useResource<{items: MediaAsset[]}>(base);
+  const source = useResource<{items: MediaAsset[]}>(base, 10000);
   const usage = useResource<{storedBytes: number; maxBytes: number; warning: boolean}>(!eventId ? '/media/admin/usage' : null);
   const result = useAction();
   const [choice, choose] = useState<{asset: MediaAsset; operation: 'publish' | 'delete'}>();
@@ -17,7 +17,7 @@ export function EditorialImages({ eventId }: { eventId?: string }) {
     {usage.data && <p className={'notice ' + (usage.data.warning ? 'warning' : '')}>
       {t('Stocare imagini', 'Image storage')} · {Math.round(usage.data.storedBytes / 1048576)} / {Math.round(usage.data.maxBytes / 1048576)} MiB
     </p>}
-    <form className="stack-small" onSubmit={(event) => {
+    <form className="stack-small" onChange={() => markDirty?.(true)} onSubmit={(event) => {
       event.preventDefault();
       const target = event.currentTarget;
       const data = new FormData(target);
@@ -29,6 +29,7 @@ export function EditorialImages({ eventId }: { eventId?: string }) {
         }
         await send(eventId ? base + '/' + (data.get('kind') === 'gallery' ? 'gallery' : 'cover') : base, 'POST', file);
         target.reset();
+        markDirty?.(false);
         reload();
       }, t('Imagine încărcată ca ciornă.', 'Image uploaded as a draft.'));
     }}>

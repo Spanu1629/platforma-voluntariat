@@ -24,36 +24,42 @@ designs:
     name: Evenimente disponibile
     kind: screen
     status: implemented
+    acceptanceScreens: screens/implementation/retest-303115d
     source: ../../frontend/src/events.tsx
     mock: mocks/approved/DS-003.html
   - id: DS-004
     name: Detalii eveniment și înscriere
     kind: screen
     status: implemented
+    acceptanceScreens: screens/implementation/retest-303115d
     source: ../../frontend/src/events.tsx
     mock: mocks/approved/DS-004.html
   - id: DS-005
     name: Programul meu
     kind: screen
     status: implemented
+    acceptanceScreens: screens/implementation/retest-303115d
     source: ../../frontend/src/volunteer.tsx
     mock: mocks/approved/DS-005.html
   - id: DS-001
     name: Acces și confidențialitate
     kind: screen
     status: implemented
+    acceptanceScreens: screens/implementation/acceptance-2026-12-01
     source: ../../frontend/src/access.tsx
     mock: mocks/review/frontend/DS-001.html
   - id: DS-007
     name: Mesaje și notificări
     kind: screen
     status: implemented
+    acceptanceScreens: screens/implementation/retest-303115d
     source: ../../frontend/src/messages.tsx
     mock: mocks/review/frontend/DS-007.html
   - id: DS-010
     name: Prezență în timp real și documente
     kind: screen
     status: implemented
+    acceptanceScreens: screens/implementation/acceptance-2026-12-01
     source: ../../frontend/src/operations.tsx
     mock: mocks/review/frontend/DS-010.html
   - id: DS-013
@@ -66,6 +72,7 @@ designs:
     name: Profil și disponibilitate
     kind: screen
     status: implemented
+    acceptanceScreens: screens/implementation/retest-303115d
     source: ../../frontend/src/volunteer.tsx
     composition: DS-013
     mapping: mocks/review/frontend/README.md
@@ -80,6 +87,7 @@ designs:
     name: Evenimente gestionate
     kind: screen
     status: implemented
+    acceptanceScreens: screens/implementation/retest-303115d
     source: ../../frontend/src/planning.tsx
     composition: DS-013
     mapping: mocks/review/frontend/README.md
@@ -87,6 +95,7 @@ designs:
     name: Solicitări și repartizări
     kind: screen
     status: implemented
+    acceptanceScreens: screens/implementation/retest-303115d
     source: ../../frontend/src/planning.tsx
     composition: DS-013
     mapping: mocks/review/frontend/README.md
@@ -94,6 +103,7 @@ designs:
     name: Utilizatori și permisiuni
     kind: screen
     status: implemented
+    acceptanceScreens: screens/implementation/acceptance-2026-12-01
     source: ../../frontend/src/staff.tsx
     composition: DS-013
     mapping: mocks/review/frontend/README.md

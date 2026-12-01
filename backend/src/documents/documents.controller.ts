@@ -25,6 +25,9 @@ const reviewProperties = {
   profileRevision: { type: 'integer' }, requestedAt: time,
 };
 const reviewView = object(reviewProperties);
+const namedReviewView = object({ ...reviewProperties, volunteer: { ...object({
+  firstName: { type: 'string', nullable: true }, lastName: { type: 'string', nullable: true },
+}), nullable: true } });
 const issueView = object({
   id, eventId: id, accountId: id, series: { type: 'string' }, mode: { type: 'string', enum: ['DEMO', 'OFFICIAL'] }, number: { type: 'integer' }, documentNumber: { type: 'string' }, legacyOfficial: { type: 'boolean' },
   status: { type: 'string', enum: ['ISSUED', 'STALE', 'CANCELED'] }, from: day, to: day, issuedAt: time,
@@ -64,12 +67,14 @@ export class DocumentsController {
     result: { type: 'string', nullable: true, enum: ['VERIFIED', 'REJECTED', 'INVALIDATED'] },
     verifiedAt: { ...time, nullable: true }, verifierId: { ...id, nullable: true },
     pending: { ...reviewView, nullable: true },
+    eligibleEvents: { type: 'array', items: object({ id, title: { type: 'string', nullable: true } }) },
+    canRequest: { type: 'boolean' },
   }) })
   mine(@Req() req: Request) { return this.reviews.mine(session(req)); }
 
   @Get('identity/events/:eventId/requests')
   @ApiOperation({ summary: 'List pending verifications within administrative or assigned scope.' })
-  @ApiResponse({ status: 200, schema: { type: 'array', items: reviewView } })
+  @ApiResponse({ status: 200, schema: { type: 'array', items: namedReviewView } })
   reviewsForEvent(@Req() req: Request, @Param('eventId') eventId: string) {
     return this.reviews.list(session(req), accountId(eventId));
   }

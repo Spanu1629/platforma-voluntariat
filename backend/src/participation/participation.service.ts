@@ -24,6 +24,10 @@ type Locked = {
 };
 const minute = 60_000;
 
+function participationConflict(code: string, message: string, issues?: string[]) {
+  return new ConflictException({ code, message, ...(issues && { issues }) });
+}
+
 @Injectable()
 export class ParticipationService {
   constructor(private readonly db: PrismaService, private readonly identity: IdentityService,
@@ -34,7 +38,7 @@ export class ParticipationService {
       if (actor.role !== 'VOLUNTEER' || !actor.approvedAt) throw new ForbiddenException();
       if (!event.publishedAt) throw new NotFoundException();
       const last = await this.lastShiftEnd(tx, event.id);
-      if (!last || last <= now) throw new ConflictException('The event has ended.');
+      if (!last || last <= now) throw participationConflict('EVENT_ENDED', 'The event has ended.');
       const existing = await tx.participationRequest.findFirst({
         where: { accountId: actor.id, eventId, closedAt: null },
       });
@@ -55,27 +59,28 @@ export class ParticipationService {
     }, async ({ tx, actor, event, now }) => {
       await this.coordinator(tx, actor, event.id);
       const request = await this.request(tx, requestId);
-      if (request.closedAt || !event.publishedAt) throw new ConflictException('The request is closed.');
+      if (request.closedAt) throw participationConflict('REQUEST_CLOSED', 'The request is closed.');
+      if (!event.publishedAt) throw participationConflict('EVENT_NOT_PUBLISHED', 'The event is not published.');
       const position = await this.openPosition(tx, positionId, event.id, now);
       const existing = await tx.participationPlacement.findFirst({
         where: { requestId, positionId, state: { in: liveStates } },
       });
       if (existing) {
         if (existing.state === 'PROPOSED' && existing.replacesId === (replacesId ?? null)) return placementView(existing);
-        throw new ConflictException('A placement already exists for this position.');
+        throw participationConflict('PLACEMENT_EXISTS', 'A placement already exists for this position.');
       }
       if (replacesId) {
         const source = await this.placement(tx, replacesId);
         if (source.request.accountId !== request.accountId || source.request.eventId !== event.id ||
             source.state !== 'CONFIRMED' || source.positionId === positionId) {
-          throw new ConflictException('The source placement cannot be replaced.');
+          throw participationConflict('INVALID_REPLACEMENT', 'The source placement cannot be replaced.');
         }
         const sourceShift = (await positionFacts(tx, source.positionId)).shift;
         if (!sourceShift.endsAt || sourceShift.endsAt <= now || sourceShift.canceledAt) {
-          throw new ConflictException('The source placement has ended.');
+          throw participationConflict('SOURCE_SHIFT_ENDED', 'The source placement has ended.');
         }
         if (await tx.participationPlacement.count({ where: { replacesId, state: { in: pendingStates } } })) {
-          throw new ConflictException('A move is already pending.');
+          throw participationConflict('MOVE_PENDING', 'A move is already pending.');
         }
       }
       const result = await this.eligibility.evaluatePreliminary(tx, request.accountId, positionId,
@@ -93,7 +98,7 @@ export class ParticipationService {
       const row = await this.ownPlacement(tx, id, actor);
       if ((accept && ['QUEUED', 'SUSPENDED', 'CONFIRMED'].includes(row.state)) || (!accept && row.state === 'DECLINED')) return row;
       if (row.request.closedAt || !['PROPOSED', 'OFFERED'].includes(row.state)) {
-        throw new ConflictException('This placement is no longer awaiting a response.');
+        throw participationConflict('RESPONSE_CLOSED', 'This placement is no longer awaiting a response.');
       }
       const position = await positionFacts(tx, row.positionId);
       const expired = !position.shift.startsAt || position.shift.startsAt <= now ||
@@ -120,14 +125,14 @@ export class ParticipationService {
       if (row.state === 'PROPOSED') await this.fill(tx, event, row.positionId, now, accounts);
       const { confirmed, activeOffers } = await positionCounts(tx, row.positionId, now);
       if (confirmed + activeOffers - Number(row.state === 'OFFERED') >= position.capacity) {
-        if (row.state === 'OFFERED') throw new ConflictException('The offered seat is no longer available.');
+        if (row.state === 'OFFERED') throw participationConflict('OFFER_UNAVAILABLE', 'The offered seat is no longer available.');
         const queued = await enqueue(tx, id);
         await this.record(tx, queued, actor.id, event.id, actor.id, 'PLACEMENT_QUEUED');
         return queued;
       }
       if (row.replacesId) {
         const source = await this.placement(tx, row.replacesId);
-        if (source.state !== 'CONFIRMED') throw new ConflictException('The source placement is no longer confirmed.');
+        if (source.state !== 'CONFIRMED') throw participationConflict('SOURCE_PLACEMENT_CHANGED', 'The source placement is no longer confirmed.');
         await this.updateState(tx, source, 'REPLACED', source.request, actor.id);
         await scheduleJob(tx, 'POSITION', source.positionId, now);
       }
@@ -141,7 +146,7 @@ export class ParticipationService {
     return this.scoped(token, (tx, actor) => this.placementScope(tx, id, actor, false), async ({ tx, actor, event, now }) => {
       const row = await this.ownPlacement(tx, id, actor);
       if (row.request.closedAt || row.queueOrder === null || !['DECLINED', 'EXPIRED'].includes(row.state)) {
-        throw new ConflictException('This queue entry cannot be reopened.');
+        throw participationConflict('QUEUE_CLOSED', 'This queue entry cannot be reopened.');
       }
       await this.openPosition(tx, row.positionId, event.id, now);
       const issues = await this.issues(tx, row, row.request, event, now);
@@ -149,7 +154,7 @@ export class ParticipationService {
       if (await tx.participationPlacement.count({ where: {
         requestId: row.requestId, state: { in: liveStates },
         OR: [{ positionId: row.positionId }, ...(row.replacesId ? [{ replacesId: row.replacesId }] : [])],
-      } })) throw new ConflictException('A live placement already exists.');
+      } })) throw participationConflict('PLACEMENT_EXISTS', 'A live placement already exists.');
       const next = await tx.participationPlacement.create({ data: {
         requestId: row.requestId, positionId: row.positionId, proposedBy: row.proposedBy, replacesId: row.replacesId,
       } });
@@ -213,14 +218,14 @@ export class ParticipationService {
       const own = actor.role === 'VOLUNTEER' && row.request.accountId === actor.id;
       if (!own) {
         await this.coordinator(tx, actor, event.id);
-        if (!reason) throw new ConflictException('A reason is required.');
+        if (!reason) throw participationConflict('REASON_REQUIRED', 'A reason is required.');
       }
       if (row.state === 'WITHDRAWN') return;
-      if (!liveStates.includes(row.state)) throw new ConflictException('This placement is no longer active.');
+      if (!liveStates.includes(row.state)) throw participationConflict('PLACEMENT_INACTIVE', 'This placement is no longer active.');
       const { shift } = await positionFacts(tx, row.positionId);
       if (!shift.startsAt || (own && row.state === 'CONFIRMED' && now.getTime() > shift.startsAt.getTime() - 60 * minute) ||
         (!own && (!shift.endsAt || shift.endsAt <= now))) {
-        throw new ConflictException('The withdrawal deadline has passed.');
+        throw participationConflict('WITHDRAWAL_CLOSED', 'The withdrawal deadline has passed.');
       }
       await this.updateState(tx, row, 'WITHDRAWN', row.request, actor.id, undefined, own ? undefined : reason);
       if (row.state === 'CONFIRMED' || row.state === 'OFFERED') await scheduleJob(tx, 'POSITION', row.positionId, now);
@@ -234,7 +239,7 @@ export class ParticipationService {
       const shift = await tx.planningShift.findFirst({ where: { id: shiftId, eventId } });
       if (!shift) throw new NotFoundException();
       if (shift.canceledAt) return;
-      if (shift.startsAt && shift.startsAt <= now) throw new ConflictException('The shift has already started.');
+      if (shift.startsAt && shift.startsAt <= now) throw participationConflict('SHIFT_STARTED', 'The shift has already started.');
       const positions = await tx.planningPosition.findMany({ where: { shiftId }, select: { id: true } });
       await lockPositions(tx, positions.map(({ id }) => id), eventId);
       const rows = await tx.participationPlacement.findMany({
@@ -277,7 +282,7 @@ export class ParticipationService {
   async staff(token: string | undefined, eventId: string, overview = false) {
     return this.scoped(token, async () => ({ eventId }), async ({ tx, actor }) => {
       await this.coordinator(tx, actor, eventId);
-      return overview ? this.requestOverview(tx, { eventId }, true) : this.readRequests(tx, { eventId });
+      return overview ? this.requestOverview(tx, { eventId }, true, actor.canApprove) : this.readRequests(tx, { eventId });
     });
   }
 
@@ -413,7 +418,7 @@ export class ParticipationService {
         });
       } catch (error) {
         if (!(error instanceof ChangedQueue)) throw error;
-        if (attempt >= 3) throw new ConflictException('The queue changed. Retry the request.');
+        if (attempt >= 3) throw participationConflict('QUEUE_CHANGED', 'The queue changed. Retry the request.');
       }
     }
   }
@@ -460,9 +465,10 @@ export class ParticipationService {
   private async openPosition(tx: Prisma.TransactionClient, id: string, eventId: string, now: Date) {
     const row = await positionFacts(tx, id);
     if (row.shift.eventId !== eventId) throw new NotFoundException();
-    if (!row.capacity || row.shift.canceledAt || !row.shift.startsAt || row.shift.startsAt <= now) {
-      throw new ConflictException('The position is closed.');
-    }
+    if (row.shift.canceledAt) throw participationConflict('SHIFT_CANCELED', 'The shift is canceled.');
+    if (!row.shift.startsAt) throw participationConflict('INVALID_SHIFT', 'Shift timing is unavailable.');
+    if (row.shift.startsAt <= now) throw participationConflict('SHIFT_STARTED', 'The shift has already started.');
+    if (!row.capacity) throw participationConflict('POSITION_CLOSED', 'The position is closed.');
     return { ...row, shift: { ...row.shift, startsAt: row.shift.startsAt } };
   }
 
@@ -474,13 +480,13 @@ export class ParticipationService {
     return rows.map((row) => ({ ...row, placements: placements.filter((item) => item.requestId === row.id).map(placementView) }));
   }
 
-  private async requestOverview(tx: Prisma.TransactionClient, where: Prisma.ParticipationRequestWhereInput, staff: boolean) {
+  private async requestOverview(tx: Prisma.TransactionClient, where: Prisma.ParticipationRequestWhereInput, staff: boolean, includeEmail = false) {
     const now = await nowInDatabase(tx);
     const rows = await tx.participationRequest.findMany({
       where, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       include: {
         event: { select: { title: true } },
-        account: { select: { profile: { select: { firstName: true, lastName: true } } } },
+        account: { select: { email: includeEmail, profile: { select: { firstName: true, lastName: true } } } },
         placements: {
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
           include: { position: { select: {
@@ -493,7 +499,9 @@ export class ParticipationService {
       },
     });
     return rows.map(({ placements, account, ...request }) => ({
-      ...request, ...(staff ? { volunteer: account?.profile ?? null } : {}),
+      ...request, ...(staff ? { volunteer: account.profile || includeEmail
+        ? { firstName: account.profile?.firstName ?? null, lastName: account.profile?.lastName ?? null,
+          ...(includeEmail && { email: account.email }) } : null } : {}),
       placements: placements.map((placement) => {
         const { role, shift: { canceledAt, ...shift }, capacity } = placement.position;
         const { state, expiresAt, queueOrder } = placement;
@@ -529,6 +537,6 @@ export class ParticipationService {
   }
 
   private ineligible(issues: string[]): never {
-    throw new ConflictException({ message: 'Volunteer is not eligible.', issues });
+    throw participationConflict('VOLUNTEER_INELIGIBLE', 'Volunteer is not eligible.', issues);
   }
 }

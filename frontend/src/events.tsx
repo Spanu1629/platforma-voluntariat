@@ -1,7 +1,7 @@
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import community from '../../docs/design/mocks/DS-003-assets/community-hero.webp';
-import { key, send, useAction, useResource } from './api';
+import { key, send, useAction, useResource, useUpdates } from './api';
 import { Button, Feedback, Icon, LanguageContext, Panel, ResourceState, Select, Status, Wave, useText, when } from './ui';
 import type { MediaAsset, Participation, Profile, PublicEvent, Shift } from './types';
 
@@ -64,6 +64,9 @@ export function Carousel({ titleId, className = '', items }: {titleId: string; c
   </div>;
 }
 
+const eventEnd = (event: PublicEvent) => event.shifts.reduce<string | undefined>((end, shift) =>
+  !end || +new Date(shift.endsAt) > +new Date(end) ? shift.endsAt : end, undefined);
+
 function Availability({ available }: {available: boolean}) {
   const t = useText();
   return <p className={'status availability ' + (available ? 'success' : 'warning')}>
@@ -71,19 +74,19 @@ function Availability({ available }: {available: boolean}) {
   </p>;
 }
 
-function EventMetadata({ shift }: {shift?: Shift}) {
+function EventMetadata({ shift, until }: {shift?: Shift; until?: string}) {
   const locale = useContext(LanguageContext);
   if (!shift) return null;
   return <div className="event-meta">
-    <p className="event-date"><Icon name="calendar"/><time dateTime={shift.startsAt}>{when(shift.startsAt, locale)}</time></p>
+    <p className="event-date"><Icon name="calendar"/><time dateTime={shift.startsAt}>{when(shift.startsAt, locale)}</time>{' – '}<time dateTime={until ?? shift.endsAt}>{when(until ?? shift.endsAt, locale)}</time></p>
     <p className="location"><Icon name="pin"/><span>{shift.location.name}{shift.location.address ? ' · ' + shift.location.address : ''}</span></p>
   </div>;
 }
 
 export function Catalog() {
   const t = useText();
-  const events = useResource<PublicEvent[]>('/events/catalog');
-  const hero = useResource<{image: MediaAsset | null}>('/media/platform');
+  const events = useResource<PublicEvent[]>('/events/catalog', 5000);
+  const hero = useResource<{image: MediaAsset | null}>('/media/platform', 15000);
   const [search, setSearch] = useState('');
   const [location, setLocation] = useState('');
   const [available, setAvailable] = useState('');
@@ -97,7 +100,7 @@ export function Catalog() {
       normalize(event.title + ' ' + places.join(' ')).includes(normalize(search));
   });
   const ids = filtered.slice(0, 50).map((event) => event.id).join(',');
-  const gallery = useResource<{covers: {eventId: string; image: MediaAsset}[]}>(ids ? '/media/catalog?eventIds=' + key(ids) : null);
+  const gallery = useResource<{covers: {eventId: string; image: MediaAsset}[]}>(ids ? '/media/catalog?eventIds=' + key(ids) : null, 15000);
   const covers = new Map((gallery.data?.covers ?? []).map((cover) => [cover.eventId, cover.image]));
   const clear = () => { setLocation(''); setSearch(''); setAvailable(''); };
   return <main data-screen="DS-003" className="events-design">
@@ -152,7 +155,7 @@ export function Catalog() {
               return <li key={event.id}><article className="event-card" data-availability={event.available ? 'available' : 'waiting'}>
                 <div className="event-media">{image && <img className="event-cover" src={asset(image)} alt={image.altText ?? ''} loading="lazy"/>}</div>
                 <div className="event-body">
-                  <h3>{event.title}</h3><EventMetadata shift={event.shifts[0]}/>
+                  <h3>{event.title}</h3><EventMetadata shift={event.shifts[0]} until={eventEnd(event)}/>
                   <p className="description">{event.description}</p><Availability available={event.available}/>
                 </div>
                 <Link className="button primary event-action" to={'/evenimente/' + key(event.id)}
@@ -172,9 +175,11 @@ export function Catalog() {
 export function EventDetail({ profile }: {profile?: Profile}) {
   const { id = '' } = useParams();
   const t = useText();
-  const source = useResource<PublicEvent>('/events/catalog/' + key(id));
-  const imagery = useResource<{cover: MediaAsset | null; gallery: MediaAsset[]}>('/media/events/' + key(id));
+  const source = useResource<PublicEvent>('/events/catalog/' + key(id), 5000);
+  const imagery = useResource<{cover: MediaAsset | null; gallery: MediaAsset[]}>('/media/events/' + key(id), 15000);
   const requests = useResource<Participation[]>(profile?.role === 'VOLUNTEER' ? '/participation/me' : null);
+  useUpdates(profile ? '/participation/updates' : null, 'participation', requests.reload);
+  useUpdates(profile ? '/participation/updates' : null, 'participation', source.reload);
   const result = useAction();
   const current = requests.data?.find((row) => row.eventId === id && !row.closedAt);
   const event = source.data;
@@ -190,7 +195,7 @@ export function EventDetail({ profile }: {profile?: Profile}) {
             {event.demonstration && <span className="demo-label"><Icon name="spark"/>{t('Eveniment demonstrativ · Date fictive', 'Demo event · Fictional data')}</span>}
             <h1 id="page-title" tabIndex={-1}>{event.title}</h1>
             <p className="free-text">{event.description}</p>
-            <EventMetadata shift={event.shifts[0]}/>
+            <EventMetadata shift={event.shifts[0]} until={eventEnd(event)}/>
             {current && <p className="status success">{t('Solicitare trimisă', 'Request sent')}</p>}
             {end > Date.now() && <div className="actions">
               {!profile ? <Link className="button primary" to={'/login?next=/evenimente/' + key(id)}>{t('Intră în cont pentru a participa', 'Sign in to join')}</Link> :
@@ -224,7 +229,10 @@ export function EventDetail({ profile }: {profile?: Profile}) {
               shift.roles.length ? shift.roles.map((role) => <li key={shift.id + role.id}>
                 <article className="panel stack shift-card">
                   <div className="shift-opening"><span className="badge-tile"><Icon name="calendar"/></span><Availability available={role.available ?? shift.available}/></div>
-                  <h3>{role.name}</h3><EventMetadata shift={shift}/>{role.tasks && <p>{role.tasks}</p>}
+                  <h3>{role.name}</h3>
+                  {role.availableSeats !== undefined && <p>{t('Locuri disponibile pentru rol', 'Role places available')} <strong>{role.availableSeats}/{role.capacity}</strong></p>}
+                  {shift.capacity !== undefined && <p className="hint">{t('Locuri disponibile în tură', 'Shift places available')} {shift.availableSeats}/{shift.capacity}</p>}
+                  <EventMetadata shift={shift}/>{role.tasks && <p>{role.tasks}</p>}
                 </article>
               </li>) : [<li key={shift.id}><article className="panel stack shift-card"><EventMetadata shift={shift}/><Status value={null}/></article></li>]
             )}/>}

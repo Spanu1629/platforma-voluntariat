@@ -1,0 +1,9 @@
+[Unit]
+Description=VolunTrack preventive monitoring
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/voluntrack/deploy
+ExecStart=/bin/bash /opt/voluntrack/deploy/scripts/monitor.sh
+TimeoutStartSec=90s

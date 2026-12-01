@@ -1,10 +1,12 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import type { Announcement, AnnouncementAudience, AnnouncementRecipient, IdentityAccount, Prisma } from '../generated/prisma/client';
+import type { AccountApprovalNotice, Announcement, AnnouncementAudience, AnnouncementRecipient, IdentityAccount, Prisma } from '../generated/prisma/client';
+import { approvalMessage } from '../identity/identity-mail';
 import { IdentityService } from '../identity/identity.service';
 import { IdentitySettings } from '../identity/identity-settings';
 import { nowInDatabase } from '../participation/participation-store';
 import { PrismaService } from '../prisma.service';
+import { operationalNoticeScope, operationalNoticeView, noticeCutoff } from './operational-notices';
 import { liveMessagingLinks, messagingEvent } from './messaging-scope';
 
 const templates = {
@@ -38,14 +40,17 @@ function inboxView(row: AnnouncementRecipient) {
     publishedAt: row.createdAt, readAt: row.readAt };
 }
 
+function approvalView(row: AccountApprovalNotice) {
+  return { id: row.id, kind: 'ACCOUNT_APPROVED', announcementId: null, ...approvalMessage(row.locale),
+    publishedAt: row.createdAt, readAt: row.readAt };
+}
+
 function deliveryView(row: AnnouncementRecipient) {
   return { id: row.id, accountId: row.accountId, state: row.emailState, attempts: row.attempts,
     reviewedAt: row.reviewedAt, reference: row.reviewReference };
 }
 
-export function noticeCutoff(now: Date) {
-  return new Date(+now - 90 * 24 * 60 * 60_000);
-}
+export { noticeCutoff } from './operational-notices';
 
 @Injectable()
 export class AnnouncementsService {
@@ -150,11 +155,23 @@ export class AnnouncementsService {
     return this.db.$transaction(async (tx) => {
       const actor = await this.identity.principal(tx, token);
       const now = await nowInDatabase(tx);
-      const rows = await tx.announcementRecipient.findMany({
-        where: { accountId: actor.id, createdAt: { gt: noticeCutoff(now) }, ...(after && { id: { gt: after } }) },
-        orderBy: { id: 'asc' }, take: limit + 1,
+      const filter = { accountId: actor.id, createdAt: { gt: noticeCutoff(now) }, ...(after && { id: { gt: after } }) };
+      const orderBy = { id: 'asc' as const };
+      const announcements = await tx.announcementRecipient.findMany({ where: filter, orderBy, take: limit + 1 });
+      const approvals = await tx.accountApprovalNotice.findMany({ where: filter, orderBy, take: limit + 1 });
+      const operations = await tx.participationNotice.findMany({
+        where: { ...await operationalNoticeScope(tx, actor, now), ...(after && { inboxId: { gt: after } }) },
+        orderBy: { inboxId: 'asc' }, take: limit + 1,
       });
-      return { items: rows.slice(0, limit).map(inboxView), nextAfter: rows.length > limit ? rows[limit - 1].id : null };
+      const events = await tx.planningEvent.findMany({
+        where: { id: { in: operations.map(({eventId}) => eventId) }, organizationId: actor.organizationId },
+        select: { id: true, title: true },
+      });
+      const titles = new Map(events.map(({ id, title }) => [id, title]));
+      const rows = [...announcements.map(inboxView), ...approvals.map(approvalView),
+        ...operations.map((row) => operationalNoticeView(row, actor, titles.get(row.eventId)))]
+        .sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
+      return { items: rows.slice(0, limit), nextAfter: rows.length > limit ? rows[limit - 1].id : null };
     });
   }
 
@@ -165,7 +182,24 @@ export class AnnouncementsService {
       const row = await tx.announcementRecipient.findFirst({
         where: { id: recipientId, accountId: actor.id, createdAt: { gt: noticeCutoff(now) } },
       });
-      if (!row) throw new NotFoundException();
+      if (!row) {
+        const where = { id: recipientId, accountId: actor.id, createdAt: { gt: noticeCutoff(now) } };
+        const notice = await tx.accountApprovalNotice.findFirst({ where });
+        if (!notice) {
+          const scope = { ...await operationalNoticeScope(tx, actor, now), inboxId: recipientId };
+          const operation = await tx.participationNotice.findFirst({ where: scope });
+          if (!operation) throw new NotFoundException();
+          if (!operation.readAt) await tx.participationNotice.updateMany({ where: { ...scope, readAt: null }, data: { readAt: now } });
+          const event = await tx.planningEvent.findFirst({
+            where: { id: operation.eventId, organizationId: actor.organizationId }, select: { title: true },
+          });
+          return operationalNoticeView({ ...operation, readAt: operation.readAt ?? now }, actor, event?.title);
+        }
+        if (notice.readAt) return approvalView(notice);
+        const { count } = await tx.accountApprovalNotice.updateMany({ where, data: { readAt: now } });
+        if (!count) throw new NotFoundException();
+        return approvalView({ ...notice, readAt: now });
+      }
       if (row.readAt) return inboxView(row);
       const { count } = await tx.announcementRecipient.updateMany({ where: { id: recipientId }, data: { readAt: now } });
       if (!count) throw new NotFoundException();

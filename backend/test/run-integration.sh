@@ -33,6 +33,9 @@ override="$(mktemp)"
 test_runtime="$(mktemp)"
 cat >"$test_runtime" <<'YAML'
 services:
+  migrate:
+    build:
+      target: integration-test
   backend:
     environment:
       NODE_ENV: test

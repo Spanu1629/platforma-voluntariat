@@ -1,0 +1,108 @@
+services:
+  migrate:
+    image: ${MIGRATION_IMAGE:?}
+    command: [npm, run, db:migrate]
+    profiles: [maintenance]
+    environment:
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:-}
+    volumes:
+      - ./rds-ca.pem:/run/trust/rds-ca.pem:ro
+  backend:
+    image: ${BACKEND_IMAGE:?}
+    restart: unless-stopped
+    init: true
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?}
+      PROVIDER_QUOTA_DATABASE_URL: ${PROVIDER_QUOTA_DATABASE_URL:?}
+      PROVIDER_QUOTA_SCOPE: ${PROVIDER_QUOTA_SCOPE:?}
+      IDENTITY_PUBLIC_URL: https://${PUBLIC_HOST:?}
+      IDENTITY_SECRET: ${IDENTITY_SECRET:?}
+      IDENTITY_TRUSTED_PROXIES: ${EDGE_ADDRESS:?}
+      IDENTITY_MAIL_TRANSPORT: resend
+      IDENTITY_MAIL_FROM: VolunTrack <noreply@mail.voluntrack.dev>
+      RESEND_API_KEY: ${RESEND_API_KEY:?}
+      MEDIA_S3_ENDPOINT: ${MEDIA_S3_ENDPOINT:?}
+      MEDIA_S3_REGION: auto
+      MEDIA_S3_BUCKET: ${MEDIA_S3_BUCKET:?}
+      MEDIA_S3_ACCESS_KEY_ID: ${MEDIA_S3_ACCESS_KEY_ID:?}
+      MEDIA_S3_SECRET_ACCESS_KEY: ${MEDIA_S3_SECRET_ACCESS_KEY:?}
+      DOCUMENTS_DEMO: 'true'
+    volumes:
+      - ./rds-ca.pem:/run/trust/rds-ca.pem:ro
+    networks:
+      application: {}
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: eu-north-1
+        awslogs-group: /voluntrack/voluntrack-demo/runtime
+        awslogs-stream: ${PROVIDER_QUOTA_SCOPE:?}-backend
+        mode: non-blocking
+        max-buffer-size: 4m
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3000/health/ready', { signal: AbortSignal.timeout(3000) })
+          .then(response => process.exit(response.ok ? 0 : 1), () => process.exit(1))
+      interval: 10s
+      timeout: 4s
+      retries: 6
+  edge:
+    image: ${FRONTEND_IMAGE:?}
+    restart: unless-stopped
+    depends_on:
+      backend: { condition: service_healthy }
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - edge-data:/data
+      - edge-config:/config
+      - edge-trust:/trust
+    networks:
+      application:
+        ipv4_address: ${EDGE_ADDRESS:?}
+      tunnel: {}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          ca=/data/caddy/pki/authorities/local/root.crt;
+          test -s "$$ca" &&
+          (cmp -s "$$ca" /trust/root.crt ||
+          (cp "$$ca" /trust/root.crt.tmp && chmod 0644 /trust/root.crt.tmp && mv /trust/root.crt.tmp /trust/root.crt))
+      interval: 5s
+      timeout: 2s
+      retries: 12
+  tunnel:
+    image: ${TUNNEL_IMAGE:?}
+    command: [tunnel, --no-autoupdate, --protocol, http2, --metrics, '127.0.0.1:20241', run]
+    healthcheck:
+      test: [CMD, cloudflared, tunnel, --metrics, '127.0.0.1:20241', ready]
+      interval: 3s
+      timeout: 2s
+      retries: 12
+    restart: unless-stopped
+    depends_on:
+      edge: { condition: service_healthy }
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    volumes:
+      - edge-trust:/origin:ro
+    networks:
+      tunnel: {}
+
+networks:
+  application:
+    ipam:
+      config:
+        - subnet: ${APP_SUBNET:?}
+          ip_range: ${APP_DYNAMIC_RANGE:?}
+  tunnel: {}
+volumes:
+  edge-data:
+  edge-config:
+  edge-trust:

@@ -106,10 +106,11 @@ export class AdministrationController {
 
   @Get('volunteers')
   @PageQueries()
+  @ApiQuery({ name: 'includeEmail', required: false, enum: ['1'] })
   @ApiOperation({ summary: 'List volunteer summaries in the administrator’s organization.' })
   @ApiResponse({ status: 200, schema: paginated(volunteer) })
   volunteers(@Req() request: Request, @Query() query: unknown) {
-    return this.administration.volunteers(session(request), pageQuery(query));
+    return this.administration.volunteers(session(request), pageQuery(query, ['includeEmail']));
   }
 
   @Get('coordinators')
@@ -122,12 +123,14 @@ export class AdministrationController {
 
   @Get('volunteers/:id')
   @ApiQuery(eventQuery)
+  @ApiQuery({ name: 'includeEmail', required: false, enum: ['1'] })
   @ApiOperation({ summary: 'Read a volunteer summary with the required assignment and delegation.' })
   @ApiResponse({ status: 200, schema: volunteer })
   details(@Req() request: Request, @Param('id') volunteerId: string, @Query() query: unknown) {
-    const { eventId } = input(query, ['eventId']);
+    const { eventId, includeEmail } = input(query, ['eventId', 'includeEmail']);
+    if (includeEmail !== undefined && includeEmail !== '1') throw new BadRequestException('Invalid email projection.');
     if (eventId !== undefined && !uuid(eventId)) throw new BadRequestException('Invalid event.');
-    return this.administration.volunteer(session(request), accountId(volunteerId), eventId);
+    return this.administration.volunteer(session(request), accountId(volunteerId), eventId, includeEmail === '1');
   }
 
   @Get('volunteers/:id/trainings')

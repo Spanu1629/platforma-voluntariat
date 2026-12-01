@@ -1,14 +1,16 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { DateTimeField } from './date-time';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, download, key, send, useAction, useResource, useUpdates } from './api';
 import { Button, Check, Feedback, form, Icon, LanguageContext, localInput, localInstant, Modal, names, number,
-  optional, Page, Panel, ResourceState, Select, splitLines, Status, TextArea, TextField, useText, value, when } from './ui';
+  optional, Page, Panel, ResourceState, Select, splitLines, Status, TextArea, TextField, useText, value, when, PresenceStatuses } from './ui';
 import type { AttendancePolicy, Certificate, EventPlan, ManagedEvent, RosterRow, Timesheet } from './types';
 
 type ArchivedReference = { archiveId: string; issueId: string; documentNumber: string };
 type Archive = { id: string; archivedAt: string; contractEndedOn: string | null; retainThrough: string | null };
 type Documents = {confirmed: boolean; minorChecksConfirmed: boolean; contractNumber: string | null; contractDate: string | null};
-type Review = {id: string; accountId: string; coordinatorId: string | null; profileRevision: number};
+type Review = {id: string; accountId: string; coordinatorId: string | null; profileRevision: number;
+  volunteer?: {firstName: string | null; lastName: string | null} | null};
 type ReviewDetail = Review & {profile: {firstName: string; lastName: string; birthDate: string; locality: string | null}};
 type Roster = {policy: AttendancePolicy; placements: (RosterRow & {pendingInterval?: {id: string; startsAt: string} | null})[]};
 
@@ -36,7 +38,7 @@ export function ArchiveDocuments({ eventId, administrator = false }: {eventId: s
     {administrator && <ResourceState source={metadata}>
       {metadata.data?.length ? <Select label={t('Înregistrare pentru retenție', 'Retention record')} value={selected} onChange={(event) => select(event.target.value)}>
         <option value="">{t('Alege o înregistrare', 'Choose a record')}</option>
-        {metadata.data.map((item) => <option key={item.id} value={item.id}>{when(item.archivedAt, locale)} · {item.id}</option>)}
+        {metadata.data.map((item) => <option key={item.id} value={item.id}>{when(item.archivedAt, locale)}</option>)}
       </Select> : null}
       {selectedInfo && <form className="stack" key={selectedInfo.id} onSubmit={form((data) => result.run(async () => {
         const action = value(data, 'action');
@@ -88,7 +90,7 @@ export function Certificates({ eventId, people, plan, administrator = false }: {
         <TextArea label={t('Aptitudini dobândite · una pe rând', 'Acquired skills · one per line')} name="skills"/>
         {administrator && <Select name="coordinatorId" label={t('Coordonator desemnat', 'Assigned coordinator')}>
           <option value="">{t('Selectează coordonatorul pentru emitere oficială', 'Select coordinator for official issuance')}</option>
-          {plan.coordinators.filter((item) => !item.revokedAt).map((item) => <option value={item.accountId} key={item.accountId}>{item.accountId}</option>)}
+          {plan.coordinators.filter((item) => !item.revokedAt).map((item) => <option value={item.accountId} key={item.accountId}>{names(item.profile, t('Profil incomplet', 'Incomplete profile'))}</option>)}
         </Select>}
         <div><Button primary type="submit" disabled={result.pending}>{t('Emite documentele', 'Issue documents')}</Button></div>
       </form>}
@@ -119,7 +121,7 @@ export function Certificates({ eventId, people, plan, administrator = false }: {
           <><TextArea label={t('Aptitudini dobândite · una pe rând', 'Acquired skills · one per line')} name="skills"/>
             {administrator && <Select name="coordinatorId" label={t('Coordonator desemnat', 'Assigned coordinator')}>
               <option value="">{t('Selectează pentru emitere oficială', 'Select for official issuance')}</option>
-              {plan.coordinators.filter((item) => !item.revokedAt).map((item) => <option value={item.accountId} key={item.accountId}>{item.accountId}</option>)}
+              {plan.coordinators.filter((item) => !item.revokedAt).map((item) => <option value={item.accountId} key={item.accountId}>{names(item.profile, t('Profil incomplet', 'Incomplete profile'))}</option>)}
             </Select>}</>}
         <div><Button primary type="submit" disabled={result.pending}>{t('Confirmă', 'Confirm')}</Button></div>
       </form><Feedback result={result}/>
@@ -129,21 +131,23 @@ export function Certificates({ eventId, people, plan, administrator = false }: {
 
 export function IdentityChecks({ plan, workAs }: {plan: EventPlan; workAs: 'ADMIN' | 'COORDINATOR'}) {
   const t = useText();
-  const source = useResource<Review[]>('/documents/identity/events/' + key(plan.id) + '/requests');
+  const source = useResource<Review[]>('/documents/identity/events/' + key(plan.id) + '/requests', 5000);
   const [selected, setSelected] = useState('');
+  useUpdates('/participation/updates', 'participation', source.reload);
   const claims = useResource<ReviewDetail>(selected ? '/documents/identity/requests/' + key(selected) : null);
+  useUpdates('/participation/updates', 'participation', claims.reload);
   const result = useAction();
   return <Panel title={t('Verificări fizice ale identității', 'In-person identity checks')}>
     <ResourceState source={source} empty={source.data?.length === 0 ? t('Nu sunt verificări în așteptare.', 'No checks are pending.') : undefined}>
       <ul className="rows" role="list">{source.data?.map((item) => <li className="row" key={item.id}>
-        <div><h3>{t('Solicitare de verificare', 'Verification request')}</h3><p className="hint">{item.id}</p></div>
+        <div><h3>{names(item.volunteer, t('Profil incomplet', 'Incomplete profile'))}</h3></div>
         {workAs === 'ADMIN' ? <form className="stack-small" onSubmit={form((data) => result.run(async () => {
           await send('/documents/identity/requests/' + key(item.id) + '/assignment', 'PUT', { coordinatorId: optional(data, 'coordinator') });
           source.reload();
         }, t('Desemnare actualizată.', 'Assignment updated.')))}>
-          <Select label={t('Coordonator desemnat', 'Designated coordinator')} name="coordinator" defaultValue={item.coordinatorId ?? ''}>
+          <Select label={t('Coordonator desemnat', 'Designated coordinator')} name="coordinator" key={item.coordinatorId} defaultValue={item.coordinatorId ?? ''}>
             <option value="">{t('Fără desemnare', 'Unassigned')}</option>
-            {plan.coordinators.filter((row) => !row.revokedAt).map((row) => <option value={row.accountId} key={row.accountId}>{row.accountId}</option>)}
+            {plan.coordinators.filter((row) => !row.revokedAt).map((row) => <option value={row.accountId} key={row.accountId}>{names(row.profile, t('Profil incomplet', 'Incomplete profile'))}</option>)}
           </Select>
           <Button type="submit" disabled={result.pending}>{t('Salvează desemnarea', 'Save assignment')}</Button>
         </form> : <Button onClick={() => setSelected(item.id)}>{t('Vezi profilul pentru verificare', 'View profile for verification')}</Button>}
@@ -280,14 +284,14 @@ function CorrectionForm({ data, action, pending }: {data: Timesheet; action: (re
   })}>
     {intervals.map((row, index) => <fieldset className="stack-small" key={index}>
       <legend>{t('Interval', 'Interval')} {index + 1}</legend>
-      <TextField label={t('Sosire', 'Arrival')} type="datetime-local" value={row.startsAt} onChange={(event) => change(index,{ startsAt: event.target.value })} required/>
-      <TextField label={t('Plecare', 'Departure')} type="datetime-local" value={row.endsAt} onChange={(event) => change(index,{ endsAt: event.target.value })} required/>
+      <DateTimeField label={t('Sosire', 'Arrival')} value={row.startsAt} onChange={(next) => change(index,{ startsAt: next })} required/>
+      <DateTimeField label={t('Plecare', 'Departure')} value={row.endsAt} onChange={(next) => change(index,{ endsAt: next })} required/>
       {row.breaks.map((pause, id) => {
         const changeBreak = (fields: Partial<typeof pause>) => change(index, { breaks: row.breaks.map((item, i) => i === id ? { ...item, ...fields } : item) });
         return <fieldset className="stack-small" key={id}>
           <legend>{t('Pauză', 'Break')} {id + 1}</legend>
-          <TextField label={t('Începutul pauzei', 'Break start')} type="datetime-local" value={pause.startsAt} onChange={(event) => changeBreak({ startsAt: event.target.value })} required/>
-          <TextField label={t('Sfârșitul pauzei', 'Break end')} type="datetime-local" value={pause.endsAt} onChange={(event) => changeBreak({ endsAt: event.target.value })} required/>
+          <DateTimeField label={t('Începutul pauzei', 'Break start')} value={pause.startsAt} onChange={(next) => changeBreak({ startsAt: next })} required/>
+          <DateTimeField label={t('Sfârșitul pauzei', 'Break end')} value={pause.endsAt} onChange={(next) => changeBreak({ endsAt: next })} required/>
           <Button onClick={() => change(index, {breaks: row.breaks.filter((_, i) => i !== id)})}>{t('Elimină pauza', 'Remove break')}</Button>
         </fieldset>;
       })}
@@ -335,7 +339,7 @@ function EventAttendance({ plan, eventControl }: {plan: EventPlan; eventControl?
   const result = useAction();
   const policyResult = useAction();
   const people = [...new Map((roster.data?.placements ?? []).map((row) => [row.accountId, {
-    id: row.accountId, name: names(row.volunteer, t('Voluntar', 'Volunteer') + ' ' + row.accountId.slice(0,8)),
+    id: row.accountId, name: names(row.volunteer, t('Profil incomplet', 'Incomplete profile')),
   }])).values()];
   const rows = roster.data?.placements.filter((row) => !shiftId || row.shiftId === shiftId) ?? [];
   const tabList = <div className="actions">
@@ -360,7 +364,8 @@ function EventAttendance({ plan, eventControl }: {plan: EventPlan; eventControl?
           <ul className="rows" role="list">{rows.map((row) => <li className="row" key={row.placementId}>
             <div><h3>{names(row.volunteer, t('Voluntar', 'Volunteer'))}</h3>
               <p className="hint">{row.roleName}</p>
-              <Status value={row.pendingInterval ? 'WAITING_ONSITE' : row.state ?? row.placementState}/>
+              {row.presenceStatus ? <PresenceStatuses row={row} showShift/> :
+                <Status value={row.pendingInterval ? 'WAITING_ONSITE' : row.state ?? row.placementState}/>}
               {row.pendingInterval && <p className="small">{t('Sosire înregistrată la', 'Arrival recorded at')} {when(row.pendingInterval.startsAt, locale)}</p>}
               {row.repeatedNoShow && <p className="notice warning">{t('Neprezentări repetate', 'Repeated no-shows')}</p>}
             </div>

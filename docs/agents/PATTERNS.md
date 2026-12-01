@@ -25,6 +25,8 @@
 - PATTERN-017 · Rezervarea durabilă a imaginilor din stocarea de obiecte · candidate
 - PATTERN-018 · Serializarea politicii cu validarea planificării · candidate
 - PATTERN-019 · Surse vizuale comune pentru machete și aplicație · candidate
+- PATTERN-020 · Rezervarea cotelor partajate înaintea apelului la furnizor · candidate
+- PATTERN-021 · Runde demonstrative ancorate în ceasul PostgreSQL · candidate
 
 ---
 
@@ -122,3 +124,13 @@
 - **Status:** candidate
 - **How:** Importă direct foaia de stil, fonturile și simbolurile din sursa aprobată când macheta și aplicația folosesc aceleași primitive. Păstrează capturile aprobate și probele de implementare în fișiere distincte. Verifică interacțiunile și permisiunile în browser cu API-ul real, iar aspectul la aceleași date sintetice, dimensiuni și teme.
 - **Example:** [Stilurile frontend](../../frontend/src/styles.css), [testele vizuale](../../frontend/tests/screens.visual.spec.ts) și [testele cu PostgreSQL](../../frontend/tests/real.spec.ts).
+
+## PATTERN-020 · Rezervarea cotelor partajate înaintea apelului la furnizor
+- **Status:** candidate
+- **How:** Grupează mediile care consumă același cont extern într-un registru separat. Verifică și rezervă atomic sub plafon înaintea fiecărei încercări. Păstrează efectul rezervării când rezultatul extern rămâne incert. Verifică rolurile, concurența și reluarea cu clienți PostgreSQL diferiți.
+- **Example:** [Registrul SQL](../../deploy/sql/provider-quota.sql) și [probele de integrare](../../backend/test/provider-quota.integration.test.js).
+
+## PATTERN-021 · Runde demonstrative ancorate în ceasul PostgreSQL
+- **Status:** candidate
+- **How:** Calculează ferestrele după ceasul bazei, publică programul printr-o tranzacție, identifică runda din chei deterministe și păstrează intervalele existente la reluare. Începe o rundă nouă când expiră fereastra. Izolează credențialele sintetice în secretele mediului.
+- **Example:** [Generatorul de Staging](../../deploy/scripts/staging-demo.cjs) și [testul ferestrelor](../../deploy/scripts/staging-demo.test.cjs).
