@@ -4,12 +4,12 @@
 2. În Cloudflare folosește bucketurile R2 private Standard cu jurisdicție UE. Stochează chei limitate la bucket și chei Resend de trimitere separate în Parameter Store Standard, sub căile descrise mai jos. Introdu credențialele direct în consola furnizorului ori Parameter Store. Parolele bazei și secretele de sesiune se generează cu scriptul de pregătire.
 3. Din checkout-ul revizuit, rulează `bash deploy/aws/prepare-host.sh <SHA>`. Comanda verifică starea stackului, pregătește hostul și bazele prin SSM și verifică arhiva de configurare prin SHA-256. Rulează verificarea de cotă în fiecare cont extern înainte de conectarea aplicației.
 4. Construiește și verifică imaginile OCI cu workflow-ul Deployment checks and release images. Verifică SHA256SUMS, metadatele și fișierele din toate straturile OCI cu Gitleaks. În sesiunea AWS temporară, publică imaginile în ECR privat cu `publish-images.py`. Scriptul eliberează digesturile după finalizarea scanării ECR Basic, în absența constatărilor Critical și High. Transmite aceleași digesturi scriptului release.sh. Comanda rulează migratorul și verifică API-ul. Când se cere tunelul, verifică readiness prin interfața locală a conectorului. Oprește conectorul dacă acesta nu reușește să se conecteze.
-5. Creează un tunel dedicat fiecărui mediu. Ruta către origine este HTTPS la edge:443, cu numele public al mediului și CA-ul public al Caddy la /origin/root.crt. Volumul comun cu tunelul conține numai certificatul public. Activează verificarea certificatului. În configurarea CDN permite cache doar pe /assets/ și adaugă bypass pentru /api/. Verifică în browser certificatul public, camera și streamurile SSE înainte de promovare. La origine, rutele schemei OpenAPI răspund cu 404 înainte de direcționarea API către backend.
+5. Configurează mai întâi aplicația Cloudflare Access pentru toate căile de pe hostname, cu politica restrânsă aprobată. Creează apoi un tunel dedicat fiecărui mediu. Ruta către origine este HTTPS la edge:443, cu numele public al mediului și CA-ul public al Caddy la /origin/root.crt. Volumul comun cu tunelul conține numai certificatul public. Activează verificarea certificatului. În configurarea CDN permite cache doar pe /assets/ și adaugă bypass pentru /api/. Verifică în browser certificatul public, camera și streamurile SSE înainte de promovare. La origine, rutele schemei OpenAPI răspund cu 404 înainte de direcționarea API către backend.
 6. În SNS, confirmă subscrierea operatorului la topicul stackului. Instalează unitățile din deploy/systemd și activează timerul de backup după prima migrare pentru fiecare bază în uz. Rulează o copie imediat. Confirmă restaurarea S3 într-un PostgreSQL izolat, rejocul ștergerilor, absența retrimiterii emailurilor și reconcilierea cu R2. Proba PITR nativă are loc după validarea mediului Primary și dezafectarea stagingului. Consemnează RPO și RTO măsurate pentru fiecare probă.
 
 ## Parametri manuali
 
-Prefixul este /voluntrack-demo. Parametrii staging și primary primesc fiecare valorile r2-access-key, r2-secret, resend și tunnel ca SecureString Standard. Calea config/r2-endpoint primește endpointul S3 UE ca String Standard. Valorile reale rămân în Parameter Store și runtime.
+Prefixul este /voluntrack-demo. Parametrii staging și primary primesc fiecare valorile r2-access-key, r2-secret, resend și tunnel ca SecureString Standard. Calea config/r2-endpoint primește endpointul S3 UE ca String Standard. Valorile reale rămân în Parameter Store și runtime. Pentru migrare și verificare înainte de conectarea tunelului, rulează release-ul cu `VOLUNTRACK_CONNECT_TUNNEL=0`. Pentru calea publică, încarcă mai întâi tokenul tunelului dedicat, verifică Access și reia același release cu `VOLUNTRACK_CONNECT_TUNNEL=1`.
 
 ## Administratorul inițial
 
@@ -91,8 +91,8 @@ Cloudflare și sesiunea CLI AWS au autentificări separate. Ruta dedicată
 staging păstrează validarea certificatului de origine, iar politica
 `VolunTrack Testers` folosește un cod unic și o sesiune de 24 de ore.
 
-Promovarea, integrarea în `main` și dezafectarea staging așteaptă acceptarea
-explicită a titularului. Testul PITR nativ urmează după validarea Primary și
+Titularul a aprobat promovarea, integrarea în `main` și dezafectarea
+staging la 1 decembrie 2026. Integrarea și dezafectarea urmează validării Primary. Testul PITR nativ urmează după validarea Primary și
 dezafectarea staging. Fereastra de 30 de zile este de buget, iar data
 dezafectării se stabilește separat.
 
@@ -100,6 +100,6 @@ dezafectării se stabilește separat.
 
 Staging rulează `1dc517a`. Runda sintetică `retest-1201b` și probele
 distincte pentru concurență și expirare sunt consemnate în raport. Copia
-de după migrare a fost restaurată într-un PostgreSQL izolat. Acceptarea
-finală și aprobarea promovării rămân la responsabilul proiectului.
+de după migrare a fost restaurată într-un PostgreSQL izolat. Titularul a
+acceptat staging și a aprobat promovarea în Primary.
 [Raport și dovezi](acceptance.md#revizia-publicată-1dc517a)

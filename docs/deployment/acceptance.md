@@ -142,7 +142,37 @@ pentru PITR și acceptare sunt în runbook. [Runbook](runbook.md)
   probă. Scripturile au fost ajustate pentru citirea din același context
   de browser, contractul PDF și selectarea turei exacte. Probele repetate
   au trecut pe aceeași aplicație.
-- Verificările de staging pentru release sunt încheiate. Aprobarea
-  finală a responsabilului precedă promovarea în Primary.
+- Verificările de staging pentru release sunt încheiate. Responsabilul a
+  acceptat staging și a aprobat promovarea la 1 decembrie 2026.
 
 [Capturi din staging](../design/screens/implementation/staging-1dc517a/README.md)
+
+## Primary · 1 decembrie 2026
+
+- Revizia de aplicație `1dc517a` folosește aceleași trei digesturi ECR
+  scanate în staging. Cele 13 migrări au trecut pe baza PostgreSQL proprie.
+  Înainte de inițializarea administratorului erau zero conturi, evenimente
+  și repartizări. Backendul, Caddy și conectorul dedicat au devenit sănătoase.
+- Certificatul public a trecut validarea HTTPS. DNS-ul răspunde prin
+  Cloudflare, iar Access redirecționează vizitatorii fără sesiune de pe
+  paginile aplicației și API sub politica restrânsă `VolunTrack Testers`.
+  Tunelul folosește HTTPS către Caddy, cu numele originii și CA dedicată.
+- Prin conexiunea privată SSM, Chromium a verificat pe desktop și mobil
+  catalogul gol, autentificarea, opțiunea de sesiune persistentă
+  dezactivată implicit, redirectul unei rute protejate, politica de
+  confidențialitate, tema și lățimea adaptivă. Originea a răspuns cu 200 la
+  readiness și catalog, cu 401 la profil fără sesiune și cu 404 la OpenAPI.
+- PostgreSQL a negociat TLS 1.3 cu CA AWS și `sslmode=verify-full` și a
+  respins o CA străină. Proba R2 a comparat octeții WebP scriși și aduși
+  din bucketul Primary, a șters obiectul de probă și a reconciliat cota.
+  Resend a acceptat mesajul de probă Primary la destinatarul dedicat al
+  furnizorului. Primirea în Gmail a fost confirmată în staging.
+- Copia S3 Primary `20261201T091443Z` a fost restaurată în 5 secunde într-un
+  container PostgreSQL fără rețea, cu verificarea jurnalului de ștergeri
+  și izolarea trimiterilor. RDS are deja o zi de retenție a backupurilor
+  automate. Proba nativă urmează după validare și eliberarea slotului de
+  staging.
+- Acceptarea autentificată prin ruta publică depinde de inițializarea
+  administratorului Primary de către titular. Conturile și datele sintetice
+  au rămas în staging. Evenimentul demonstrativ, invitațiile și accesul
+  participanților au etape proprii.

@@ -19,7 +19,7 @@
 - Q-008 · Which Figma file will host Codex design review? · _answered_
 - Q-009 · Ce date istorice ale partenerului sunt aprobate pentru seed? · _answered_
 - Q-010 · Cum se verifică documentele minorilor înainte de participare? · _answered_
-- Q-011 · Ce expeditor va livra emailurile reale ale pilotului?
+- Q-011 · Ce expeditor va livra emailurile reale ale pilotului? · _answered_
 - Q-012 · Ce dovezi suplimentare sunt necesare pentru evaluare?
 - Q-013 · Cum se generează și se eliberează documentele de voluntariat? · _answered_
 - Q-014 · Cum se leagă lista de așteptare FIFO de repartizarea decisă de coordonator? · _answered_
@@ -117,11 +117,11 @@
 - **Confirmed:** 2026-11-19
 
 ## Q-011 · Ce expeditor va livra emailurile reale ale pilotului?
-- **Status:** open
-- **Blocks:** Configurarea expeditorului și verificarea livrării reale în staging, inclusiv pentru anunțurile C-010. Adaptorul Resend se poate implementa și testa automat înaintea configurării externe.
+- **Status:** answered
 - **Who answers:** Responsabilul proiectului pentru domeniu, adresa expeditorului și URL-ul HTTPS de staging.
 - **Confirmed choice:** 2026-11-20 — Resend prin API din prima livrare a modulului, cu configurare prin variabile de mediu, transport simulat pentru testele automate și acceptare după proba reală în staging. [D-028](decisions/identitate-si-acces.md#d-028--resend-prin-api-și-acceptarea-livrării-în-staging).
-- **Answer:** 2026-11-30 — Responsabilul proiectului a confirmat `https://voluntrack.dev`, `https://staging.voluntrack.dev` și expeditorul `VolunTrack <noreply@mail.voluntrack.dev>`. A confirmat că domeniul `mail.voluntrack.dev` este verificat în Resend în Irlanda (`eu-west-1`), cu DKIM, SPF, DMARC și tracking dezactivat. Acceptarea rămâne deschisă până la primirea și folosirea mesajelor reale în staging.
+- **Answer:** 2026-11-30 — Responsabilul proiectului a confirmat `https://voluntrack.dev`, `https://staging.voluntrack.dev` și expeditorul `VolunTrack <noreply@mail.voluntrack.dev>`. A confirmat că domeniul `mail.voluntrack.dev` este verificat în Resend în Irlanda (`eu-west-1`), cu DKIM, SPF, DMARC și tracking dezactivat. Titularul a confirmat primirea în Gmail a emailului real de recuperare și a acceptat staging la 01.12.2026. Validarea furnizorului înainte de activarea cu date reale rămâne la Q-023.
+- **Recorded as:** [Rezultatele testelor staging](../deployment/acceptance.md#revizia-publicată-1dc517a).
 
 ## Q-012 · Ce dovezi suplimentare sunt necesare pentru evaluare?
 - **Status:** open
@@ -150,10 +150,10 @@
 
 ## Q-020 · Cum validăm compatibilitatea cu AWS RDS și pg 9?
 - **Status:** open
-- **Blocks:** Validarea pe un RDS de staging și adoptarea unei versiuni publicate de pg 9 cu suport Prisma.
+- **Blocks:** Adoptarea unei versiuni publicate de pg 9 cu suport Prisma.
 - **Who answers:** Responsabilul proiectului confirmă disponibilitatea mediului de staging și momentul validării.
 - **Proposed answer:** Pe RDS, verifică readiness, starea migrărilor și citirile tranzacționale cu rolurile distincte, CA AWS și `sslmode=verify-full`. Verifică respingerea unui CA greșit. Pentru pg 9, repetă suita PostgreSQL cu versiuni Prisma compatibile când sunt disponibile.
-- **Answer:** Pending. Validările sunt amânate până la disponibilitatea mediului și a versiunilor.
+- **Answer:** Pe RDS PostgreSQL s-au validat migrările, readiness și citirile. Proba Primary a negociat TLS 1.3 cu CA AWS și `sslmode=verify-full` și a respins un CA greșit. Verificarea pentru pg 9 așteaptă o versiune publicată și compatibilă cu Prisma.
 
 
 ## Q-021 · Ce stocare temporară și ce retenție aprobă asociația pentru acte reale?

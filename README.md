@@ -2,7 +2,7 @@
 
 VolunTrack este un proiect universitar pentru coordonarea voluntarilor Asociației „Mâini Mici, Suflete Mari”. Aplicația web va acoperi planificarea turelor, înscrierea voluntarilor, evidența prezenței și validarea orelor pentru o singură organizație. Asociația organizează evenimente caritabile și activități pentru copii și familii în Dumbrăveni, Mediaș și Sibiu. La data documentării, organizatorii comunicau direct programul și responsabilitățile. [Informații furnizate de asociație](INTERVIEW.md)
 
-**Stadiu.** Fundația backendului include NestJS, PostgreSQL și Prisma în Docker Compose, migrarea inițială, seed-ul istoric și verificările de integrare. Repository-ul conține și trei machete aprobate local, DS-003, DS-004 și DS-005. Backendul include API-urile de identitate și acces, planificare, participare, prezență, documente, mesagerie, administrare, raportare și imagini editoriale. Validarea emailurilor reale în staging și deploy-ul public sunt etape ulterioare. [Registrul de design](docs/design/registry.yaml) · [Scope-ul și clarificările aprobate](docs/agents/PROJECT-BRIEF.md)
+**Stadiu.** VolunTrack are frontend React, backend modular NestJS și PostgreSQL prin Prisma, cu Docker Compose pentru dezvoltare și teste. Implementarea completă a fost validată în staging la revizia `1dc517a`. [Rezultatele acceptării](docs/deployment/acceptance.md) · [Raportul P16](docs/PROJECT-REPORT.md) · [Registrul de design](docs/design/registry.yaml)
 
 ## Funcționalități planificate
 
