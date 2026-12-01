@@ -587,3 +587,18 @@ test('session cookies are transient by default and persistent only by explicit o
   const malformed = await request('/login', { method: 'POST', body: { email, password, rememberMe: 'true' } });
   expect(malformed.status).toBe(400);
 });
+
+test('concurrent approvals create one private notification and one email', async () => {
+  const subject = await volunteer();
+  const approver = await administrator();
+  const approve = () => request('/accounts/' + subject.account.id + '/approve', { method: 'POST', session: approver.session });
+  const results = await Promise.all([approve(), approve()]);
+  expect(results.map(({ status }) => status)).toEqual([204, 204]);
+  const notices = await fetch(url + '/messaging/inbox', { headers: { Cookie: subject.session.split(';')[0] } });
+  expect(notices.status).toBe(200);
+  expect((await notices.json()).items.filter((row) => row.kind === 'ACCOUNT_APPROVED')).toHaveLength(1);
+  const { worker, delivery } = mailServices();
+  for (let attempt = 0; attempt < 30 && await worker.deliverNext(); attempt++) {}
+  const approvalMail = delivery.messages.filter((entry) => entry.to === subject.email && new URL(entry.link).pathname === '/mesaje');
+  expect(approvalMail.length).toBe(1);
+});

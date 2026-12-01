@@ -327,3 +327,19 @@ test('FIFO keeps the skipped reason and original order when eligibility is resto
   });
   expect(audit.reason).toContain('AVAILABILITY_REQUIRED');
 });
+
+test('the proposal API distinguishes a shift that already began from incomplete eligibility', async () => {
+  const { coordinator, event, shift, position, volunteers: [person] } = await setup(1);
+  const request = await create(person, `/events/${event.id}/requests`);
+  await fixtures.db.volunteerAvailability.delete({ where: { accountId: person.id } });
+  const action = () => actorRequest(coordinator, `/requests/${request.id}/proposals`, 'POST', { positionId: position.id });
+  const ineligible = await action();
+  expect(ineligible.status).toBe(409);
+  expect(await ineligible.json()).toMatchObject({ code: 'VOLUNTEER_INELIGIBLE', issues: ['AVAILABILITY_REQUIRED'] });
+  const now = new Date();
+  await fixtures.db.planningShift.update({ where: { id: shift.id },
+    data: { startsAt: new Date(+now - 60000), endsAt: new Date(+now + 60000) } });
+  const underway = await action();
+  expect(underway.status).toBe(409);
+  expect(await underway.json()).toMatchObject({ code: 'SHIFT_STARTED' });
+});
