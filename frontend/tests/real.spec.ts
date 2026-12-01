@@ -200,3 +200,83 @@ test('an editorial image requires publication before anonymous access', async ({
     await publicPage.close();
   }
 });
+
+test('an offered volunteer requests identity verification and sees the result across three sessions', async ({ page, browser }) => {
+  await login(page, 'unverified');
+  await page.getByRole('link', {name:'Vezi detalii despre Verificare sintetică de identitate'}).click();
+  await page.getByRole('button', {name:'Solicită participarea'}).click();
+  const eventUrl = page.url();
+  await page.getByRole('link', {name:'Programul meu', exact:true}).click();
+  const contexts = await Promise.all(['coordinator', 'administrator'].map(() =>
+    browser.newContext({ignoreHTTPSErrors:true, baseURL:'https://localhost:3443'})));
+  try {
+    const [coordinator, admin] = await Promise.all(contexts.map((context) => context.newPage()));
+    await Promise.all([login(coordinator, 'coordinator'), login(admin, 'administrator')]);
+    const plan = '/gestionare/' + eventUrl.split('/').at(-1);
+    await coordinator.goto(plan + '/solicitari');
+    await coordinator.getByRole('listitem').filter({hasText:'Test unverified'}).getByRole('button', {name:'Vezi detalii'}).click();
+    const proposed = coordinator.waitForResponse((response) =>
+      response.request().method() === 'POST' && response.url().endsWith('/proposals'));
+    await coordinator.getByRole('button', {name:'Propune repartizarea'}).click();
+    expect((await proposed).status()).toBe(201);
+    for (const staff of [coordinator, admin]) {
+      await staff.goto(plan);
+      await staff.getByRole('button', {name:'Verificări și documente'}).click();
+    }
+    await expect(page.getByRole('heading', {name:'Oferte de răspuns'})).toBeVisible();
+    const unread = page.getByRole('img', {name:'Mesaje sau notificări necitite'});
+    await expect(unread).toBeVisible();
+    const inboxPage = await page.context().newPage();
+    await inboxPage.goto('/mesaje?view=notificari');
+    await inboxPage.getByRole('link', {name:/^Propunere de repartizare/}).click();
+    await inboxPage.getByRole('button', {name:'Marchează ca citit'}).click();
+    await expect(unread).toHaveCount(0);
+    await inboxPage.reload();
+    await expect(inboxPage.getByRole('button', {name:'Marchează ca citit'})).toHaveCount(0);
+    await inboxPage.close();
+    const request = page.getByRole('button', {name:'Solicită verificarea identității'});
+    await expect(request).toBeVisible();
+    const requesting = page.waitForResponse((response) =>
+      response.request().method() === 'POST' && response.url().includes('/documents/identity/events/'));
+    await request.click();
+    expect((await requesting).status()).toBe(201);
+    const row = admin.getByRole('listitem').filter({hasText:'Test unverified'});
+    await expect(row).toBeVisible();
+    await row.getByLabel('Coordonator desemnat').selectOption({label:'Test coordinator'});
+    await row.getByRole('button', {name:'Salvează desemnarea'}).click();
+    await coordinator.getByRole('button', {name:'Vezi profilul pentru verificare'}).click();
+    await coordinator.getByRole('button', {name:'Înregistrează rezultatul'}).click();
+    await expect(row).toHaveCount(0);
+    await expect(request).toHaveCount(0);
+    await expect(page.getByRole('button', {name:'Acceptă repartizarea'})).toBeEnabled();
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+  }
+});
+
+test('draft edit warns before navigation and publication points to the incomplete shift', async ({page}) => {
+  await login(page, 'administrator');
+  await page.getByLabel('Titlu', {exact:true}).fill('Ciornă sintetică de șters');
+  await page.getByLabel('Descriere', {exact:true}).fill('Probă pentru ciorne.');
+  await page.getByRole('button', {name:'Creează ciorna'}).click();
+  await page.getByText('Adaugă o tură').click();
+  await page.getByRole('button', {name:'Adaugă tura'}).click();
+  await expect(page.getByText(/^Tura 1.*Incompletă/)).toBeVisible();
+
+  await page.getByLabel('Titlu', {exact:true}).fill('Modificare nesalvată');
+  await page.getByRole('link', {name:'Înapoi la evenimente'}).click();
+  const blocked = page.getByRole('dialog', {name:'Modificări nesalvate'});
+  await expect(blocked).toBeVisible();
+  await blocked.getByRole('button', {name:'Înapoi'}).click();
+  await page.getByRole('button', {name:'Salvează evenimentul'}).click();
+  await page.getByRole('button', {name:'Publică evenimentul'}).click();
+  const publish = page.getByRole('dialog', {name:'Publică evenimentul'});
+  await publish.getByRole('button', {name:'Confirmă publicarea'}).click();
+  await expect(publish.getByRole('alert')).toContainText('Tura 1');
+  await expect(publish.getByRole('alert')).toContainText('Data și ora de sfârșit');
+  await publish.getByRole('button', {name:'Înapoi'}).click();
+  await page.getByRole('button', {name:'Șterge ciorna'}).click();
+  await page.getByRole('button', {name:'Confirmă ștergerea'}).click();
+  await expect(page.getByRole('heading', {name:'Evenimente gestionate'})).toBeVisible();
+  await expect(page.getByText('Modificare nesalvată', {exact:true})).toHaveCount(0);
+});

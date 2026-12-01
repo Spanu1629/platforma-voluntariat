@@ -15,8 +15,8 @@ const coordinatorId = '40000000-0000-4000-8000-000000000002';
 const threadId = '50000000-0000-4000-8000-000000000001';
 const requestId = '60000000-0000-4000-8000-000000000001';
 const site = {id:'70000000-0000-4000-8000-000000000001', name:'Sala comunitară Nord', address:'Sibiu'};
-const role = {id:'creative-workshops', name:'Pregătirea atelierelor', available:true, tasks:'Pregătește materialele și întâmpină familiile.', capacity:4, minimumAge:16};
-const shift = {id:shiftId, startsAt, endsAt, location:site, available:true, roles:[role]};
+const role = {id:'creative-workshops', name:'Pregătirea atelierelor', available:true, availableSeats:2, tasks:'Pregătește materialele și întâmpină familiile.', capacity:4, minimumAge:16};
+const shift = {id:shiftId, startsAt, endsAt, location:site, available:true, capacity:4, availableSeats:2, roles:[role]};
 const event = {id:eventId, title:'Trenulețul de iarnă', description:'Pregătește atelierele de iarnă și întâmpină familiile înaintea călătoriei festive.',
   shifts:[shift], available:true, demonstration:true};
 const events = [event, {
@@ -37,8 +37,8 @@ const additionalShifts = examples.map(({day,name},i) => ({
   ...shift, id:'shift-' + i, startsAt:day + 'T08:00:00Z', endsAt:day + 'T11:00:00Z',
   roles:[{...role,id:'role-' + i,name,available:i !== 1}],
 }));
-const plan = { ...event, publishedAt:'2026-11-30T12:00:00Z', locations:[site], coordinators:[{accountId:coordinatorId, revokedAt:null}],
-  shifts:[{ id:shift.id, locationId:site.id, startsAt, endsAt, breaks:[], positions:[{id:'80000000-0000-4000-8000-000000000001',roleId:role.id,capacity:4,tasks:role.tasks}] }] };
+const plan = { ...event, publishedAt:'2026-11-30T12:00:00Z', locations:[site], coordinators:[{accountId:coordinatorId, revokedAt:null,profile:{firstName:'Coordonator',lastName:'Sintetic'}}],
+  shifts:[{ id:shift.id, locationId:site.id, startsAt, endsAt, breaks:[], positions:[{id:'80000000-0000-4000-8000-000000000001',roleId:role.id,roleName:role.name,capacity:4,confirmed:1,reserved:1,availableSeats:2,tasks:role.tasks}] }] };
 const person = { firstName:'Voluntar', lastName:'A' };
 const placement = { id:placementId, positionId:plan.shifts[0].positions[0].id, state:'CONFIRMED', expiresAt:null, shift, role, reviewIssues:[], actions:[] };
 const participation = { id:requestId, eventId, accountId:volunteerId, createdAt:'2026-11-30T12:00:00Z', closedAt:null,
@@ -99,9 +99,12 @@ export async function seedView(page: Page, access: Role, theme: 'light' | 'dark'
       '/identity/accounts/pending': [],
       '/identity/csrf': {token:'visual-test-proof'},
       '/identity/link/status': {status:'valid'},
-      '/eligibility/availability': {weekly:[], exceptions:[]},
+      '/eligibility/availability': {weekly:[{weekday:1,intervals:[{startMinute:1090,endMinute:1440}]}], exceptions:[]},
       '/eligibility/trainings/me': [{id:'training',type:'GENERAL',domain:'Orientare voluntari',completedOn:'2026-11-25'}],
-      '/documents/identity/me': {result:'VERIFIED',verifiedAt:'2026-11-29T12:00:00Z',pending:null},
+      '/documents/identity/me': page.url().includes('identityCheck') ? {
+        result:null, verifiedAt:null, pending:null, canRequest:true, eligibleEvents:events.map(({id,title}) => ({id,title})),
+      } : {result:'VERIFIED',verifiedAt:'2026-11-29T12:00:00Z',pending:null,eligibleEvents:[],canRequest:false},
+      '/messaging/unread': {unread:page.url().includes('fir=')},
       '/documents/certificates/me': [{id:'demo',documentNumber:'VT-0001',status:'ISSUED',issuedAt:'2026-11-30T12:00:00Z'}],
       '/privacy/policy': {version:'visual',notice:'Asociația gestionează conturile voluntarilor, prezența și evidențele activității.',
         minors:'Asociația verifică fizic identitatea și actele necesare înaintea participării.'},
@@ -111,7 +114,7 @@ export async function seedView(page: Page, access: Role, theme: 'light' | 'dark'
       '/events/catalog': events,
       ['/events/catalog/' + eventId]: {...event, shifts:[shift, ...additionalShifts.slice(0,2)]},
       '/participation/me': [],
-      '/participation/program': page.url().endsWith('/program') ? scheduleRows : [participation],
+      '/participation/program': new URL(page.url()).pathname === '/program' ? scheduleRows : [participation],
       ['/participation/events/' + eventId + '/roster']: [participation],
       '/attendance/schedule': [{...roster,shiftStatus:'ACTIVE',presenceStatus:'PRESENT',presenceConfirmed:true}],
       ['/attendance/events/' + eventId + '/live']: {policy:{onsiteRequired:true,checkInBeforeMinutes:15,checkOutAfterMinutes:30},
@@ -162,6 +165,17 @@ const cases: Array<{ id: string; role: Role; url: string; heading: string; prepa
     await expect(page.getByRole('heading',{name:'Publică un anunț'})).toBeVisible();
     await page.getByRole('combobox',{name:'Eveniment',exact:true}).selectOption(eventId);
     await page.getByRole('textbox',{name:'Titlu',exact:true}).fill('Program actualizat');
+  }},
+  {id:'DS-002',role:'VOLUNTEER',url:'/profil',heading:'Profilul meu',suffix:'ore',prepare:async(page) => {
+    await page.getByText('Luni · 1').click();
+    await expect(page.getByRole('group',{name:'Până la',exact:true})).toBeVisible();
+  }},
+  {id:'DS-005',role:'VOLUNTEER',url:'/program?identityCheck=1',heading:'Programul meu',suffix:'identitate',prepare:async(page) => {
+    await expect(page.getByRole('button',{name:'Solicită verificarea identității'})).toBeVisible();
+  }},
+  {id:'DS-008',role:'COORDINATOR',url:'/gestionare/' + eventId,heading:event.title,suffix:'configurare',prepare:async(page) => {
+    await page.getByText(/^Tura 1/).click();
+    await expect(page.getByRole('heading',{name:'Roluri și capacitate'})).toBeVisible();
   }},
   {id:'DS-005',role:'VOLUNTEER',url:'/program',heading:'Programul meu',suffix:'camera',prepare:async(page) => {
     await page.getByRole('button',{name:'Scanează codul QR'}).click();

@@ -34,6 +34,25 @@ Istoric pentru informare. Datele sesiunilor provin din raportul de configurare, 
 
 - Responsabilul proiectului a aprobat lotul vizual consolidat și a confirmat fade-ul imaginii de login și eliminarea comenzii manuale de pauză a animațiilor. Codex a implementat ecranele React și citirile compatibile cu API-ul, apoi a verificat fluxurile cu Chromium și PostgreSQL izolat. [Decizia frontend](docs/agents/decisions/frontend.md) · [Evidența designului](docs/design/CODEX.md)
 
+## 01.12.2026 — Preluarea retestării de acceptare
+
+- AI a analizat fluxurile raportate în interfața de staging și a identificat
+  filtrarea solicitării de verificare la voluntarii fără repartizări și separarea
+  notificărilor operaționale de inbox. A construit o probă Playwright cu trei
+  sesiuni sintetice pentru reproducere și retestare.
+- Verificarea mediului a descoperit lipsa bibliotecii de sistem `libnspr4.so` pentru
+  Chromium și expirarea sesiunii temporare AWS. Pentru browser sunt folosite
+  bibliotecile locale de test, iar reautentificarea AWS se face direct în browser.
+  Confirmarea acceptării staging rămâne la titular.
+
+## 01.12.2026 — Auditarea plannerului și a capacității
+
+- AI a urmărit tranzacțiile de publicare, configurare și repartizare și a păstrat
+  semantica FIFO aprobată. Proiecția calculează locurile disponibile după
+  confirmări și oferte active. Propunerile inițiale sunt afișabile separat.
+- Verificările pentru configurația incompletă și ștergerea înregistrărilor
+  neutilizate au fost extinse pentru a acoperi integritatea relațiilor.
+
 ## Reper documentar
 
 Commitul `aa2e74c` din 15.11.2026 a adăugat informațiile scrise ale asociației, datate 13.11.2026, și datele evenimentului istoric. Dovezile disponibile atestă adăugarea documentelor în Git. [Informațiile asociației](INTERVIEW.md), [evenimentul](EVENT.md)

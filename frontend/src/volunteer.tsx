@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { ClockField } from './date-time';
 import { key, send, useAction, useResource, useUpdates } from './api';
 import { Button, Feedback, form, Icon, LanguageContext, Modal, optional, Page, Panel, ResourceState,
   Select, Status, TextArea, TextField, useText, value, when, PresenceStatuses } from './ui';
@@ -22,11 +23,8 @@ function Ranges({ intervals, set }: { intervals: EditorRange[]; set: (items: Edi
   const change = (index: number, fields: Partial<EditorRange>) => set(intervals.map((item, i) => i === index ? { ...item, ...fields } : item));
   return <>
     {intervals.map((range, index) => <div className="two-fields" key={index}>
-      <TextField label={t('De la', 'From')} type="time" value={range.start}
-        onChange={(event) => change(index, { start: event.target.value })} required/>
-      <TextField label={t('Până la (24:00 la finalul zilei)', 'Until (24:00 at end of day)')} type="text"
-        inputMode="numeric" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00" value={range.end}
-        onChange={(event) => change(index, { end: event.target.value })} required/>
+      <ClockField label={t('De la', 'From')} value={range.start} required onChange={(start) => change(index, { start })}/>
+      <ClockField label={t('Până la', 'Until')} value={range.end} midnight required onChange={(end) => change(index, { end })}/>
       <Button onClick={() => set(intervals.filter((_, i) => i !== index))}>{t('Elimină intervalul', 'Remove slot')}</Button>
     </div>)}
     <div><Button onClick={() => set([...intervals, { ...newRange }])}>{t('Adaugă interval', 'Add slot')}</Button></div>
@@ -82,6 +80,44 @@ function AvailabilityForm({ initial, reload }: {initial: AvailabilityData; reloa
   </form>;
 }
 
+type IdentityCheck = {
+  result: string | null;
+  verifiedAt: string | null;
+  pending: { eventId: string } | null;
+  eligibleEvents: { id: string; title: string | null }[];
+  canRequest: boolean;
+};
+
+function useIdentityCheck(enabled = true) {
+  const identity = useResource<IdentityCheck>(enabled ? '/documents/identity/me' : null, 5000);
+  useUpdates(enabled ? '/participation/updates' : null, 'participation', identity.reload);
+  return identity;
+}
+
+function IdentityRequest({ check, eventId, reload }: {
+  check: IdentityCheck; eventId?: string; reload: () => void;
+}) {
+  const t = useText();
+  const result = useAction();
+  const locale = useContext(LanguageContext);
+  const events = (check.eligibleEvents ?? []).filter(({ id }) => !eventId || id === eventId);
+  return <div className="stack-small">
+    <Status value={check.result}/>
+    {check.result === 'VERIFIED' && check.verifiedAt && <p className="hint">{when(check.verifiedAt, locale)}</p>}
+    {check.pending && <p className="hint" role="status">{t('Solicitare de verificare în așteptare.', 'Identity check request pending.')}</p>}
+    {check.canRequest && events.length > 0 && <form className="stack-small" onSubmit={form((data) => result.run(async () => {
+      await send('/documents/identity/events/' + key(eventId ?? value(data, 'event')) + '/requests', 'POST', {});
+      reload();
+    }, t('Solicitarea de verificare a fost trimisă.', 'Identity check requested.')))}>
+      {!eventId && <Select label={t('Eveniment pentru verificare', 'Event for identity check')} name="event">
+        {events.map(({ id, title }) => <option key={id} value={id}>{title ?? t('Eveniment', 'Event')}</option>)}
+      </Select>}
+      <div><Button type="submit" disabled={result.pending}>{t('Solicită verificarea identității', 'Request identity verification')}</Button></div>
+    </form>}
+    <Feedback result={result}/>
+  </div>;
+}
+
 export function Account({ profile, onChange, onClose, signOut }: {
   profile: Profile; onChange: (profile: Profile) => void; onClose: () => void; signOut: ReactNode;
 }) {
@@ -90,7 +126,7 @@ export function Account({ profile, onChange, onClose, signOut }: {
   const availability = useResource<AvailabilityData>(volunteer ? '/eligibility/availability' : null);
   const skillSet = useResource<{skills: string[]}>(volunteer ? '/identity/profile/skills' : null);
   const trainings = useResource<Training[]>(volunteer ? '/eligibility/trainings/me' : null);
-  const identity = useResource<{result: string | null; verifiedAt: string | null; pending: {id: string} | null}>(volunteer ? '/documents/identity/me' : null);
+  const identity = useIdentityCheck(volunteer);
   const profileEdit = useAction();
   const skillEdit = useAction();
   const closure = useAction();
@@ -140,7 +176,7 @@ export function Account({ profile, onChange, onClose, signOut }: {
       <Panel title={t('Starea contului', 'Account status')}>
         <Status value={volunteer ? profile.approved ? 'APPROVED' : 'PENDING_APPROVAL' : 'ACTIVE'}/>
         {volunteer && <ResourceState source={identity}>
-          {identity.data && <><p>{t('Verificarea fizică a identității', 'In-person identity check')}</p><Status value={identity.data.result ?? (identity.data.pending ? 'PENDING' : null)}/></>}
+          {identity.data && <><p>{t('Verificarea fizică a identității', 'In-person identity check')}</p><IdentityRequest check={identity.data} reload={identity.reload}/></>}
         </ResourceState>}
       </Panel>
       {volunteer && <Panel title={t('Instruirile mele', 'My trainings')}>
@@ -257,8 +293,9 @@ function Scanner({ placement, actions, close, refresh }: {
 export function Schedule() {
   const t = useText();
   const locale = useContext(LanguageContext);
-  const program = useResource<Participation[]>('/participation/program');
+  const program = useResource<Participation[]>('/participation/program', 5000);
   const timesheets = useResource<RosterRow[]>('/attendance/schedule');
+  const identity = useIdentityCheck();
   const { reload: reloadProgram } = program;
   const { reload: reloadAttendance } = timesheets;
   const refresh = useCallback(() => { reloadProgram(); reloadAttendance(); }, [reloadAttendance, reloadProgram]);
@@ -299,6 +336,8 @@ export function Schedule() {
     const path = '/participation/placements/' + key(item.id);
     const qrActions = (sheet?.actions ?? []).filter((action) => action.startsWith('CHECK_'));
     const pause = sheet?.actions?.find((action) => action.startsWith('BREAK_'));
+    const canRespond = item.actions?.includes('respond');
+    const needsIdentity = identity.data?.result !== 'VERIFIED';
     return <li key={item.id}><article className="panel stack-small agenda-card">
       <div className="shift-opening"><span className="badge-tile"><Icon name="calendar"/></span><Status value={item.state}/></div>
       <div className="stack-small">
@@ -310,9 +349,14 @@ export function Schedule() {
         {item.expiresAt && item.state === 'OFFERED' && <p className="hint">{t('Răspunde până la', 'Respond before')} {when(item.expiresAt, locale)}</p>}
         {(sheet?.issues.length ?? 0) > 0 && <Status value="REVIEW"/>}
       </div>
+      {canRespond && needsIdentity && identity.data && <div className="stack-small">
+        <p className="notice warning">{t('Verificarea fizică a identității este necesară pentru a accepta repartizarea.',
+          'An in-person identity check is required to accept the placement.')}</p>
+        <IdentityRequest check={identity.data} eventId={request.eventId} reload={identity.reload}/>
+      </div>}
       <div className="actions">
-        {item.actions?.includes('respond') && <>
-          <Button primary disabled={result.pending} onClick={() => void mutate(() => send(path + '/response', 'PUT', { accept: true }))}>{t('Acceptă repartizarea', 'Accept placement')}</Button>
+        {canRespond && <>
+          <Button primary disabled={result.pending || needsIdentity} onClick={() => void mutate(() => send(path + '/response', 'PUT', { accept: true }))}>{t('Acceptă repartizarea', 'Accept placement')}</Button>
           <Button disabled={result.pending} onClick={() => setDetails({ title: t('Refuză repartizarea', 'Decline placement'), run: () => send(path + '/response', 'PUT', { accept: false }) })}>{t('Refuză', 'Decline')}</Button>
         </>}
         {item.actions?.includes('rejoin') && <Button disabled={result.pending} onClick={() => void mutate(() => send(path + '/rejoin', 'POST'))}>{t('Reintră pe lista de așteptare', 'Rejoin the waiting list')}</Button>}
@@ -338,6 +382,10 @@ export function Schedule() {
       <ResourceState source={timesheets}/>
       {!!active.length && <section className="stack"><h2>{t('Tura curentă', 'Current shift')}</h2><ul className="rows agenda-list" role="list">{active.map(card)}</ul></section>}
       {!!offers.length && <section className="stack"><h2>{t('Oferte de răspuns', 'Offers awaiting response')}</h2><ul className="rows agenda-list" role="list">{offers.map(card)}</ul></section>}
+      {!offers.length && !pending.length && identity.data?.eligibleEvents?.length && identity.data.result !== 'VERIFIED'
+        ? <Panel title={t('Verificarea fizică a identității', 'In-person identity check')}>
+          <IdentityRequest check={identity.data} reload={identity.reload}/>
+        </Panel> : null}
       <section className="stack">
         <div className="agenda-heading"><h2>{t('Turele mele', 'My shifts')}</h2>
           <div className="tabs" role="group" aria-label={t('Perioada programului', 'Schedule period')}>
@@ -353,9 +401,8 @@ export function Schedule() {
               <Link className="button" to={'/evenimente/' + key(request.eventId)}>{t('Vezi evenimentul', 'View event')}</Link>
               <Button onClick={() => setDetails({ title: t('Retrage solicitarea', 'Withdraw request'),
                 run: () => send('/participation/requests/' + key(request.id), 'DELETE') })}>{t('Retrage solicitarea', 'Withdraw request')}</Button>
-              <Button disabled={result.pending} onClick={() => void mutate(() => send('/documents/identity/events/' + key(request.eventId) + '/requests', 'POST'))}>
-                {t('Solicită verificarea identității', 'Request identity verification')}</Button>
             </div>
+            {identity.data && <IdentityRequest check={identity.data} eventId={request.eventId} reload={identity.reload}/>}
           </article></li>)}
         </ul>
         {[...dayGroups].sort(([left], [right]) => showHistory ? right.localeCompare(left) : left.localeCompare(right)).map(([day, items]) =>
@@ -384,9 +431,10 @@ export function Hours() {
   const locale = useContext(LanguageContext);
   const attendance = useResource<RosterRow[]>('/attendance/schedule');
   useUpdates('/attendance/updates', 'attendance', attendance.reload);
-  const documents = useResource<Certificate[]>('/documents/certificates/me');
+  const documents = useResource<Certificate[]>('/documents/certificates/me', 5000);
   const [selected, select] = useState('');
   const sheet = useResource<Timesheet>(selected ? '/attendance/placements/' + key(selected) : null);
+  useUpdates('/attendance/updates', 'attendance', sheet.reload);
   return <Page id="DS-006" title={t('Orele și adeverințele mele', 'My hours and certificates')} className="workspace">
     <div className="stack">
       <Panel title={t('Istoricul orelor', 'Hours history')}>

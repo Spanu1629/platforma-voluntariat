@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, Link, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import { Access, takeEmailProof } from './access';
 import { ApiError, send, useAction, useResource, useUpdates } from './api';
 import { Catalog, EventDetail } from './events';
@@ -43,6 +43,8 @@ function App() {
   const applySession = (next: Profile | null) => { setLocalSession(next); reloadSession(); };
   useEffect(() => { setLocalSession(undefined); }, [source.data, source.error]);
   useUpdates(profile ? '/messaging/updates' : null, 'account', reloadSession);
+  const unread = useResource<{ unread: boolean }>(profile ? '/messaging/unread' : null);
+  useUpdates(profile ? '/messaging/updates' : null, 'unread', unread.reload);
   const logout = useAction();
   const [theme, setTheme] = usePreference<'light' | 'dark'>('voluntrack-theme', 'light', ['light', 'dark']);
   const [locale, setLocale] = usePreference<Locale>('voluntrack-language', 'ro', ['ro', 'en']);
@@ -71,7 +73,7 @@ function App() {
   const staff: Role[] = ['COORDINATOR', 'ADMIN'];
   return <LanguageContext.Provider value={locale}>
     <IconDefinitions/>
-    <Header profile={profile} theme={theme} toggleTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+    <Header profile={profile} unread={unread.data?.unread} theme={theme} toggleTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}
       toggleLanguage={() => setLocale(locale === 'ro' ? 'en' : 'ro')}
       catalog={location.pathname === '/' || location.pathname.startsWith('/evenimente/')}/>
     {profile?.role === 'VOLUNTEER' && !profile.approved && <div className="layout">
@@ -114,4 +116,5 @@ function App() {
   </LanguageContext.Provider>;
 }
 
-createRoot(document.getElementById('root')!).render(<BrowserRouter><App/></BrowserRouter>);
+const router = createBrowserRouter([{ path: '*', element: <App/> }]);
+createRoot(document.getElementById('root')!).render(<RouterProvider router={router}/>);

@@ -1,6 +1,7 @@
-import { useCallback, useContext, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { key, send, useAction, useResource, useUpdates } from './api';
+import { useCallback, useContext, useEffect, useState } from 'react';
+import { DateTimeField } from './date-time';
+import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom';
+import { ApiError, conflictMessages, key, send, useAction, useResource, useUpdates } from './api';
 import { EditorialImages } from './editorial';
 import { ArchiveDocuments, Certificates, IdentityChecks } from './operations';
 import { Button, Feedback, form, LanguageContext, localInput, localInstant, Modal, names, number,
@@ -8,14 +9,37 @@ import { Button, Feedback, form, LanguageContext, localInput, localInstant, Moda
 import type { DateSpan, EventPlan, ManagedEvent, ManagedShift, Participation, Placement, Profile, Site, VolunteerRole } from './types';
 
 type StaffRecord = {id: string; email: string; role: string; disabledAt: string | null; activatedAt: string | null; canApprove?: boolean};
-const planningPath = (id: string) => '/planning/events/' + key(id);
+type Track = (id: string, dirty: boolean) => void;
 
-function EventForm({ item, onSave }: {item?: ManagedEvent; onSave: (event: ManagedEvent) => void}) {
+function RemoveItem({ path, label, reload }: {path: string; label: string; reload: () => void}) {
   const t = useText();
   const result = useAction();
-  return <form className="stack" onSubmit={form((data) => result.run(async () => {
+  const [confirm, setConfirm] = useState(false);
+  return <>
+    <Button className="danger" onClick={() => setConfirm(true)}>{label}</Button>
+    {confirm && <Modal title={label} close={() => { setConfirm(false); result.clear(); }}>
+      <p>{t('Ștergerea este permanentă. Elementele cu istoric sau date asociate sunt protejate.',
+        'Deletion is permanent. Items with history or linked records are protected.')}</p>
+      <div><Button className="danger" disabled={result.pending} onClick={() => void result.run(async () => {
+        await send(path, 'DELETE');
+        setConfirm(false);
+        reload();
+      })}>{t('Confirmă ștergerea', 'Confirm deletion')}</Button></div>
+      <Feedback result={result}/>
+    </Modal>}
+  </>;
+}
+
+const planningPath = (id: string) => '/planning/events/' + key(id);
+
+function EventForm({ item, onSave, track }: {item?: ManagedEvent; onSave: (event: ManagedEvent) => void; track?: Track}) {
+  const t = useText();
+  const result = useAction();
+  return <form className="stack" onChange={() => track?.('event', true)} onSubmit={form((data) => result.run(async () => {
     const body = { title: optional(data, 'title'), description: optional(data, 'description') };
-    onSave(await send<ManagedEvent>(item ? planningPath(item.id) : '/planning/events', item ? 'PATCH' : 'POST', body));
+    const saved = await send<ManagedEvent>(item ? planningPath(item.id) : '/planning/events', item ? 'PATCH' : 'POST', body);
+    track?.('event', false);
+    onSave(saved);
   }, t('Eveniment salvat.', 'Event saved.')))}>
     <TextField name="title" label={t('Titlu', 'Title')} maxLength={160} defaultValue={item?.title ?? ''}/>
     <TextArea name="description" label={t('Descriere', 'Description')} maxLength={4000} defaultValue={item?.description ?? ''}/>
@@ -24,14 +48,24 @@ function EventForm({ item, onSave }: {item?: ManagedEvent; onSave: (event: Manag
   </form>;
 }
 
-function LocationForm({ item, id, reload }: {item?: Site; id: string; reload: () => void}) {
+function LocationForm({ item, id, reload, track, locations }: {item?: Site; id: string; reload: () => void; track: Track; locations: Site[]}) {
   const t = useText();
   const result = useAction();
   const path = planningPath(id) + '/locations';
-  return <form className="stack-small" onSubmit={form((data) => result.run(async () => {
-    await send(item ? path + '/' + key(item.id) : path, item ? 'PUT' : 'POST', { name: value(data, 'name'), address: optional(data, 'address') });
-    reload();
-  }, t('Locație salvată.', 'Location saved.')))}>
+  const tracker = 'location:' + (item?.id ?? 'new');
+  return <form className="stack-small" onChange={() => track(tracker, true)} onSubmit={form((data) => {
+    const name = value(data, 'name');
+    const address = optional(data, 'address');
+    if (locations.some((row) => row.id !== item?.id && row.name.toLocaleLowerCase() === name.toLocaleLowerCase() &&
+      row.address?.toLocaleLowerCase() === address?.toLocaleLowerCase()) &&
+      !window.confirm(t('Există deja o locație cu această denumire și adresă. Salvezi oricum?',
+        'A location already has the same name and address. Save anyway?'))) return;
+    return result.run(async () => {
+      await send(item ? path + '/' + key(item.id) : path, item ? 'PUT' : 'POST', { name, address });
+      track(tracker, false);
+      reload();
+    }, t('Locație salvată.', 'Location saved.'));
+  })}>
     <TextField name="name" label={t('Denumirea locației', 'Location name')} required maxLength={120} defaultValue={item?.name ?? ''}/>
     <TextField name="address" label={t('Adresă', 'Address')} maxLength={240} defaultValue={item?.address ?? ''}/>
     <div><Button type="submit" disabled={result.pending}>{item ? t('Salvează locația', 'Save location') : t('Adaugă locația', 'Add location')}</Button></div>
@@ -39,65 +73,117 @@ function LocationForm({ item, id, reload }: {item?: Site; id: string; reload: ()
   </form>;
 }
 
-function ShiftForm({ item, plan, reload }: {item?: ManagedShift; plan: EventPlan; reload: () => void}) {
+function ShiftForm({ item, plan, reload, roles = [], track }: {
+  item?: ManagedShift; plan: EventPlan; reload: () => void; roles?: VolunteerRole[]; track: Track;
+}) {
   const t = useText();
   const result = useAction();
   const [breaks, setBreaks] = useState<DateSpan[]>((item?.breaks ?? []).map((slot) => ({
     startsAt: localInput(slot.startsAt), endsAt: localInput(slot.endsAt),
   })));
   const path = planningPath(plan.id) + '/shifts';
-  return <form className="stack-small" onSubmit={form((data) => result.run(async () => {
-    await send(item ? path + '/' + key(item.id) : path, item ? 'PATCH' : 'POST', {
-      startsAt: localInstant(value(data, 'start')), endsAt: localInstant(value(data, 'end')), locationId: optional(data, 'location'),
-      breaks: breaks.map((row) => ({ startsAt: localInstant(row.startsAt), endsAt: localInstant(row.endsAt) })),
-    });
-    reload();
-  }, t('Tură salvată.', 'Shift saved.')))}>
+  const tracker = 'shift:' + (item?.id ?? 'new');
+  return <form className="stack-small" onChange={() => track(tracker, true)} onSubmit={form((data) => {
+    const locationId = optional(data, 'location');
+    let startsAt: string | null;
+    let endsAt: string | null;
+    let plannedBreaks: { startsAt: string | null; endsAt: string | null }[];
+    try {
+      startsAt = localInstant(value(data, 'start'));
+      endsAt = localInstant(value(data, 'end'));
+      plannedBreaks = breaks.map((row) => ({ startsAt: localInstant(row.startsAt), endsAt: localInstant(row.endsAt) }));
+    } catch {
+      return result.run(async () => { throw new ApiError(409, 'INVALID_SHIFT'); });
+    }
+    if (startsAt && endsAt && plan.shifts.some((shift) => shift.id !== item?.id &&
+      shift.startsAt && +new Date(shift.startsAt) === +new Date(startsAt) &&
+      shift.endsAt && +new Date(shift.endsAt) === +new Date(endsAt) && shift.locationId === locationId) &&
+      !window.confirm(t('Există deja o tură cu același interval și aceeași locație. Salvezi oricum?',
+        'A shift already uses the same hours and location. Save anyway?'))) return;
+    const roleId = optional(data, 'initialRole');
+    return result.run(async () => {
+      await send(item ? path + '/' + key(item.id) : path, item ? 'PATCH' : 'POST', {
+        startsAt, endsAt, locationId, breaks: plannedBreaks,
+        ...(roleId && { positions: [{ roleId, capacity: number(data, 'initialCapacity') }] }),
+      });
+      track(tracker, false);
+      reload();
+    }, t('Tură salvată.', 'Shift saved.'));
+  })}>
     <Select label={t('Locație', 'Location')} name="location" defaultValue={item?.locationId ?? ''}>
       <option value="">{t('Fără locație selectată', 'No location selected')}</option>
       {plan.locations.map((site) => <option value={site.id} key={site.id}>{site.name}</option>)}
     </Select>
     <div className="two-fields">
-      <TextField label={t('Început (ora României)', 'Start (Romania time)')} type="datetime-local" name="start" defaultValue={localInput(item?.startsAt)}/>
-      <TextField label={t('Sfârșit (ora României)', 'End (Romania time)')} type="datetime-local" name="end" defaultValue={localInput(item?.endsAt)}/>
+      <DateTimeField label={t('Început (ora României)', 'Start (Romania time)')} name="start" defaultValue={localInput(item?.startsAt)}/>
+      <DateTimeField label={t('Sfârșit (ora României)', 'End (Romania time)')} name="end" defaultValue={localInput(item?.endsAt)}/>
     </div>
     {breaks.map((row, index) => <fieldset className="stack-small" key={index}>
       <legend>{t('Pauză planificată', 'Planned break')} {index + 1}</legend>
-      <div className="two-fields"><TextField label={t('Începutul pauzei', 'Break start')} type="datetime-local" required value={row.startsAt}
-        onChange={(event) => setBreaks(breaks.map((item, i) => i === index ? { ...item, startsAt: event.target.value } : item))}/>
-        <TextField label={t('Sfârșitul pauzei', 'Break end')} type="datetime-local" required value={row.endsAt}
-          onChange={(event) => setBreaks(breaks.map((item, i) => i === index ? { ...item, endsAt: event.target.value } : item))}/></div>
-      <div><Button onClick={() => setBreaks(breaks.filter((_, i) => i !== index))}>{t('Elimină pauza', 'Remove break')}</Button></div>
+      <div className="two-fields"><DateTimeField label={t('Începutul pauzei', 'Break start')} required value={row.startsAt}
+        onChange={(next) => setBreaks(breaks.map((item, i) => i === index ? { ...item, startsAt: next } : item))}/>
+        <DateTimeField label={t('Sfârșitul pauzei', 'Break end')} required value={row.endsAt}
+          onChange={(next) => setBreaks(breaks.map((item, i) => i === index ? { ...item, endsAt: next } : item))}/></div>
+      <div><Button onClick={() => { track(tracker, true); setBreaks(breaks.filter((_, i) => i !== index)); }}>{t('Elimină pauza', 'Remove break')}</Button></div>
     </fieldset>)}
+    {!item && plan.publishedAt && <div className="two-fields">
+      <Select label={t('Primul rol al turei', 'First shift role')} name="initialRole" required>
+        <option value="">{t('Alege rolul', 'Choose role')}</option>
+        {roles.map((role) => <option value={role.id} key={role.id}>{role.name}</option>)}
+      </Select>
+      <TextField label={t('Capacitatea rolului', 'Role capacity')} name="initialCapacity" type="number" min={1} defaultValue={1} required/>
+    </div>}
     <div className="actions">
-      <Button onClick={() => setBreaks([...breaks, {startsAt: '', endsAt: ''}])}>{t('Adaugă pauză', 'Add break')}</Button>
+      <Button onClick={() => { track(tracker, true); setBreaks([...breaks, {startsAt: '', endsAt: ''}]); }}>{t('Adaugă pauză', 'Add break')}</Button>
       <Button type="submit" primary disabled={result.pending}>{item ? t('Salvează tura', 'Save shift') : t('Adaugă tura', 'Add shift')}</Button>
     </div><Feedback result={result}/>
   </form>;
 }
 
-function Positions({ plan, shift, roles, activeCoordinator, reload }: {
-  plan: EventPlan; shift: ManagedShift; roles: VolunteerRole[]; activeCoordinator: boolean; reload: () => void;
+function Positions({ plan, shift, roles, activeCoordinator, reload, track }: {
+  plan: EventPlan; shift: ManagedShift; roles: VolunteerRole[]; activeCoordinator: boolean; reload: () => void; track: Track;
 }) {
   const t = useText();
   const [roleId, select] = useState(shift.positions[0]?.roleId ?? roles[0]?.id ?? '');
+  const [dirty, setDirty] = useState(false);
+  const tracker = 'position:' + shift.id;
+  const setTracked = (value: boolean) => { setDirty(value); track(tracker, value); };
   const entry = shift.positions.find((position) => position.roleId === roleId);
   const role = roles.find((role) => role.id === roleId);
   const result = useAction();
   const path = planningPath(plan.id) + '/shifts/' + key(shift.id) + '/positions/' + key(roleId);
   return <section className="stack-small">
     <h3>{t('Roluri și capacitate', 'Roles and capacity')}</h3>
+    <p>{t('Capacitate', 'Capacity')} {shift.positions.reduce((sum, entry) => sum + entry.capacity, 0)}
+      {' · '}{t('Confirmate', 'Confirmed')} {shift.positions.reduce((sum, entry) => sum + (entry.confirmed ?? 0), 0)}
+      {' · '}{t('Rezervate', 'Reserved')} {shift.positions.reduce((sum, entry) => sum + (entry.reserved ?? 0), 0)}
+      {' · '}{t('Disponibile', 'Available')} {shift.positions.reduce((sum, entry) => sum + (entry.availableSeats ?? 0), 0)}</p>
+    <ul className="rows" role="list">{shift.positions.map((position) => <li key={position.id} className="row">
+      <div><strong>{position.roleName ?? roles.find((entry) => entry.id === position.roleId)?.name}</strong>
+        {position.tasks && <p className="free-text">{position.tasks}</p>}
+        <p className="hint">{t('Capacitate', 'Capacity')} {position.capacity} · {t('Confirmate', 'Confirmed')} {position.confirmed ?? 0}
+          {' · '}{t('Rezervate', 'Reserved')} {position.reserved ?? 0} · {t('Disponibile', 'Available')} {position.availableSeats ?? 0}
+          {!!position.proposed && (' · ' + t('Propuneri în așteptare', 'Pending proposals') + ' ' + position.proposed)}</p>
+      </div>
+      {!position.used && <RemoveItem path={planningPath(plan.id) + '/shifts/' + key(shift.id) + '/positions/' + key(position.roleId)}
+        label={t('Elimină rolul', 'Remove role')} reload={reload}/>}
+    </li>)}</ul>
     {roles.length ? <>
-      <Select label={t('Rol', 'Role')} value={roleId} onChange={(event) => select(event.target.value)}>
+      <Select label={t('Rol de adăugat sau editat', 'Role to add or edit')} value={roleId} onChange={(event) => {
+        if (dirty && !window.confirm(t('Renunți la modificările nesalvate ale rolului?', 'Discard unsaved role changes?'))) return;
+        setTracked(false);
+        select(event.target.value);
+      }}>
         {roles.map((role) => <option value={role.id} key={role.id}>{role.name}</option>)}
       </Select>
-      <form className="stack-small" key={roleId} onSubmit={form((data) => result.run(async () => {
+      <form className="stack-small" key={roleId} onChange={() => setTracked(true)} onSubmit={form((data) => result.run(async () => {
         await send(path, 'PUT', { capacity: number(data, 'capacity'), tasks: optional(data, 'tasks') });
+        setTracked(false);
         reload();
       }, t('Rol de tură salvat.', 'Shift role saved.')))}>
         <TextField label={t('Număr de locuri', 'Number of places')} name="capacity" type="number" min={0} defaultValue={entry?.capacity ?? 0} required/>
         <TextArea label={t('Sarcini', 'Tasks')} name="tasks" defaultValue={entry?.tasks ?? ''} maxLength={4000}/>
-        <div><Button type="submit" disabled={result.pending || !roleId}>{t('Salvează rolul', 'Save role')}</Button></div>
+        <div><Button type="submit" disabled={result.pending || !roleId}>{entry ? t('Salvează rolul', 'Save role') : t('Adaugă rolul', 'Add role')}</Button></div>
       </form>
       {activeCoordinator && role && entry && <div className="actions">
         <Button aria-pressed={!!entry.adequacy} disabled={result.pending} onClick={() => void result.run(async () => {
@@ -116,16 +202,24 @@ function Positions({ plan, shift, roles, activeCoordinator, reload }: {
   </section>;
 }
 
-function CoordinatorAssignment({ plan, reload }: {plan: EventPlan; reload: () => void}) {
+function CoordinatorAssignment({ plan, reload, administrator, track }: {
+  plan: EventPlan; reload: () => void; administrator: boolean; track: Track;
+}) {
   const t = useText();
-  const source = useResource<StaffRecord[]>('/identity/staff');
+  const source = useResource<StaffRecord[]>(administrator ? '/identity/staff' : null);
   const result = useAction();
   useUpdates('/messaging/updates', 'account', source.reload);
   const active = source.data?.filter(({ role, activatedAt, disabledAt }) => role === 'COORDINATOR' && activatedAt && !disabledAt) ?? [];
-  return <Panel title={t('Coordonatori', 'Coordinators')}>
-    <ResourceState source={source}>{active.length > 0 && <form className="stack" onSubmit={form((data) => result.run(async () => {
+  const assigned = plan.coordinators.filter((item) => !item.revokedAt);
+  return <Panel title={t('Coordonatori desemnați', 'Assigned coordinators')}>
+    {assigned.length ? <ul className="rows" role="list">{assigned.map((item) => <li className="row" key={item.accountId}>
+      <strong>{names(item.profile, active.find(({ id }) => id === item.accountId)?.email ?? t('Profil incomplet', 'Incomplete profile'))}</strong>
+    </li>)}</ul> : <p className="hint">{t('Nu sunt coordonatori desemnați.', 'No coordinators are assigned.')}</p>}
+    {administrator && <ResourceState source={source}>{active.length > 0 && <form className="stack"
+      onChange={() => track('coordinators', true)} onSubmit={form((data) => result.run(async () => {
       const coordinator = value(data, 'coordinator');
       await send(planningPath(plan.id) + '/coordinators/' + key(coordinator), data.has('revoke') ? 'DELETE' : 'PUT');
+      track('coordinators', false);
       reload();
     }, t('Atribuire actualizată.', 'Assignment updated.')))}>
       <Select label={t('Coordonator', 'Coordinator')} name="coordinator">
@@ -135,17 +229,34 @@ function CoordinatorAssignment({ plan, reload }: {plan: EventPlan; reload: () =>
       <label className="check"><input type="checkbox" name="revoke"/>{t('Revocă atribuirea', 'Revoke assignment')}</label>
       <div><Button type="submit" disabled={result.pending}>{t('Salvează atribuirea', 'Save assignment')}</Button></div>
       <Feedback result={result}/>
-    </form>}</ResourceState>
+    </form>}</ResourceState>}
   </Panel>;
 }
 
 function PlanningDetail({ id, profile }: {id: string; profile: Profile}) {
   const t = useText();
   const locale = useContext(LanguageContext);
-  const source = useResource<EventPlan>(planningPath(id));
+  const source = useResource<EventPlan>(planningPath(id), 5000);
+  useUpdates('/participation/updates', 'participation', source.reload);
+  const navigate = useNavigate();
   const roles = useResource<VolunteerRole[]>('/planning/roles');
   const result = useAction();
   const [view, setView] = useState('plan');
+  const [dirty, setDirty] = useState<string[]>([]);
+  const track: Track = (id, changed) => setDirty((current) => changed ? [...new Set([...current, id])] : current.filter((entry) => entry !== id));
+  const blocker = useBlocker(dirty.length > 0);
+  const discard = t('Ai modificări nesalvate. Vrei să renunți la ele?', 'You have unsaved changes. Discard them?');
+  useEffect(() => {
+    if (!dirty.length) return;
+    const prompt = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', prompt);
+    return () => window.removeEventListener('beforeunload', prompt);
+  }, [dirty.length]);
+  function changeView(next: string) {
+    if (view === next || (dirty.length && !window.confirm(discard))) return;
+    setDirty([]);
+    setView(next);
+  }
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [cancel, setCancel] = useState<ManagedShift>();
   const plan = source.data;
@@ -153,44 +264,60 @@ function PlanningDetail({ id, profile }: {id: string; profile: Profile}) {
     action={<Link className="button" to="/gestionare">{t('Înapoi la evenimente', 'Back to events')}</Link>}>
     <ResourceState source={source}>{plan && <div className="stack">
       <div className="actions">
-        {(['plan', 'media', 'evidence'] as const).map((item) => <Button aria-pressed={view === item} key={item} onClick={() => setView(item)}>
+        {(['plan', 'media', 'evidence'] as const).map((item) => <Button aria-pressed={view === item} key={item} onClick={() => changeView(item)}>
           {item === 'plan' ? t('Planificare', 'Planning') : item === 'media' ? t('Imagini', 'Images') : t('Verificări și documente', 'Checks and documents')}
         </Button>)}
         {profile.role === 'COORDINATOR' && <Link className="button" to={'/gestionare/' + key(id) + '/solicitari'}>{t('Solicitări și repartizări', 'Requests and placements')}</Link>}
       </div>
-      {view === 'media' ? <EditorialImages eventId={id}/> : view === 'evidence' ? <div className="workspace">
+      {blocker.state === 'blocked' && <Modal title={t('Modificări nesalvate', 'Unsaved changes')} close={blocker.reset}>
+        <p>{discard}</p>
+        <div><Button onClick={blocker.proceed}>{t('Renunță la modificări', 'Discard changes')}</Button></div>
+      </Modal>}
+      {view === 'media' ? <EditorialImages eventId={id} markDirty={(changed) => track('media', changed)}/> : view === 'evidence' ? <div className="workspace">
         <div className="stack"><IdentityChecks plan={plan} workAs={profile.role === 'ADMIN' ? 'ADMIN' : 'COORDINATOR'}/>
           {profile.role === 'ADMIN' && <AdminIssuance plan={plan}/>}</div>
         <ArchiveDocuments eventId={id} administrator={profile.role === 'ADMIN'}/>
       </div> : <div className="workspace">
         <div className="stack">
           <Panel title={t('Date despre eveniment', 'Event details')}>
+            <p className="hint">{t('Fiecare formular se salvează separat. Publicarea folosește datele deja salvate.',
+              'Save each form separately. Publication uses the saved data.')}</p>
             <Status value={plan.publishedAt ? 'PUBLISHED' : 'DRAFT'}/>
-            <EventForm item={plan} onSave={source.reload}/>
-            {!plan.publishedAt ? <div><Button primary onClick={() => setConfirmPublish(true)}>{t('Publică evenimentul', 'Publish event')}</Button></div> :
+            <EventForm item={plan} onSave={source.reload} track={track}/>
+            {!plan.publishedAt ? <div className="actions">
+              <Button primary disabled={dirty.length > 0} onClick={() => { result.clear(); setConfirmPublish(true); }}>{t('Publică evenimentul', 'Publish event')}</Button>
+              <RemoveItem path={planningPath(id)} label={t('Șterge ciorna', 'Delete draft')} reload={() => navigate('/gestionare')}/>
+            </div> :
               <Link className="link-control" to={'/evenimente/' + key(id)}>{t('Vezi pagina publică', 'View public page')}</Link>}
             <Feedback result={result}/>
           </Panel>
           <Panel title={t('Ture planificate', 'Planned shifts')}>
-            {plan.shifts.map((shift) => <details key={shift.id}>
-              <summary>{when(shift.startsAt, locale)} · {plan.locations.find((site) => site.id === shift.locationId)?.name ?? t('Tură', 'Shift')}</summary>
+            {plan.shifts.map((shift, index) => <details key={shift.id}>
+              <summary>{t('Tura', 'Shift')} {index + 1} · {when(shift.startsAt, locale)} – {when(shift.endsAt, locale)} · {plan.locations.find((site) => site.id === shift.locationId)?.name ?? t('Locație nesetată', 'Location missing')}
+                {' · '}{shift.issues?.length ? t('Incompletă', 'Incomplete') : t('Completă', 'Complete')}</summary>
+              {!!shift.issues?.length && <p className="hint">{shift.issues.map((code) => conflictMessages[code]?.[locale === 'en' ? 1 : 0]).filter(Boolean).join(' · ')}</p>}
               <div className="stack">
-                <ShiftForm item={shift} plan={plan} reload={source.reload}/>
+                <ShiftForm item={shift} plan={plan} reload={source.reload} track={track}/>
                 <ResourceState source={roles}><Positions plan={plan} shift={shift} roles={roles.data ?? []}
-                  activeCoordinator={profile.role === 'COORDINATOR'} reload={source.reload}/></ResourceState>
+                  activeCoordinator={profile.role === 'COORDINATOR'} reload={source.reload} track={track}/></ResourceState>
+                {!shift.positions.some(({ used }) => used) && <div>
+                  <RemoveItem path={planningPath(id) + '/shifts/' + key(shift.id)} label={t('Șterge tura', 'Delete shift')} reload={source.reload}/>
+                </div>}
                 {profile.role === 'COORDINATOR' && shift.startsAt && +new Date(shift.startsAt) > Date.now() &&
                   <div><Button onClick={() => setCancel(shift)}>{t('Anulează tura', 'Cancel shift')}</Button></div>}
               </div>
             </details>)}
-            <details><summary>{t('Adaugă o tură', 'Add a shift')}</summary><ShiftForm plan={plan} reload={source.reload}/></details>
+            <details><summary>{t('Adaugă o tură', 'Add a shift')}</summary><ShiftForm plan={plan} roles={roles.data} reload={source.reload} track={track}/></details>
           </Panel>
         </div>
         <div className="stack">
           <Panel title={t('Locații', 'Locations')}>
-            {plan.locations.map((site) => <details key={site.id}><summary>{site.name}</summary><LocationForm item={site} id={id} reload={source.reload}/></details>)}
-            <details><summary>{t('Adaugă o locație', 'Add a location')}</summary><LocationForm id={id} reload={source.reload}/></details>
+            {plan.locations.map((site) => <details key={site.id}><summary>{site.name}</summary><LocationForm item={site} id={id} locations={plan.locations} reload={source.reload} track={track}/>
+              {!plan.shifts.some(({ locationId }) => locationId === site.id) && <RemoveItem path={planningPath(id) + '/locations/' + key(site.id)}
+                label={t('Șterge locația', 'Delete location')} reload={source.reload}/>}</details>)}
+            <details><summary>{t('Adaugă o locație', 'Add a location')}</summary><LocationForm id={id} locations={plan.locations} reload={source.reload} track={track}/></details>
           </Panel>
-          {profile.role === 'ADMIN' && <CoordinatorAssignment plan={plan} reload={source.reload}/>}
+          <CoordinatorAssignment plan={plan} reload={source.reload} administrator={profile.role === 'ADMIN'} track={track}/>
           <Reports selectedEvent={id} coordinator={profile.role === 'COORDINATOR'}/>
         </div>
       </div>}
@@ -199,7 +326,19 @@ function PlanningDetail({ id, profile }: {id: string; profile: Profile}) {
         <div><Button primary disabled={result.pending} onClick={() => void result.run(async () => {
           await send(planningPath(id) + '/publish', 'POST'); source.reload(); setConfirmPublish(false);
         }, t('Eveniment publicat.', 'Event published.'))}>{t('Confirmă publicarea', 'Confirm publication')}</Button></div>
-        <Feedback result={result}/>
+        {result.error instanceof ApiError && result.error.code === 'EVENT_INCOMPLETE' ? <div className="notice danger" role="alert">
+          <p>{t('Completează câmpurile de mai jos înainte de publicare.', 'Complete these fields before publishing.')}</p>
+          <ul>
+            {result.error.issues.map((code) => <li key={code}>{conflictMessages[code]?.[locale === 'en' ? 1 : 0]}</li>)}
+            {result.error.shiftIssues.map(({ shiftId, issues }) => {
+              const index = plan.shifts.findIndex(({ id }) => id === shiftId);
+              const shift = plan.shifts[index];
+              return <li key={shiftId}>{t('Tura', 'Shift')} {index < 0 ? '' : index + 1}
+                {shift?.startsAt && (' · ' + when(shift.startsAt, locale))}
+                {' — '}{issues.map((code) => conflictMessages[code]?.[locale === 'en' ? 1 : 0]).filter(Boolean).join(' · ')}</li>;
+            })}
+          </ul>
+        </div> : <Feedback result={result}/>}
       </Modal>}
       {cancel && <Modal title={t('Anulează tura', 'Cancel shift')} close={() => setCancel(undefined)}>
         <form className="stack" onSubmit={form((data) => result.run(async () => {
@@ -264,7 +403,7 @@ export function Management({ profile }: {profile: Profile}) {
 function EventList() {
   const t = useText();
   const navigate = useNavigate();
-  const source = useResource<ManagedEvent[]>('/planning/events');
+  const source = useResource<ManagedEvent[]>('/planning/events', 5000);
   const [query, filter] = useState('');
   const rows = source.data?.filter((item) => item.title?.toLocaleLowerCase().includes(query.toLocaleLowerCase()) || !query) ?? [];
   return <Page id="DS-008" title={t('Evenimente gestionate', 'Managed events')} className="workspace">
@@ -287,7 +426,7 @@ export function Applications() {
   const locale = useContext(LanguageContext);
   const navigate = useNavigate();
   const appList = useResource<Participation[]>('/participation/events/' + key(id) + '/roster');
-  const plan = useResource<EventPlan>(planningPath(id));
+  const plan = useResource<EventPlan>(planningPath(id), 5000);
   const roles = useResource<VolunteerRole[]>('/planning/roles');
   const [selected, select] = useState('');
   const [query, filter] = useState('');
@@ -320,7 +459,7 @@ export function Applications() {
         {current ? <>
           <h3>{names(current.volunteer, current.volunteer?.email ?? t('Profil incomplet', 'Incomplete profile'))}</h3>
           <ul className="rows" role="list">{current.placements.map((item) => <li className="row" key={item.id}>
-            <div><strong>{item.role?.name}</strong><p>{when(item.shift?.startsAt, locale)}</p><Status value={item.state}/></div>
+            <div><strong>{item.role?.name}</strong><p>{when(item.shift?.startsAt, locale)} – {when(item.shift?.endsAt, locale)}</p><Status value={item.state}/></div>
             {item.actions?.includes('withdraw') && <Button onClick={() => setWithdraw(item)}>{t('Retrage repartizarea', 'Withdraw placement')}</Button>}
           </li>)}</ul>
           <ResourceState source={plan}/>
@@ -337,7 +476,8 @@ export function Applications() {
           }, t('Repartizare propusă.', 'Placement proposed.')))}>
             <Select label={t('Rol și tură', 'Role and shift')} name="position">
               {positions.map(({position,shift}) => <option value={position.id} key={position.id}>
-                {roles.data?.find((entry) => entry.id === position.roleId)?.name ?? position.roleId} · {when(shift.startsAt, locale)}
+                {roles.data?.find((entry) => entry.id === position.roleId)?.name ?? position.roleName ?? t('Rol de voluntariat', 'Volunteer role')} · {when(shift.startsAt, locale)} – {when(shift.endsAt, locale)}
+                {' · '}{position.availableSeats ?? 0}/{position.capacity} {t('disponibile', 'available')}
               </option>)}
             </Select>
             <Select label={t('Înlocuiește o repartizare', 'Replace a placement')} name="replacement">

@@ -71,3 +71,27 @@ Din checkout-ul aprobat, cu profilul AWS temporar, operatorul rulează `bash dep
 Titularul a confirmat Access, configurarea administratorului, autentificarea celor trei roluri, livrarea emailurilor de invitație, verificare și resetare, activarea coordonatorului, înregistrarea și aprobarea, blocarea înscrierii înainte de aprobare, transmiterea solicitării, camera de telefon, scanarea QR și comutarea butonului de pauză. A raportat afișarea stărilor de prezență, sincronizarea, motivul respingerii repartizării și revenirea formularelor după consumarea linkurilor pentru remediere și retestare.
 
 Investigația a găsit intervalul de prezență confirmat, cu plecarea și pauza înregistrate, în timp ce pontajul era încă deschis. Solicitarea raportată viza o poziție dintr-o tură deja începută cu o oră înainte. Baza conținea câte un token consumat pentru verificare, resetare și activare și nu avea grupuri duplicate de adrese normalizate. Conturile provin din probele de QR și restaurare, inițializarea administratorului, invitația de personal și înregistrarea voluntarului. Datele probei rămân disponibile pentru comparație.
+
+### Revizia de referință din 1 decembrie 2026
+
+Staging a rulat revizia `afa0ddd` înaintea remedierilor de acceptare. PR #14 a
+rămas în draft. Probele din acea rundă au confirmat migrarea, TLS și filtrarea
+rutelor OpenAPI la origine, autentificarea sintetică, restricțiile de rol, QR-ul
+semnat, SSE, încărcarea și citirea copertei R2, cele două PDF-uri demonstrative
+și acceptarea emailului de aprobare de către Resend pentru adresa de test.
+Restaurarea făcută după migrare a durat 6 secunde și a verificat rejocul
+ștergerilor și izolarea trimiterilor în așteptare. Proba precedentă a măsurat
+RPO de 97 de secunde și 480 de secunde între punctele de backup. Rezultatele
+aparțin acelei revizii. [Verificările PR](https://github.com/Spanu1629/platforma-voluntariat/pull/14/checks)
+
+Runda sintetică existentă se numește `retest-1201a`. Ferestrele active de
+prezență din acea rundă au expirat. Păstrează rezultatele ei și pornește o
+rundă distinctă prin scriptul descris mai sus. Accesul browserului prin
+Cloudflare și sesiunea CLI AWS au autentificări separate. Ruta dedicată
+staging păstrează validarea certificatului de origine, iar politica
+`VolunTrack Testers` folosește un cod unic și o sesiune de 24 de ore.
+
+Promovarea, integrarea în `main` și dezafectarea staging așteaptă acceptarea
+explicită a titularului. Testul PITR nativ urmează după validarea Primary și
+dezafectarea staging. Fereastra de 30 de zile este de buget, iar data
+dezafectării se stabilește separat.

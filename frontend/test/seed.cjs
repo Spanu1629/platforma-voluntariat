@@ -31,6 +31,7 @@ async function seed() {
       profile: {create: {firstName: 'Test', lastName: label, locality: 'Sibiu', birthDate: new Date('1990-01-01')}},
     } });
     const volunteer = await make('VOLUNTEER', 'volunteer');
+    const unverified = await make('VOLUNTEER', 'unverified');
     const coordinator = await make('COORDINATOR', 'coordinator');
     const scanner = await make('VOLUNTEER', 'scanner');
     await make('ADMIN', 'administrator');
@@ -45,11 +46,18 @@ async function seed() {
     const site = await db.planningLocation.create({data: {eventId: draft.id, name: 'Locație sintetică', address: 'Sibiu'}});
     const shift = await db.planningShift.create({data: {eventId: draft.id, locationId: site.id, startsAt, endsAt}});
     await db.planningPosition.create({data: {shiftId: shift.id, capacity: 1, roleId: 'materials-distribution', tasks: 'Sortarea materialelor'}});
-    for (const attendee of [volunteer, scanner]) {
+    const checkEvent = await db.planningEvent.create({data: {
+      organizationId, title: 'Verificare sintetică de identitate', description: 'Probă pentru trei sesiuni.',
+      publishedAt: now, coordinators: {create: {accountId: coordinator.id}},
+    }});
+    const checkSite = await db.planningLocation.create({data: {eventId: checkEvent.id, name: 'Locație de verificare'}});
+    const checkShift = await db.planningShift.create({data: {eventId: checkEvent.id, locationId: checkSite.id, startsAt, endsAt}});
+    await db.planningPosition.create({data: {shiftId: checkShift.id, capacity: 1, roleId: 'materials-distribution'}});
+    for (const attendee of [volunteer, scanner, unverified]) {
       await db.volunteerAvailability.create({data: {
         accountId: attendee.id, weekly: Array.from({length:7}, (_,i) => ({weekday:i+1, intervals:[{startMinute:0,endMinute:1440}]})), exceptions: [],
       }});
-      await db.volunteerIdentityVerification.create({data: {
+      if (attendee.id !== unverified.id) await db.volunteerIdentityVerification.create({data: {
         accountId: attendee.id, result: 'VERIFIED', verifiedAt: now, verifierId: coordinator.id, physical: true, locality: 'Sibiu',
       }});
       await db.trainingRecord.create({data: {accountId: attendee.id, type:'GENERAL', domain: 'Orientare voluntari',

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly code?: string, readonly issues: string[] = []) {
+  constructor(readonly status: number, readonly code?: string, readonly issues: string[] = [],
+    readonly shiftIssues: {shiftId: string; issues: string[]}[] = []) {
     super('HTTP ' + status);
   }
 }
@@ -12,10 +13,13 @@ async function request(path: string, init: RequestInit = {}) {
   });
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => undefined);
-    const error = body && typeof body === 'object' ? body as {code?: unknown; issues?: unknown} : {};
+    const error = body && typeof body === 'object' ? body as {code?: unknown; issues?: unknown; shiftIssues?: unknown} : {};
     const validCode = (value: unknown): value is string => typeof value === 'string' && /^[A-Z][A-Z_]{1,63}$/.test(value);
     throw new ApiError(response.status, validCode(error.code) ? error.code : undefined,
-      Array.isArray(error.issues) ? error.issues.slice(0, 20).filter(validCode) : []);
+      Array.isArray(error.issues) ? error.issues.slice(0, 20).filter(validCode) : [],
+      Array.isArray(error.shiftIssues) ? error.shiftIssues.flatMap((row) =>
+        row && typeof row.shiftId === 'string' && Array.isArray(row.issues)
+          ? [{ shiftId: row.shiftId as string, issues: row.issues.filter(validCode) }] : []) : []);
   }
   return response;
 }
@@ -42,7 +46,7 @@ export const key = encodeURIComponent;
 
 type Resource<T> = { path: string; data?: T; error?: unknown };
 
-export function useResource<T>(path: string | null) {
+export function useResource<T>(path: string | null, refreshEvery?: number) {
   const [state, setState] = useState<Resource<T>>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -55,6 +59,13 @@ export function useResource<T>(path: string | null) {
     return () => abort.abort();
   }, [path, attempt]);
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
+  useEffect(() => {
+    if (!path || !refreshEvery) return;
+    const id = setInterval(() => { if (!document.hidden) reload(); }, refreshEvery);
+    const onVisible = () => { if (!document.hidden) reload(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVisible); };
+  }, [path, refreshEvery, reload]);
   const current = path !== null && state?.path === path ? state : undefined;
   return { data: current?.data, error: current?.error, loading: Boolean(path && !current), reload };
 }
@@ -124,7 +135,21 @@ export function useAction() {
   return { ...state, run, clear: () => setState({}) };
 }
 
-const conflictMessages: Record<string, [string, string]> = {
+export const conflictMessages: Record<string, [string, string]> = {
+  EVENT_INCOMPLETE: ['Configurarea evenimentului este incompletă.', 'The event setup is incomplete.'],
+  EVENT_TITLE_REQUIRED: ['Titlu', 'Title'],
+  EVENT_DESCRIPTION_REQUIRED: ['Descriere', 'Description'],
+  EVENT_SHIFT_REQUIRED: ['Cel puțin o tură', 'At least one shift'],
+  SHIFT_START_REQUIRED: ['Data și ora de început', 'Start date and time'],
+  SHIFT_END_REQUIRED: ['Data și ora de sfârșit', 'End date and time'],
+  SHIFT_LOCATION_REQUIRED: ['Locație', 'Location'],
+  SHIFT_POSITION_REQUIRED: ['Cel puțin un rol cu capacitate pozitivă', 'At least one role with positive capacity'],
+  SHIFT_RECREATE_REQUIRED: ['Anulează motivat și recreează turele afectate pentru a schimba locația, orele sau pauzele.',
+    'Cancel the affected shifts with a reason and recreate them to change their location, times or breaks.'],
+  CAPACITY_BELOW_OCCUPANCY: ['Capacitatea nu poate fi mai mică decât suma locurilor confirmate și rezervate.',
+    'Capacity must cover confirmed and reserved places.'],
+  PLANNING_HISTORY_EXISTS: ['Elementul are date asociate sau istoric operațional și nu poate fi șters.',
+    'This item has linked records or operational history and cannot be deleted.'],
   SHIFT_STARTED: ["Tura a început deja. Alege o tură viitoare.", "The shift has already started. Choose an upcoming shift."],
   SHIFT_CANCELED: ["Tura a fost anulată.", "The shift was cancelled."],
   REQUEST_CLOSED: ["Solicitarea de participare este închisă.", "The participation request is closed."],

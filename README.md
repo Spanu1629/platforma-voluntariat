@@ -311,3 +311,24 @@ dezactivează livrarea emailului și elimină volumele de test la ieșire.
 - Politica de prelucrare, testul interesului legitim și cerințele de activare sunt în [documentația GDPR](docs/privacy/GDPR.md).
 - Analiza avizelor și remedierile backendului sunt în [documentația de securitate a dependențelor](docs/security/DEPENDENCIES.md).
 - Registrul se verifică cu `python3 docs/agents/tools/ledger-lint.py`. Comenzile frontend și lint-ul de aplicație rămân deschise. [Q-003](docs/agents/OPEN-QUESTIONS.md#q-003--which-installation-run-build-test-and-quality-commands-will-the-selected-stack-provide)
+
+## Configurarea și verificarea unui eveniment
+
+În **Evenimente gestionate**, salvează detaliile, locațiile, turele și rolurile
+prin butonul din fiecare formular. Verifică lista coordonatorilor desemnați.
+Fiecare tură indică starea configurării. Dacă publicarea este blocată,
+dialogul enumeră câmpurile lipsă și turele la care se referă.
+
+Capacitatea arată separat locurile confirmate, ofertele active rezervate
+pentru lista FIFO și locurile disponibile. Propunerile inițiale sunt afișate
+separat pentru personal. Pozițiile și turele care au repartizări în istoric
+se păstrează. Folosește anularea motivată pentru turele viitoare afectate.
+
+Din **Programul meu**, voluntarul poate cere verificarea fizică lângă oferta
+care o impune. În **Profil** poate alege un eveniment eligibil. Administratorul
+desemnează un coordonator atribuit evenimentului, iar acesta consemnează
+rezultatul verificării fizice. Documentele de identitate se prezintă la locație.
+Bulina din **Mesaje** indică mesaje sau notificări necitite. Notificările au
+acțiunea **Marchează ca citit**.
+
+[Runbook pentru staging](docs/deployment/runbook.md)

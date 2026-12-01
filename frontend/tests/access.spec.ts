@@ -109,3 +109,29 @@ test('applying a valid activation password requires the same confirmation', asyn
   await expect(page.getByText('Operațiunea a fost confirmată.')).toBeVisible();
   expect(submissions).toBe(1);
 });
+
+test('both availability times use the same keyboard-free 24-hour controls in a narrow viewport', async ({page}) => {
+  await page.setViewportSize({width:320,height:720});
+  await page.route('/api/identity/profile', (route) => route.fulfill({ json: {
+    id:'test', role:'VOLUNTEER', approved:true, firstName:'Test', lastName:'Sintetic', email:'test@example.invalid',
+  } }));
+  await page.route('/api/eligibility/availability', async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({json:{weekly:[],exceptions:[]}});
+    expect(route.request().postDataJSON().weekly).toEqual([{weekday:1,intervals:[{startMinute:1090,endMinute:1440}]}]);
+    return route.fulfill({status:204});
+  });
+  await page.route('/api/identity/csrf', (route) => route.fulfill({json:{token:'test-proof'}}));
+  await page.goto('/profil');
+  await page.getByText('Luni · 0').click();
+  await page.getByRole('button', {name:'Adaugă interval'}).click();
+  const start = page.getByRole('group', {name:'De la', exact:true});
+  const end = page.getByRole('group', {name:'Până la', exact:true});
+  await start.getByLabel('Oră').selectOption('18');
+  await start.getByLabel('Minute').selectOption('10');
+  await end.getByLabel('Oră').selectOption('24');
+  await expect(end.getByLabel('Minute')).toHaveValue('00');
+  const save = page.waitForResponse((response) =>
+    response.request().method() === 'PUT' && response.url().endsWith('/eligibility/availability'));
+  await page.getByRole('button', {name:'Salvează disponibilitatea'}).click();
+  expect((await save).status()).toBe(204);
+});

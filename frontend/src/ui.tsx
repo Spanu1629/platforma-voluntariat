@@ -20,8 +20,8 @@ export function Icon({ name }: { name: string }) {
   return <svg className="icon" aria-hidden="true"><use href={'#' + name}/></svg>;
 }
 
-export function Header({ profile, theme, toggleTheme, toggleLanguage, catalog }: {
-  profile?: Profile; theme: 'light' | 'dark'; toggleTheme: () => void; toggleLanguage: () => void; catalog: boolean;
+export function Header({ profile, theme, toggleTheme, toggleLanguage, catalog, unread }: {
+  profile?: Profile; theme: 'light' | 'dark'; toggleTheme: () => void; toggleLanguage: () => void; catalog: boolean; unread?: boolean;
 }) {
   const locale = useContext(LanguageContext);
   const t = useText();
@@ -42,7 +42,9 @@ export function Header({ profile, theme, toggleTheme, toggleLanguage, catalog }:
             <NavLink to="/utilizatori">{t('Utilizatori', 'Users')}</NavLink>
             {profile.role === 'ADMIN' && <NavLink to="/administrare">{t('Administrare', 'Administration')}</NavLink>}
           </>}
-          <NavLink to="/mesaje">{t('Mesaje', 'Messages')}</NavLink>
+          <NavLink to="/mesaje" aria-label={t('Mesaje', 'Messages')} aria-describedby={unread ? 'unread-messages' : undefined}>{t('Mesaje', 'Messages')}
+            {unread && <span id="unread-messages" className="unread-dot" role="img" aria-label={t('Mesaje sau notificări necitite', 'Unread messages or notifications')}/>}
+          </NavLink>
           <NavLink to="/profil">{t('Profil', 'Profile')}</NavLink>
         </nav>}
         <div className="topbar-controls">

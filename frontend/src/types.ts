@@ -6,13 +6,13 @@ export type Profile = {
 };
 export type DateSpan = { startsAt: string; endsAt: string };
 export type Site = { id: string; name: string; address: string | null };
-export type EventRole = { id: string; name: string; tasks?: string | null; available?: boolean };
-export type Shift = DateSpan & { id: string; location: Site; roles: EventRole[]; available: boolean };
+export type EventRole = { id: string; name: string; tasks?: string | null; available?: boolean; capacity?: number; availableSeats?: number };
+export type Shift = DateSpan & { id: string; location: Site; roles: EventRole[]; available: boolean; capacity?: number; availableSeats?: number };
 export type PublicEvent = { id: string; title: string; description: string; shifts: Shift[]; available: boolean; demonstration?: boolean };
 export type ManagedEvent = { id: string; title: string | null; description: string | null; publishedAt: string | null };
-export type Position = { id: string; roleId: string; capacity: number; tasks: string | null; adequacy: object | null; supervision: object | null };
-export type ManagedShift = { id: string; locationId: string | null; startsAt: string | null; endsAt: string | null; breaks: DateSpan[]; positions: Position[] };
-export type EventPlan = ManagedEvent & { locations: Site[]; shifts: ManagedShift[]; coordinators: {accountId: string; revokedAt: string | null}[] };
+export type Position = { id: string; roleId: string; roleName?: string; used?: boolean; confirmed?: number; reserved?: number; proposed?: number; availableSeats?: number; capacity: number; tasks: string | null; adequacy: object | null; supervision: object | null };
+export type ManagedShift = { id: string; locationId: string | null; startsAt: string | null; endsAt: string | null; breaks: DateSpan[]; issues?: string[]; positions: Position[] };
+export type EventPlan = ManagedEvent & { locations: Site[]; shifts: ManagedShift[]; coordinators: {accountId: string; revokedAt: string | null; profile?: Pick<Profile, 'firstName' | 'lastName'> | null}[] };
 export type VolunteerRole = EventRole & {minimumAge: number; specializedTraining: boolean; supervisionForMinors: boolean; custom?: boolean; retiredAt?: string | null};
 export type Placement = {
   id: string; positionId: string; expiresAt: string | null; state: string; reviewIssues: string[];
