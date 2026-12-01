@@ -1,4 +1,5 @@
-FROM node:24-alpine3.24 AS node-base
+# Keep the release scanner's upstream package metadata tied to this base digest.
+FROM node:24-alpine3.24@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS node-base
 WORKDIR /app
 RUN apk upgrade --no-cache && apk add --no-cache ca-certificates openssl
 
