@@ -51,3 +51,26 @@ test('a delayed privacy response keeps the typed email and requires versioned ac
   await expect(email).toHaveValue('synthetic@example.invalid');
   await expect(acknowledgement).not.toBeChecked();
 });
+
+test('a used activation link gives a useful message without rendering a password form', async ({ page }) => {
+  await page.route('/api/identity/profile', (route) => route.fulfill({ status: 401 }));
+  await page.route('/api/identity/csrf', (route) => route.fulfill({ json: { token: 'browser-test-proof' } }));
+  await page.route('/api/identity/link/status', (route) => route.fulfill({ json: { status: 'used' } }));
+  await page.goto('/identity/staff/activate#token=synthetic-link');
+  await expect(page.getByText('Linkul a fost deja folosit.')).toBeVisible();
+  await expect(page.locator('input[name=password]')).toHaveCount(0);
+  expect(new URL(page.url()).hash).toBe('');
+});
+
+test('login offers password visibility and opt-in session persistence', async ({ page }) => {
+  await page.route('/api/identity/profile', (route) => route.fulfill({ status: 401 }));
+  await page.route('/api/media/platform', (route) => route.fulfill({ json: { image: null } }));
+  await page.goto('/login');
+  await expect(page.getByRole('checkbox', { name: 'Ține-mă minte' })).not.toBeChecked();
+  const password = page.getByLabel('Parolă', { exact: true });
+  await expect(password).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Afișează parola' }).click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Ascunde parola' }).click();
+  await expect(password).toHaveAttribute('type', 'password');
+});
