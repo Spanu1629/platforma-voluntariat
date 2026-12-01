@@ -93,6 +93,16 @@ suite('shared provider quotas', () => {
     expect(await reserve(presentation, 'resend_request', subject)).toBe('allowed');
     expect(await reserve(staging, 'r2_delete', 'presentation', secondObject)).toBe('unavailable');
   });
+  test('counts earlier minutes across a fixed-window boundary', async () => {
+    const subject = 'B'.repeat(43);
+    await owner.$executeRaw`
+      INSERT INTO provider_quota.request_rate (namespace, action, subject, bucket, attempts)
+      VALUES ('stage', 'resend_request', ${subject}, date_trunc('minute', now()) - interval '1 minute', 59)
+    `;
+    expect(await reserve(staging, 'resend_request', subject)).toBe('allowed');
+    expect(await reserve(staging, 'resend_request', subject)).toBe('rate');
+  });
+
 });
 
 test('remote image operations cannot reach the SDK when the quota ledger is unavailable', async () => {

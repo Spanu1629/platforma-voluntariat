@@ -140,7 +140,13 @@ BEGIN
     END IF;
     request_window := CASE WHEN action = 'r2_public_read' THEN interval '5 minutes' ELSE interval '15 minutes' END;
     request_ceiling := CASE WHEN action = 'r2_public_read' THEN 240 ELSE 60 END;
-    usage_bucket := date_bin(request_window, observation, timestamptz '2000-01-01 00:00:00+00');
+    -- Include the entire oldest minute so resetting a clock bucket cannot
+    -- admit a second burst before the requested interval elapses.
+    usage_bucket := date_trunc('minute', observation, 'UTC');
+    SELECT COALESCE(sum(attempts), 0) INTO total FROM provider_quota.request_rate
+      WHERE namespace = actual_namespace AND request_rate.action = reserve.action
+        AND subject = target_namespace AND bucket >= usage_bucket - request_window;
+    IF total >= request_ceiling THEN RETURN 'rate'; END IF;
     INSERT INTO provider_quota.request_rate AS rate (namespace, action, subject, bucket, attempts)
       VALUES (actual_namespace, reserve.action, target_namespace, usage_bucket, 1)
       ON CONFLICT ON CONSTRAINT request_rate_pkey
