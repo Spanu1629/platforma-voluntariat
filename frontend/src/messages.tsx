@@ -6,7 +6,7 @@ import type { ManagedEvent, Participation, Profile } from './types';
 
 type Thread = { id: string; eventId: string; volunteerId: string; updatedAt: string; writable?: boolean };
 type Message = { id: string; senderId: string; sender: 'VOLUNTEER' | 'STAFF'; text: string; createdAt: string; seen: boolean };
-type Notice = { id: string; announcementId: string; title: string; text: string; publishedAt: string; readAt: string | null };
+type Notice = { id: string; announcementId: string | null; title: string; text: string; publishedAt: string; readAt: string | null };
 type Announcement = { id: string; eventTitle: string | null; eventId: string | null; publishedAt: string; recipientCount: number };
 type Delivery = { id: string; accountId: string; state: string; attempts: number; reviewedAt: string | null };
 type Batch<T> = {items: T[]; nextAfter: string | null};
@@ -174,7 +174,7 @@ export function Messages({ profile }: {profile: Profile}) {
     reloadInbox();
     setRevision((previous) => previous + 1);
   }, [reloadThreads, reloadInbox]);
-  useUpdates('/messaging/updates', 'conversation announcement refresh', refresh);
+  useUpdates('/messaging/updates', 'conversation announcement approval refresh', refresh);
   const result = useAction();
   const available = volunteerRequests.data?.filter((request) => request.placements.some((item) =>
     ['CONFIRMED', 'OFFERED', 'QUEUED', 'SUSPENDED'].includes(item.state))) ?? [];

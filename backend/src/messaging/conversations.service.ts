@@ -36,7 +36,7 @@ export class ConversationsService {
       });
       if (!volunteer) throw new NotFoundException();
       const now = await nowInDatabase(tx);
-      const writable = accountActive(volunteer) && await this.canWrite(tx, eventId, volunteer.id, now);
+      const writable = accountActive(volunteer) && volunteer.approvedAt !== null && await this.canWrite(tx, eventId, volunteer.id, now);
       const where = { eventId_volunteerId: { eventId, volunteerId } };
       const existing = await tx.messageThread.findUnique({ where });
       if (existing) return threadView(existing, writable);
@@ -118,7 +118,7 @@ export class ConversationsService {
       if (!thread) throw new NotFoundException();
       const now = await nowInDatabase(tx);
       const volunteer = await tx.identityAccount.findUnique({ where: { id: hint.volunteerId } });
-      const writable = Boolean(volunteer && accountActive(volunteer) && await this.canWrite(tx, hint.eventId, hint.volunteerId, now));
+      const writable = Boolean(volunteer && accountActive(volunteer) && volunteer.approvedAt !== null && await this.canWrite(tx, hint.eventId, hint.volunteerId, now));
       return run(tx, thread, actor, writable, now);
     });
   }

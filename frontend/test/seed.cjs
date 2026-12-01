@@ -27,13 +27,14 @@ async function seed() {
     const passwordHash = await argon2.hash(process.env.FRONTEND_TEST_PASSWORD);
     const make = (role, label) => db.identityAccount.create({ data: {
       email: label + '@example.invalid', role, organizationId, locale: 'ro', passwordHash,
-      emailVerifiedAt: now, activatedAt: now, approvedAt: role === 'VOLUNTEER' ? now : undefined,
+      emailVerifiedAt: now, activatedAt: now, approvedAt: role === 'VOLUNTEER' && label !== 'unapproved' ? now : undefined,
       profile: {create: {firstName: 'Test', lastName: label, locality: 'Sibiu', birthDate: new Date('1990-01-01')}},
     } });
     const volunteer = await make('VOLUNTEER', 'volunteer');
     const coordinator = await make('COORDINATOR', 'coordinator');
     const scanner = await make('VOLUNTEER', 'scanner');
     await make('ADMIN', 'administrator');
+    await make('VOLUNTEER', 'unapproved');
     const startsAt = new Date(+now + 4 * 86400000);
     startsAt.setUTCHours(8,0,0,0);
     const endsAt = new Date(+startsAt + 3 * 3600000);

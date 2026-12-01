@@ -42,7 +42,7 @@ export async function writableMessagingThreadIds(tx: Prisma.TransactionClient, t
     JOIN "PlanningPosition" pos ON pos.id = p."positionId"
     JOIN "PlanningShift" s ON s.id = pos."shiftId" AND s."eventId" = r."eventId"
     WHERE t.id IN (${Prisma.join(threadIds.map((id) => Prisma.sql`${id}::uuid`))})
-      AND a.role = 'VOLUNTEER' AND a."disabledAt" IS NULL AND a."activatedAt" IS NOT NULL AND a."emailVerifiedAt" IS NOT NULL
+      AND a.role = 'VOLUNTEER' AND a."approvedAt" IS NOT NULL AND a."closedAt" IS NULL AND a."disabledAt" IS NULL AND a."activatedAt" IS NOT NULL AND a."emailVerifiedAt" IS NOT NULL
       AND ${livePlacement(now)}
   `;
   return new Set(rows.map(({ id }) => id));

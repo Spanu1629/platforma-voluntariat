@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { key, send, useAction, useResource, useUpdates } from './api';
 import { EditorialImages } from './editorial';
@@ -7,7 +7,7 @@ import { Button, Feedback, form, LanguageContext, localInput, localInstant, Moda
   optional, Page, Panel, ResourceState, Select, Status, TextArea, TextField, useText, value, when } from './ui';
 import type { DateSpan, EventPlan, ManagedEvent, ManagedShift, Participation, Placement, Profile, Site, VolunteerRole } from './types';
 
-type StaffRecord = {id: string; email: string; role: string; disabledAt: string | null; activatedAt: string | null};
+type StaffRecord = {id: string; email: string; role: string; disabledAt: string | null; activatedAt: string | null; canApprove?: boolean};
 const planningPath = (id: string) => '/planning/events/' + key(id);
 
 function EventForm({ item, onSave }: {item?: ManagedEvent; onSave: (event: ManagedEvent) => void}) {
@@ -120,6 +120,7 @@ function CoordinatorAssignment({ plan, reload }: {plan: EventPlan; reload: () =>
   const t = useText();
   const source = useResource<StaffRecord[]>('/identity/staff');
   const result = useAction();
+  useUpdates('/messaging/updates', 'account', source.reload);
   const active = source.data?.filter(({ role, activatedAt, disabledAt }) => role === 'COORDINATOR' && activatedAt && !disabledAt) ?? [];
   return <Panel title={t('Coordonatori', 'Coordinators')}>
     <ResourceState source={source}>{active.length > 0 && <form className="stack" onSubmit={form((data) => result.run(async () => {
@@ -128,7 +129,8 @@ function CoordinatorAssignment({ plan, reload }: {plan: EventPlan; reload: () =>
       reload();
     }, t('Atribuire actualizată.', 'Assignment updated.')))}>
       <Select label={t('Coordonator', 'Coordinator')} name="coordinator">
-        {active.map((item) => <option key={item.id} value={item.id}>{item.email} {plan.coordinators.some((row) => row.accountId === item.id && !row.revokedAt) ? '✓' : ''}</option>)}
+        {active.map((item) => <option key={item.id} value={item.id}>{item.email} {plan.coordinators.some((row) => row.accountId === item.id && !row.revokedAt)
+          ? item.canApprove ? t('· Organizator · Coordonator delegat', '· Organizer · Delegated coordinator') : t('· Coordonator atribuit', '· Assigned coordinator') : ''}</option>)}
       </Select>
       <label className="check"><input type="checkbox" name="revoke"/>{t('Revocă atribuirea', 'Revoke assignment')}</label>
       <div><Button type="submit" disabled={result.pending}>{t('Salvează atribuirea', 'Save assignment')}</Button></div>
@@ -292,17 +294,22 @@ export function Applications() {
   const [withdraw, setWithdraw] = useState<Placement>();
   const result = useAction();
   const current = appList.data?.find((item) => item.id === selected);
-  const positions = plan.data?.shifts.flatMap((shift) => shift.positions.filter((item) => item.capacity > 0)
+  const positions = plan.data?.shifts.filter((shift) => shift.startsAt && Date.parse(shift.startsAt) > Date.now())
+    .flatMap((shift) => shift.positions.filter((item) => item.capacity > 0)
     .map((position) => ({ position, shift }))) ?? [];
-  useUpdates('/participation/updates', 'participation', appList.reload);
-  const rows = appList.data?.filter((item) => names(item.volunteer, item.accountId).toLowerCase().includes(query.toLowerCase())) ?? [];
+  const { reload: reloadRequests } = appList;
+  const { reload: reloadPlan } = plan;
+  const { reload: reloadRoles } = roles;
+  const refresh = useCallback(() => { reloadRequests(); reloadPlan(); reloadRoles(); }, [reloadRequests, reloadPlan, reloadRoles]);
+  useUpdates('/participation/updates', 'participation', refresh);
+  const rows = appList.data?.filter((item) => names(item.volunteer, item.volunteer?.email ?? '').toLowerCase().includes(query.toLowerCase())) ?? [];
   return <Page id="DS-009" title={t('Solicitări și repartizări', 'Requests and placements')} description={plan.data?.title ?? undefined}
     action={<Link className="button" to={'/gestionare/' + key(id)}>{t('Înapoi la eveniment', 'Back to event')}</Link>} className="workspace">
     <Panel title={t('Solicitări de participare', 'Participation requests')}>
       <TextField label={t('Caută voluntar', 'Search volunteer')} type="search" value={query} onChange={(event) => filter(event.target.value)}/>
       <ResourceState source={appList} empty={appList.data && !rows.length ? t('Nu sunt solicitări.', 'There are no requests.') : undefined}>
         <ul className="rows" role="list">{rows.map((item) => <li className="row" key={item.id}>
-          <div><h3>{names(item.volunteer, t('Voluntar', 'Volunteer') + ' ' + item.accountId.slice(0,8))}</h3>
+          <div><h3>{names(item.volunteer, item.volunteer?.email ?? t('Profil incomplet', 'Incomplete profile'))}</h3>
             <p className="hint">{when(item.createdAt, locale)}</p><Status value={item.closedAt ? 'WITHDRAWN' : item.placements.at(-1)?.state ?? 'PENDING'}/></div>
           <Button onClick={() => select(item.id)} aria-pressed={selected === item.id}>{t('Vezi detalii', 'View details')}</Button>
         </li>)}</ul>
@@ -311,13 +318,17 @@ export function Applications() {
     <div className="stack">
       <Panel title={t('Detalii solicitare', 'Request details')}>
         {current ? <>
-          <h3>{names(current.volunteer, t('Voluntar', 'Volunteer'))}</h3>
+          <h3>{names(current.volunteer, current.volunteer?.email ?? t('Profil incomplet', 'Incomplete profile'))}</h3>
           <ul className="rows" role="list">{current.placements.map((item) => <li className="row" key={item.id}>
             <div><strong>{item.role?.name}</strong><p>{when(item.shift?.startsAt, locale)}</p><Status value={item.state}/></div>
             {item.actions?.includes('withdraw') && <Button onClick={() => setWithdraw(item)}>{t('Retrage repartizarea', 'Withdraw placement')}</Button>}
           </li>)}</ul>
           <ResourceState source={plan}/>
           <ResourceState source={roles}/>
+          {!current.closedAt && plan.data && positions.length === 0 && <p className="notice" role="status">
+            {t('Alege sau creează o tură viitoare cu o poziție activă pentru a propune repartizarea.',
+              'Choose or create an upcoming shift with an active position to propose a placement.')}
+          </p>}
           {!current.closedAt && positions.length > 0 && <form className="stack" key={current.id} onSubmit={form((data) => result.run(async () => {
             await send('/participation/requests/' + key(current.id) + '/proposals', 'POST', {
               positionId: value(data, 'position'), replacesId: optional(data, 'replacement') ?? undefined,

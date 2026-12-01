@@ -104,6 +104,9 @@ test('volunteer views minimize fields and recheck event scope and distinct permi
   expect(await json(coordinator, person + scope)).toEqual({
     id: volunteer.id, firstName: 'Sintetic', lastName: 'Test', status: 'APPROVED', skills: ['Organizare'],
   });
+  const contact = await json(coordinator, person + scope + '&includeEmail=1');
+  const { email } = await fixture.db.identityAccount.findUniqueOrThrow({ where: { id: volunteer.id }, select: { email: true } });
+  expect(contact.email === email).toBe(true);
   expect((await request(coordinator, person + '/trainings' + scope)).status).toBe(403);
   expect((await request(admin, '/eligibility/training-permissions/' + coordinator.id, 'PUT', { granted: true })).status).toBe(204);
   expect((await json(coordinator, person + '/trainings' + scope)).items).toEqual([

@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } 
 import { Link } from 'react-router-dom';
 import { key, send, useAction, useResource, useUpdates } from './api';
 import { Button, Feedback, form, Icon, LanguageContext, Modal, optional, Page, Panel, ResourceState,
-  Select, Status, TextArea, TextField, useText, value, when } from './ui';
+  Select, Status, TextArea, TextField, useText, value, when, PresenceStatuses } from './ui';
 import type { AttendanceAction, Certificate, Participation, Placement, Profile, RosterRow, Timesheet } from './types';
 
 type TimeRange = {startMinute: number; endMinute: number};
@@ -100,6 +100,8 @@ export function Account({ profile, onChange, onClose, signOut }: {
     <div className="stack">
       <Panel title={t('Date de profil', 'Profile details')}>
         <p>{profile.email}</p>
+        <p>{t('Rol', 'Role')} <strong>{profile.role === 'ADMIN' ? t('Administrator', 'Administrator')
+          : profile.role === 'COORDINATOR' ? t('Coordonator', 'Coordinator') : t('Voluntar', 'Volunteer')}</strong></p>
         <form className="stack" onSubmit={form((data) => profileEdit.run(async () => {
           const basic = { firstName: optional(data, 'firstName'), lastName: optional(data, 'lastName') };
           const profile = await send<Profile>('/identity/profile', 'PATCH', volunteer ? { ...basic,
@@ -260,7 +262,7 @@ export function Schedule() {
   const { reload: reloadProgram } = program;
   const { reload: reloadAttendance } = timesheets;
   const refresh = useCallback(() => { reloadProgram(); reloadAttendance(); }, [reloadAttendance, reloadProgram]);
-  useUpdates('/participation/updates', 'participation', reloadProgram);
+  useUpdates('/participation/updates', 'participation', refresh);
   useUpdates('/attendance/updates', 'attendance', reloadAttendance);
   const result = useAction();
   const [showHistory, setHistory] = useState(false);
@@ -298,10 +300,11 @@ export function Schedule() {
     const qrActions = (sheet?.actions ?? []).filter((action) => action.startsWith('CHECK_'));
     const pause = sheet?.actions?.find((action) => action.startsWith('BREAK_'));
     return <li key={item.id}><article className="panel stack-small agenda-card">
-      <div className="shift-opening"><span className="badge-tile"><Icon name="calendar"/></span><Status value={sheet?.waitingConfirmation ? 'WAITING_ONSITE' : sheet?.state ?? item.state}/></div>
+      <div className="shift-opening"><span className="badge-tile"><Icon name="calendar"/></span><Status value={item.state}/></div>
       <div className="stack-small">
         <h3>{item.role?.name ?? t('Tură de voluntariat', 'Volunteer shift')}</h3>
         <p>{request.event?.title}</p>
+        {sheet && <PresenceStatuses row={sheet} showShift/>}
         {item.shift?.startsAt && <p className="small"><time dateTime={item.shift.startsAt}>{when(item.shift.startsAt, locale)}</time> – {when(item.shift.endsAt, locale)}</p>}
         {item.shift?.location && <p className="location"><Icon name="pin"/>{item.shift.location.name}</p>}
         {item.expiresAt && item.state === 'OFFERED' && <p className="hint">{t('Răspunde până la', 'Respond before')} {when(item.expiresAt, locale)}</p>}
@@ -380,6 +383,7 @@ export function Hours() {
   const t = useText();
   const locale = useContext(LanguageContext);
   const attendance = useResource<RosterRow[]>('/attendance/schedule');
+  useUpdates('/attendance/updates', 'attendance', attendance.reload);
   const documents = useResource<Certificate[]>('/documents/certificates/me');
   const [selected, select] = useState('');
   const sheet = useResource<Timesheet>(selected ? '/attendance/placements/' + key(selected) : null);

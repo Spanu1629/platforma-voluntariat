@@ -98,6 +98,7 @@ export async function seedView(page: Page, access: Role, theme: 'light' | 'dark'
       '/identity/permissions': {canApprove:true, canManageTraining:false},
       '/identity/accounts/pending': [],
       '/identity/csrf': {token:'visual-test-proof'},
+      '/identity/link/status': {status:'valid'},
       '/eligibility/availability': {weekly:[], exceptions:[]},
       '/eligibility/trainings/me': [{id:'training',type:'GENERAL',domain:'Orientare voluntari',completedOn:'2026-11-25'}],
       '/documents/identity/me': {result:'VERIFIED',verifiedAt:'2026-11-29T12:00:00Z',pending:null},
@@ -112,9 +113,9 @@ export async function seedView(page: Page, access: Role, theme: 'light' | 'dark'
       '/participation/me': [],
       '/participation/program': page.url().endsWith('/program') ? scheduleRows : [participation],
       ['/participation/events/' + eventId + '/roster']: [participation],
-      '/attendance/schedule': [roster],
+      '/attendance/schedule': [{...roster,shiftStatus:'ACTIVE',presenceStatus:'PRESENT',presenceConfirmed:true}],
       ['/attendance/events/' + eventId + '/live']: {policy:{onsiteRequired:true,checkInBeforeMinutes:15,checkOutAfterMinutes:30},
-        placements:[{...roster,pendingInterval:{id:'interval',startsAt:'2026-12-19T10:02:00Z'}}]},
+        placements:[{...roster,shiftStatus:'ACTIVE',presenceStatus:'PENDING',presenceConfirmed:false,presenceAwaitingConfirmation:true,pendingInterval:{id:'interval',startsAt:'2026-12-19T10:02:00Z'}}]},
       ['/attendance/events/' + eventId + '/shifts/' + shiftId + '/qr']: {code:'VOLUNTRACK-VISUAL-REFERENCE',expiresAt:'2026-12-19T10:35:24Z'},
       '/planning/events': [plan, {...plan, id:'draft', publishedAt:null, title:'Planificare activități de iarnă'}],
       '/planning/roles': [role],
@@ -150,6 +151,12 @@ const themes = ['light','dark'] as const;
 const cases: Array<{ id: string; role: Role; url: string; heading: string; prepare?: (page: Page) => Promise<void>; suffix?:string }> = [
   ...pages,
   {id:'DS-001',role:null,url:'/login',heading:'Contul tău VolunTrack',suffix:'login'},
+  {id:'DS-001',role:null,url:'/identity/staff/activate#token=visual-only',heading:'Contul tău VolunTrack',suffix:'activare',prepare:async(page) => {
+    await expect(page.getByLabel('Confirmă parola', {exact:true})).toBeVisible();
+    const image = page.locator('.access-intro img');
+    if (page.viewportSize()?.width === 320) await expect(image).toBeHidden();
+    else await expect(image).toBeVisible();
+  }},
   {id:'DS-007',role:'VOLUNTEER',url:'/mesaje?fir=' + threadId,heading:'Mesaje',suffix:'fir'},
   {id:'DS-007',role:'COORDINATOR',url:'/mesaje?view=publica',heading:'Mesaje',suffix:'anunt',prepare:async(page) => {
     await expect(page.getByRole('heading',{name:'Publică un anunț'})).toBeVisible();

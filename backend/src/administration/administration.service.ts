@@ -13,14 +13,14 @@ function requireAdmin(actor: IdentityAccount) {
 }
 
 const volunteerSelect = {
-  id: true, approvedAt: true, activatedAt: true, emailVerifiedAt: true, disabledAt: true,
+  id: true, email: true, approvedAt: true, activatedAt: true, emailVerifiedAt: true, disabledAt: true,
   profile: { select: { firstName: true, lastName: true, skills: true } },
 } satisfies Prisma.IdentityAccountSelect;
 
-function volunteerView(row: Prisma.IdentityAccountGetPayload<{ select: typeof volunteerSelect }>) {
-  const { id, approvedAt, activatedAt, emailVerifiedAt, disabledAt, profile } = row;
+function volunteerView(row: Prisma.IdentityAccountGetPayload<{ select: typeof volunteerSelect }>, includeEmail = false) {
+  const { id, email, approvedAt, activatedAt, emailVerifiedAt, disabledAt, profile } = row;
   return {
-    id, firstName: profile?.firstName ?? null, lastName: profile?.lastName ?? null,
+    id, ...(includeEmail && { email }), firstName: profile?.firstName ?? null, lastName: profile?.lastName ?? null,
     status: disabledAt ? 'DISABLED' : !activatedAt || !emailVerifiedAt ? 'UNVERIFIED' : approvedAt ? 'APPROVED' : 'PENDING',
     skills: profile?.skills ?? [],
   };
@@ -122,7 +122,7 @@ export class AdministrationService {
         where: { organizationId: actor.organizationId, role: 'VOLUNTEER', closedAt: null, id: { gt: query.after } },
         select: volunteerSelect, orderBy: { id: 'asc' }, take: query.limit + 1,
       });
-      return page(rows.map(volunteerView), query.limit);
+      return page(rows.map((row) => volunteerView(row, query.includeEmail)), query.limit);
     });
   }
 
@@ -141,9 +141,9 @@ export class AdministrationService {
     });
   }
 
-  async volunteer(token: string | undefined, id: string, eventId?: string) {
+  async volunteer(token: string | undefined, id: string, eventId?: string, includeEmail = false) {
     return this.readVolunteer(token, id, eventId, false, (tx) => tx.identityAccount
-      .findUniqueOrThrow({ where: { id }, select: volunteerSelect }).then(volunteerView));
+      .findUniqueOrThrow({ where: { id }, select: volunteerSelect }).then((row) => volunteerView(row, includeEmail)));
   }
 
   async trainings(token: string | undefined, id: string, query: ReturnType<typeof pageQuery>) {

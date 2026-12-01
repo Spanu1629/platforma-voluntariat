@@ -132,7 +132,7 @@ export class MessagingController {
   }
 
   @Get('inbox')
-  @ApiOperation({ summary: 'List active announcements where the caller is a published recipient.' })
+  @ApiOperation({ summary: 'List the caller’s private announcement and account approval notifications.' })
   @ApiQuery({ name: 'after', required: false, schema: identifier })
   @ApiQuery({ name: 'limit', required: false, schema: { type: 'integer', minimum: 1, maximum: 50 } })
   inbox(@Req() req: Request, @Query('after') after: unknown, @Query('limit') limit: unknown) {

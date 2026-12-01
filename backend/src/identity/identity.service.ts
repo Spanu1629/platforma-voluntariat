@@ -33,8 +33,16 @@ function limitReached(): HttpException {
   return new HttpException('Too many authentication attempts.', 429);
 }
 
-function invalidLink(): BadRequestException {
-  return new BadRequestException('Invalid or expired link.');
+type LinkStatus = 'valid' | 'used' | 'expired' | 'invalid';
+
+function invalidLink(status: Exclude<LinkStatus, 'valid'> = 'invalid'): BadRequestException {
+  return new BadRequestException({ message: 'Invalid or expired link.', code: 'LINK_' + status.toUpperCase() });
+}
+
+function linkAccountEligible(account: IdentityAccount | null, purpose: IdentityChallengePurpose) {
+  return account && !account.disabledAt && !account.closedAt && (purpose === 'RESET_PASSWORD'
+    ? accountActive(account)
+    : !account.emailVerifiedAt && (purpose === 'VERIFY_EMAIL' ? account.role === 'VOLUNTEER' : account.role !== 'VOLUNTEER'));
 }
 
 const staffSelect = {
@@ -93,25 +101,42 @@ export class IdentityService {
     });
   }
 
-  async consumeLink(purpose: IdentityChallengePurpose, token: unknown, password: unknown): Promise<void> {
-    if (typeof token !== 'string' || token.length !== 80) throw invalidLink();
+  private async findLink(purpose: IdentityChallengePurpose, token: unknown) {
+    if (typeof token !== 'string' || token.length !== 80) return null;
     const [id, signature] = token.split('.');
     if (!uuid(id) || !SESSION_FORMAT.test(signature ?? '') ||
-      !equalToken(signature, challengeSignature(this.settings, purpose, id))) throw invalidLink();
-    const challenge = await this.db.identityChallenge.findUnique({ where: { id } });
-    if (!challenge || challenge.purpose !== purpose || challenge.consumedAt || challenge.expiresAt <= new Date()) {
-      throw invalidLink();
-    }
+      !equalToken(signature, challengeSignature(this.settings, purpose, id))) return null;
+    return this.db.identityChallenge.findUnique({ where: { id }, include: { account: true } });
+  }
+
+  private classifyLink(challenge: Awaited<ReturnType<IdentityService['findLink']>>, purpose: IdentityChallengePurpose): LinkStatus {
+    if (!challenge || challenge.purpose !== purpose) return 'invalid';
+    if (challenge.consumedAt) return 'used';
+    if (challenge.expiresAt <= new Date()) return 'expired';
+    return linkAccountEligible(challenge.account, purpose) ? 'valid' : 'invalid';
+  }
+
+  async inspectLink(purpose: IdentityChallengePurpose, token: unknown, ip: string): Promise<{ status: LinkStatus }> {
+    await this.consumeIpAttempt('link-status', ip);
+    return { status: this.classifyLink(await this.findLink(purpose, token), purpose) };
+  }
+
+  async consumeLink(purpose: IdentityChallengePurpose, token: unknown, password: unknown): Promise<void> {
+    const challenge = await this.findLink(purpose, token);
+    const status = this.classifyLink(challenge, purpose);
+    if (status !== 'valid') throw invalidLink(status);
+    if (!challenge) throw invalidLink();
+    const { id } = challenge;
     const passwordHash = await hashPassword(password);
     await this.db.$transaction(async (tx) => {
       await lockAccount(tx, challenge.accountId);
       const account = await tx.identityAccount.findUnique({ where: { id: challenge.accountId } });
       if (!account) throw invalidLink();
       const now = new Date();
-      const eligible = !account.disabledAt && (purpose === 'RESET_PASSWORD'
-        ? accountActive(account)
-        : !account.emailVerifiedAt && (purpose === 'VERIFY_EMAIL' ? account.role === 'VOLUNTEER' : account.role !== 'VOLUNTEER'));
-      if (!eligible) throw invalidLink();
+      const current = await tx.identityChallenge.findUnique({ where: { id } });
+      if (current?.consumedAt) throw invalidLink('used');
+      if (current && current.expiresAt <= now) throw invalidLink('expired');
+      if (!linkAccountEligible(account, purpose)) throw invalidLink();
       const consumed = await tx.identityChallenge.updateMany({
         where: { id, purpose, consumedAt: null, expiresAt: { gt: now } }, data: { consumedAt: now },
       });
@@ -125,10 +150,10 @@ export class IdentityService {
     });
   }
 
-  async login(email: string, password: string, ip: string) {
+  private async consumeIpAttempt(scope: 'login' | 'link-status', ip: string) {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + LOGIN_WINDOW);
-    const ipKey = this.settings.signature('login', 'IP:' + ip);
+    const ipKey = this.settings.signature('login', (scope === 'login' ? 'IP:' : 'LINK_IP:') + ip);
     const [ipBucket] = await this.db.$queryRaw<Array<{ attempts: number }>>`
       INSERT INTO "IdentityLoginBucket" ("key", "kind", "attempts", "expiresAt")
       VALUES (${ipKey}, 'IP', 1, ${expiresAt})
@@ -140,7 +165,11 @@ export class IdentityService {
       RETURNING "attempts"
     `;
     if (ipBucket.attempts > 50) throw limitReached();
+  }
 
+  async login(email: string, password: string, ip: string) {
+    await this.consumeIpAttempt('login', ip);
+    const expiresAt = new Date(Date.now() + LOGIN_WINDOW);
     const key = this.settings.signature('login', 'ACCOUNT:' + email);
     this.dummyHash ??= hashPassword('A1' + randomBytes(32).toString('hex'));
     const dummy = await this.dummyHash;
@@ -242,7 +271,7 @@ export class IdentityService {
     locality?: string | null; birthDate?: Date | null;
   }) {
     return this.db.$transaction(async (tx) => {
-      const account = await this.principal(tx, token);
+      const account = await this.principal(tx, token, Boolean(changes));
       const where = { accountId: account.id };
       if (changes && account.role !== 'VOLUNTEER' &&
           (account.role !== 'COORDINATOR' || Object.keys(changes).some((key) => key !== 'firstName' && key !== 'lastName'))) {
@@ -420,6 +449,9 @@ export class IdentityService {
       if (target.approvedAt) return;
       const now = new Date();
       await tx.identityAccount.update({ where: { id }, data: { approvedAt: now } });
+      await tx.accountApprovalNotice.create({ data: {
+        accountId: id, locale: target.locale, createdAt: now, availableAt: now,
+      } });
       await audit(tx, actor.id, id, 'ACCOUNT_APPROVED', now);
     });
   }

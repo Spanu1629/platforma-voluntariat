@@ -83,7 +83,7 @@ export class EligibilityService {
   // Participation calls this in the same transaction that locks the position and will confirm the assignment.
   async requireForConfirmation(tx: Prisma.TransactionClient, accountId: string, positionId: string, schedule: ScheduleReader) {
     const result = await this.evaluate(tx, accountId, positionId, schedule, true);
-    if (result.issues.length) throw new ConflictException({ message: 'Volunteer is not eligible.', issues: result.issues });
+    if (result.issues.length) throw new ConflictException({ code: 'VOLUNTEER_INELIGIBLE', message: 'Volunteer is not eligible.', issues: result.issues });
     return result;
   }
 

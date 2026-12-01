@@ -62,6 +62,29 @@ test('volunteer and coordinator complete a placement and exchange a message agai
   }
 });
 
+test('approval updates a second session and its notifications without a page reload', async ({ page, browser }) => {
+  await login(page, 'unapproved');
+  const pending = page.getByText('Contul așteaptă aprobarea.', {exact: false});
+  await expect(pending).toBeVisible();
+  await page.getByRole('link', {name:'Vezi detalii despre ' + eventTitle}).click();
+  await expect(page.getByRole('button', {name:'Solicită participarea'})).toHaveCount(0);
+  await page.goto('/mesaje?view=notificari');
+  await expect(page.getByText('Nu ai notificări.')).toBeVisible();
+  const staff = await browser.newContext({ignoreHTTPSErrors:true, baseURL:'https://localhost:3443'});
+  try {
+    const other = await staff.newPage();
+    await login(other, 'administrator');
+    await other.goto('/utilizatori');
+    const account = other.getByRole('listitem').filter({hasText:'unapproved@example.invalid', has:other.getByRole('button', {name:'Aprobă contul'})});
+    await account.getByRole('button', {name:'Aprobă contul'}).click();
+    await expect(account).toHaveCount(0);
+    await expect(pending).toHaveCount(0);
+    await expect(page.getByRole('link', {name:/^Contul tău VolunTrack a fost aprobat/})).toBeVisible();
+  } finally {
+    await staff.close();
+  }
+});
+
 test('administrator reads aggregated statistics with a real role-scoped session', async ({ page }) => {
   await login(page, 'administrator');
   await page.getByRole('link', {name:'Administrare', exact:true}).click();
@@ -122,6 +145,24 @@ test('scanner decodes a signed QR from camera frames and the coordinator confirm
     await other.getByRole('button', {name:'Verifică prezența',exact:true}).click();
     await other.getByRole('button', {name:'Salvează decizia'}).click();
     await expect(other.getByText('Prezența a fost actualizată.',{exact:true})).toBeVisible();
+    await expect(page.getByText('Prezență la locație confirmată', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Începe pauza' }).click();
+    await expect(page.getByText('În pauză', { exact: true })).toBeVisible();
+    await expect(other.getByText('În pauză', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Încheie pauza' }).click();
+    await expect(page.getByText('Prezent', { exact: true })).toBeVisible();
+    const [sheet] = await (await page.request.get('/api/attendance/schedule')).json() as {placementId:string}[];
+    const proof = await (await page.request.get('/api/identity/csrf')).json() as {token:string};
+    const checkout = await (await other.request.get('/api/attendance/events/' + selected.id + '/shifts/' + plan.shifts[0].id + '/qr')).json() as {code:string};
+    const departure = await page.request.post('/api/attendance/placements/' + sheet.placementId + '/actions', {
+      headers: { Origin: new URL(page.url()).origin, 'X-CSRF-Token': proof.token },
+      data: { action: 'CHECK_OUT', code: checkout.code, operationId: crypto.randomUUID() },
+    });
+    expect(departure.ok()).toBe(true);
+    await expect(other.getByText('Plecare înregistrată', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Plecare înregistrată', { exact: true })).toBeVisible();
+    await expect(page.getByText('Prezență la locație confirmată', { exact: true })).toBeVisible();
   } finally {
     await staff.close();
   }

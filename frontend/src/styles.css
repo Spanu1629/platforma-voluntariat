@@ -58,3 +58,7 @@ details summary { cursor: pointer; min-height: var(--target-touch); }
   border-radius: var(--radius-card);
   background: var(--surface-subtle);
 }
+
+.password-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-8); }
+.password-visibility { align-self: end; }
+.password-requirements { padding-inline-start: var(--space-16); }

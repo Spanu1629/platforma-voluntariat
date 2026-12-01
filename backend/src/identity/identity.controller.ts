@@ -111,6 +111,22 @@ export class IdentityController {
     return { method: 'POST', csrf: '/identity/csrf' };
   }
 
+  @Post('link/status')
+  @HttpCode(200)
+  @Write('Check a signed email link without consuming it.', 200)
+  @ApiBody({ schema: { type: 'object', required: ['purpose', 'token'], additionalProperties: false,
+    properties: { purpose: { type: 'string', enum: ['VERIFY_EMAIL', 'RESET_PASSWORD', 'ACTIVATE_STAFF'] },
+      token: { type: 'string', maxLength: 80 } } } })
+  @ApiResponse({ status: 200, schema: { type: 'object', required: ['status'],
+    properties: { status: { type: 'string', enum: ['valid', 'used', 'expired', 'invalid'] } } } })
+  inspectLink(@Body() body: unknown, @Req() request: Request) {
+    const { purpose, token } = input(body, ['purpose', 'token']);
+    if (purpose !== 'VERIFY_EMAIL' && purpose !== 'RESET_PASSWORD' && purpose !== 'ACTIVATE_STAFF') {
+      throw new BadRequestException('Invalid link purpose.');
+    }
+    return this.identity.inspectLink(purpose, token, request.ip ?? request.socket.remoteAddress ?? 'unknown');
+  }
+
   @Post('email/verify')
   @HttpCode(204)
   @Write('Confirm a volunteer email address and set its initial password with a single-use link.', 204)
@@ -163,12 +179,15 @@ export class IdentityController {
   @ApiResponse({ status: 401, description: 'Invalid credentials or account not eligible to sign in.' })
   @ApiResponse({ status: 429, description: 'Too many authentication attempts.' })
   @ApiBody({ schema: { type: 'object', required: ['email', 'password'], additionalProperties: false,
-    properties: { email, password: { type: 'string', format: 'password' } } } })
+    properties: { email, password: { type: 'string', format: 'password' }, rememberMe: { type: 'boolean', default: false } } } })
   async login(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    const values = input(body, ['email', 'password']);
+    const values = input(body, ['email', 'password', 'rememberMe']);
+    if (values.rememberMe !== undefined && typeof values.rememberMe !== 'boolean') {
+      throw new BadRequestException('Invalid remember-me option.');
+    }
     const login = await this.identity.login(emailAddress(values.email), passwordInput(values.password),
       request.ip ?? request.socket.remoteAddress ?? 'unknown');
-    response.cookie(SESSION_COOKIE, login.token, { ...cookieOptions, maxAge: 7 * 24 * 60 * 60_000 });
+    response.cookie(SESSION_COOKIE, login.token, values.rememberMe ? { ...cookieOptions, maxAge: 7 * 24 * 60 * 60_000 } : cookieOptions);
     return login.account;
   }
 

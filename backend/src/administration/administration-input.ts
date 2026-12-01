@@ -61,12 +61,13 @@ export function roleValues(body: unknown, current?: RoleValues) {
 type RoleValues = { name: string; minimumAge: number; specializedTraining: boolean; supervisionForMinors: boolean };
 
 export function pageQuery(query: unknown, extra: readonly string[] = []) {
-  const { after, limit, eventId } = input(query, ['after', 'limit', ...extra]);
+  const { after, limit, eventId, includeEmail } = input(query, ['after', 'limit', ...extra]);
   if ((after !== undefined && !uuid(after)) || (eventId !== undefined && !uuid(eventId)) ||
-      (limit !== undefined && (typeof limit !== 'string' || !/^\d{1,2}$/.test(limit)))) {
+      (limit !== undefined && (typeof limit !== 'string' || !/^\d{1,2}$/.test(limit))) ||
+      (includeEmail !== undefined && includeEmail !== '1')) {
     throw new BadRequestException('Invalid query.');
   }
-  return { after, eventId, limit: limit === undefined ? 50 : integer(Number(limit), 1, 50) };
+  return { after, eventId, includeEmail: includeEmail === '1', limit: limit === undefined ? 50 : integer(Number(limit), 1, 50) };
 }
 
 export function page<T extends { id: string }>(rows: T[], limit: number) {

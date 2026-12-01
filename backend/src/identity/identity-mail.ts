@@ -2,8 +2,15 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import type { IdentityChallengePurpose } from '../generated/prisma/client';
 import { PrismaService } from '../prisma.service';
 import { ProviderQuota, ProviderQuotaError } from '../provider-quota';
-import { MINUTE } from './identity-input';
+import { HOUR, MINUTE } from './identity-input';
+import { accountActive } from './identity-store';
 import { IdentitySettings } from './identity-settings';
+
+export function approvalMessage(locale: string) {
+  return locale === 'en'
+    ? { title: 'Your VolunTrack account was approved', text: 'You can now request to join an event.' }
+    : { title: 'Contul tău VolunTrack a fost aprobat', text: 'Acum poți solicita participarea la un eveniment.' };
+}
 
 const templates = {
   VERIFY_EMAIL: {
@@ -132,7 +139,7 @@ export class IdentityMailWorker implements OnModuleInit, OnModuleDestroy {
       where: available, orderBy: [{ availableAt: 'asc' }, { id: 'asc' }],
       include: { challenge: { include: { account: true } } },
     });
-    if (!job) return false;
+    if (!job) return this.deliverApproval(sender, now);
 
     const current = { ...available, id: job.id, attempts: job.attempts };
     const { challenge } = job;
@@ -182,4 +189,46 @@ export class IdentityMailWorker implements OnModuleInit, OnModuleDestroy {
     await this.db.identityMailJob.updateMany({ where: claimed, data: { state: 'SENT', leaseUntil: null } });
     return true;
   }
+
+  private async deliverApproval(sender: { send(message: Delivery): Promise<void> }, now: Date): Promise<boolean> {
+    const available = { state: 'PENDING' as const, availableAt: { lte: now },
+      OR: [{ leaseUntil: null }, { leaseUntil: { lte: now } }] };
+    const job = await this.db.accountApprovalNotice.findFirst({
+      where: available, orderBy: [{ availableAt: 'asc' }, { id: 'asc' }], include: { account: true },
+    });
+    if (!job || !this.settings.origin) return false;
+    const current = { ...available, id: job.id, attempts: job.attempts };
+    const deadline = +job.createdAt + 23 * HOUR;
+    // The generated Staging accounts have reserved, undeliverable addresses.
+    const syntheticRecipient = this.settings.origin === 'https://staging.voluntrack.dev' &&
+      /^demo-[a-z0-9-]+@example\.invalid$/.test(job.account.email);
+    if (syntheticRecipient || +now >= deadline || !accountActive(job.account) || !job.account.approvedAt || job.account.role !== 'VOLUNTEER') {
+      await this.db.accountApprovalNotice.updateMany({ where: current,
+        data: { state: job.attempts ? 'REVIEW' : 'EXPIRED', leaseUntil: null } });
+      return true;
+    }
+    const attempt = job.attempts + 1;
+    const claim = await this.db.accountApprovalNotice.updateMany({ where: current,
+      data: { attempts: attempt, leaseUntil: new Date(+now + 30_000) } });
+    if (!claim.count) return true;
+    const claimed = { id: job.id, attempts: attempt, state: 'PENDING' as const };
+    const { title, text } = approvalMessage(job.locale);
+    const link = new URL('/mesaje?view=notificari', this.settings.origin).toString();
+    try {
+      if (this.resend) await this.quota.reserve('resend_identity');
+      await sender.send({ to: job.account.email, subject: title, text: title + '\n\n' + text + '\n\n' + link, link,
+        idempotencyKey: 'voluntrack-approval/' + job.id });
+    } catch (error) {
+      const quota = error instanceof ProviderQuotaError;
+      const retryable = quota || !(error instanceof DeliveryError) || error.retryable;
+      const delay = quota ? 5 * MINUTE : Math.min(2 ** Math.min(attempt - 1, 6) * 15_000, 10 * MINUTE);
+      await this.db.accountApprovalNotice.updateMany({ where: claimed, data: retryable
+        ? { attempts: quota ? job.attempts : attempt, availableAt: new Date(Math.min(+now + delay, deadline)), leaseUntil: null }
+        : { state: 'REVIEW', leaseUntil: null } });
+      return true;
+    }
+    await this.db.accountApprovalNotice.updateMany({ where: claimed, data: { state: 'SENT', leaseUntil: null } });
+    return true;
+  }
+
 }

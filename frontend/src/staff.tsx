@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { key, send, useAction, useResource } from './api';
+import { key, send, useAction, useResource, useUpdates } from './api';
 import { EditorialImages } from './editorial';
 import { Reports } from './planning';
 import { Button, Check, Feedback, form, Modal, names, number, Page, Panel, ResourceState, Select,
@@ -9,7 +9,7 @@ import type { ManagedEvent, Participation, Profile, VolunteerRole } from './type
 export { Applications, Management } from './planning';
 
 type PageData<T> = {items: T[]; next: string | null};
-type Volunteer = {id: string; firstName: string | null; lastName: string | null; status: string; skills: string[]};
+type Volunteer = {id: string; email?: string; firstName: string | null; lastName: string | null; status: string; skills: string[]};
 type Permission = {canApprove: boolean; canManageTraining: boolean};
 type Coordinator = Permission & {id: string};
 type StaffRecord = {
@@ -32,6 +32,7 @@ function PageButtons({ next, after, go }: {next?: string | null; after: string; 
 function ApprovalQueue() {
   const t = useText();
   const source = useResource<{id: string; email: string}[]>('/identity/accounts/pending');
+  useUpdates('/messaging/updates', 'account', source.reload);
   const result = useAction();
   return <Panel title={t('Conturi în așteptare', 'Pending accounts')}>
     <ResourceState source={source} empty={source.data?.length === 0 ? t('Nu sunt conturi în așteptare.', 'There are no pending accounts.') : undefined}>
@@ -53,11 +54,13 @@ function Directory({ profile, permissions }: {profile: Profile; permissions?: Pe
   const [query, search] = useState('');
   const events = useResource<ManagedEvent[]>(admin ? null : '/planning/events');
   const participants = useResource<Participation[]>(!admin && event ? '/participation/events/' + key(event) + '/roster' : null);
-  const source = useResource<PageData<Volunteer>>(admin ? '/administration/volunteers' + (after ? '?after=' + key(after) : '') : null);
+  const source = useResource<PageData<Volunteer>>(admin ? '/administration/volunteers?includeEmail=1' + (after ? '&after=' + key(after) : '') : null);
+  useUpdates(admin ? '/messaging/updates' : null, 'account', source.reload);
+  useUpdates(!admin && event ? '/participation/updates' : null, 'participation', participants.reload);
   const rows = admin ? source.data?.items ?? [] : [...new Map((participants.data ?? []).map((item) => [
     item.accountId, {id: item.accountId, ...item.volunteer, status: 'APPROVED'},
   ])).values()];
-  const filtered = rows.filter((item) => !query || names({firstName: item.firstName ?? null, lastName: item.lastName ?? null}, item.id).toLowerCase().includes(query.toLowerCase()));
+  const filtered = rows.filter((item) => !query || names({firstName: item.firstName ?? null, lastName: item.lastName ?? null}, item.email ?? '').toLowerCase().includes(query.toLowerCase()));
   return <div className="workspace">
     <Panel title={t('Lista voluntarilor', 'Volunteer list')}>
       {!admin && <ResourceState source={events}>
@@ -70,7 +73,7 @@ function Directory({ profile, permissions }: {profile: Profile; permissions?: Pe
       <ResourceState source={admin ? source : participants}
         empty={(admin ? source.data : participants.data) && !filtered.length ? t('Niciun rezultat.', 'No results.') : undefined}>
         <ul className="rows" role="list">{filtered.map((item) => <li key={item.id} className="row">
-          <div><h3>{names({firstName: item.firstName ?? null, lastName: item.lastName ?? null}, t('Voluntar', 'Volunteer') + ' ' + item.id.slice(0,8))}</h3>
+          <div><h3>{names({firstName: item.firstName ?? null, lastName: item.lastName ?? null}, item.email ?? t('Profil incomplet', 'Incomplete profile'))}</h3>
             {admin && <Status value={item.status}/>}</div>
           {(admin || permissions?.canApprove || permissions?.canManageTraining) &&
             <Button onClick={() => choose(item.id)} aria-pressed={selected === item.id}>{t('Vezi profilul', 'View profile')}</Button>}
@@ -88,11 +91,13 @@ function VolunteerDetail({ id, event, admin, permissions }: {id: string; event: 
   const result = useAction();
   const [close, setClose] = useState(false);
   const url = '/administration/volunteers/' + key(id);
-  const info = useResource<Volunteer>(admin || permissions?.canApprove ? url + (event ? '?eventId=' + key(event) : '') : null);
+  const info = useResource<Volunteer>(admin || permissions?.canApprove ? url + '?includeEmail=1' + (event ? '&eventId=' + key(event) : '') : null);
+  useUpdates('/messaging/updates', 'account', info.reload);
   return <div className="stack">
     {(admin || permissions?.canApprove) && <Panel title={t('Profil voluntar', 'Volunteer profile')}>
       <ResourceState source={info}>{info.data && <>
-        <h3>{names(info.data, t('Voluntar', 'Volunteer'))}</h3>
+        <h3>{names(info.data, info.data.email ?? t('Profil incomplet', 'Incomplete profile'))}</h3>
+        {info.data.email && <p>{info.data.email}</p>}
         <Status value={info.data.status}/>
         <h3>{t('Competențe declarate', 'Declared skills')}</h3>
         {info.data.skills.length ? <ul>{info.data.skills.map((item) => <li key={item}>{item}</li>)}</ul> :
@@ -184,6 +189,7 @@ function StaffAccounts() {
   const t = useText();
   const [after, page] = useState('');
   const source = useResource<StaffRecord[]>('/identity/staff');
+  useUpdates('/messaging/updates', 'account', source.reload);
   const permissions = useResource<PageData<Coordinator>>('/administration/coordinators' + (after ? '?after=' + key(after) : ''));
   const [selected, select] = useState('');
   const [confirmation, confirm] = useState<{path: string; body: {role: string} | {disabled: boolean}}>();
@@ -255,6 +261,7 @@ function StaffAccounts() {
 export function Users({ profile }: {profile: Profile}) {
   const t = useText();
   const permissions = useResource<Permission>('/identity/permissions');
+  useUpdates('/messaging/updates', 'account', permissions.reload);
   const [mode, setMode] = useState<'volunteers' | 'staff'>('volunteers');
   return <Page id="DS-011" title={t('Utilizatori', 'Users')}
     description={t('Consultă profilurile și gestionează aprobările și permisiunile.', 'View profiles and manage approvals and permissions.')}>

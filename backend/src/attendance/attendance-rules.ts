@@ -9,6 +9,33 @@ export type Visit = {
   status: 'PENDING' | 'VALIDATED' | 'REJECTED';
   breaks: { startsAt: Date; endsAt: Date | null }[];
 };
+type PresenceInterval = Pick<Visit, 'startsAt' | 'endsAt' | 'status'> & {
+  decidedAt: Date | null;
+  breaks: { endsAt: Date | null }[];
+};
+
+export function attendancePresence(
+  shift: { startsAt: Date | null; endsAt: Date | null; canceledAt: Date | null },
+  intervals: readonly PresenceInterval[],
+  now: Date,
+) {
+  const shiftStatus = shift.canceledAt ? 'CANCELED'
+    : !shift.startsAt || !shift.endsAt ? 'UNSCHEDULED'
+      : now < shift.startsAt ? 'UPCOMING' : now >= shift.endsAt ? 'FINISHED' : 'ACTIVE';
+  const recent = intervals.reduce<PresenceInterval | undefined>(
+    (latest, interval) => !latest || interval.startsAt >= latest.startsAt ? interval : latest, undefined,
+  );
+  const presenceStatus = !recent ? 'NOT_ARRIVED'
+    : recent.status === 'REJECTED' ? 'REJECTED'
+      : recent.endsAt ? 'CHECKED_OUT'
+        : recent.breaks.some(({ endsAt }) => endsAt === null) ? 'ON_BREAK'
+          : recent.status === 'PENDING' ? 'PENDING' : 'PRESENT';
+  const presenceConfirmed = recent?.status === 'VALIDATED' &&
+    intervals.some((row) => row.status === 'VALIDATED' && row.decidedAt !== null);
+  return { shiftStatus, presenceStatus, presenceConfirmed,
+    presenceAwaitingConfirmation: recent?.status === 'PENDING' };
+}
+
 type Range = [number, number];
 
 export function checkoutDeadline(shift: AttendanceSpan, afterMinutes: number) {

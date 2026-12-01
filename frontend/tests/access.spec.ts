@@ -74,3 +74,38 @@ test('login offers password visibility and opt-in session persistence', async ({
   await page.getByRole('button', { name: 'Ascunde parola' }).click();
   await expect(password).toHaveAttribute('type', 'password');
 });
+
+test('authenticated people leave login while an expired reset link stays on its own route', async ({ page }) => {
+  await page.route('/api/identity/profile', (route) => route.fulfill({ json: { role: 'VOLUNTEER', approved: false } }));
+  await page.route('/api/events/catalog', (route) => route.fulfill({ json: [] }));
+  await page.route('/api/messaging/updates', (route) => route.fulfill({ status: 204 }));
+  await page.goto('/login?view=login');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText(/Contul așteaptă aprobarea/)).toBeVisible();
+  await page.route('/api/identity/csrf', (route) => route.fulfill({ json: { token: 'browser-test-proof' } }));
+  await page.route('/api/identity/link/status', (route) => route.fulfill({ json: { status: 'expired' } }));
+  await page.goto('/identity/password/reset#token=synthetic-link');
+  await expect(page.getByText('Linkul a expirat.')).toBeVisible();
+  await expect(page.locator('input[name=password]')).toHaveCount(0);
+});
+
+test('applying a valid activation password requires the same confirmation', async ({ page }) => {
+  await page.route('/api/identity/profile', (route) => route.fulfill({ status: 401 }));
+  await page.route('/api/identity/csrf', (route) => route.fulfill({ json: { token: 'browser-test-proof' } }));
+  await page.route('/api/identity/link/status', (route) => route.fulfill({ json: { status: 'valid' } }));
+  let submissions = 0;
+  await page.route('/api/identity/staff/activate', (route) => {
+    submissions++;
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto('/identity/staff/activate#token=synthetic-link');
+  await page.getByLabel('Parolă nouă', { exact: true }).fill('SinteticA1');
+  await page.getByLabel('Confirmă parola', { exact: true }).fill('SinteticB2');
+  await page.getByRole('button', { name: 'Confirmă', exact: true }).click();
+  await expect(page.getByText('Parolele nu coincid.')).toBeVisible();
+  expect(submissions).toBe(0);
+  await page.getByLabel('Confirmă parola', { exact: true }).fill('SinteticA1');
+  await page.getByRole('button', { name: 'Confirmă', exact: true }).click();
+  await expect(page.getByText('Operațiunea a fost confirmată.')).toBeVisible();
+  expect(submissions).toBe(1);
+});

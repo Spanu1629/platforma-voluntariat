@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, download, key, send, useAction, useResource, useUpdates } from './api';
 import { Button, Check, Feedback, form, Icon, LanguageContext, localInput, localInstant, Modal, names, number,
-  optional, Page, Panel, ResourceState, Select, splitLines, Status, TextArea, TextField, useText, value, when } from './ui';
+  optional, Page, Panel, ResourceState, Select, splitLines, Status, TextArea, TextField, useText, value, when, PresenceStatuses } from './ui';
 import type { AttendancePolicy, Certificate, EventPlan, ManagedEvent, RosterRow, Timesheet } from './types';
 
 type ArchivedReference = { archiveId: string; issueId: string; documentNumber: string };
@@ -335,7 +335,7 @@ function EventAttendance({ plan, eventControl }: {plan: EventPlan; eventControl?
   const result = useAction();
   const policyResult = useAction();
   const people = [...new Map((roster.data?.placements ?? []).map((row) => [row.accountId, {
-    id: row.accountId, name: names(row.volunteer, t('Voluntar', 'Volunteer') + ' ' + row.accountId.slice(0,8)),
+    id: row.accountId, name: names(row.volunteer, t('Profil incomplet', 'Incomplete profile')),
   }])).values()];
   const rows = roster.data?.placements.filter((row) => !shiftId || row.shiftId === shiftId) ?? [];
   const tabList = <div className="actions">
@@ -360,7 +360,8 @@ function EventAttendance({ plan, eventControl }: {plan: EventPlan; eventControl?
           <ul className="rows" role="list">{rows.map((row) => <li className="row" key={row.placementId}>
             <div><h3>{names(row.volunteer, t('Voluntar', 'Volunteer'))}</h3>
               <p className="hint">{row.roleName}</p>
-              <Status value={row.pendingInterval ? 'WAITING_ONSITE' : row.state ?? row.placementState}/>
+              {row.presenceStatus ? <PresenceStatuses row={row} showShift/> :
+                <Status value={row.pendingInterval ? 'WAITING_ONSITE' : row.state ?? row.placementState}/>}
               {row.pendingInterval && <p className="small">{t('Sosire înregistrată la', 'Arrival recorded at')} {when(row.pendingInterval.startsAt, locale)}</p>}
               {row.repeatedNoShow && <p className="notice warning">{t('Neprezentări repetate', 'Repeated no-shows')}</p>}
             </div>

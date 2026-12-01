@@ -21,7 +21,7 @@ export type Placement = {
 };
 export type Participation = {
   id: string; eventId: string; accountId: string; createdAt: string; closedAt: string | null;
-  placements: Placement[]; event?: {title: string | null}; volunteer?: {firstName: string | null; lastName: string | null} | null;
+  placements: Placement[]; event?: {title: string | null}; volunteer?: {firstName: string | null; lastName: string | null; email?: string} | null;
 };
 export type AttendanceAction = 'CHECK_IN' | 'CHECK_OUT' | 'BREAK_START' | 'BREAK_END';
 export type RosterRow = {
@@ -29,6 +29,7 @@ export type RosterRow = {
   issues: string[]; validatedMilliseconds: number | null; repeatedNoShow: boolean;
   volunteer?: Participation['volunteer']; eventTitle?: string | null; roleName?: string | null;
   shift?: Placement['shift']; actions?: AttendanceAction[]; waitingConfirmation?: boolean;
+  shiftStatus?: string; presenceStatus?: string; presenceConfirmed?: boolean; presenceAwaitingConfirmation?: boolean;
 };
 export type Interval = { id: string; startsAt: string; endsAt: string | null; status: string; breaks: { startsAt: string; endsAt: string | null }[] };
 export type Timesheet = Pick<RosterRow, 'placementId' | 'eventId' | 'shiftId' | 'state' | 'issues' | 'validatedMilliseconds'> & {intervals: Interval[]};

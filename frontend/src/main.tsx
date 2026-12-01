@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import { Access, takeEmailProof } from './access';
-import { ApiError, send, useAction, useResource } from './api';
+import { ApiError, send, useAction, useResource, useUpdates } from './api';
 import { Catalog, EventDetail } from './events';
 import { Account, Hours, Schedule } from './volunteer';
 import { Messages } from './messages';
@@ -34,9 +34,15 @@ function usePreference<T extends string>(name: string, defaultValue: T, values: 
 
 function App() {
   const location = useLocation();
+  const [search] = useSearchParams();
+  const loginView = !['register', 'reset', 'resend', 'policy'].includes(search.get('view') ?? '');
   const source = useResource<Profile>('/identity/profile');
   const [localSession, setLocalSession] = useState<Profile | null>();
   const profile = localSession === undefined ? source.data : localSession ?? undefined;
+  const reloadSession = source.reload;
+  const applySession = (next: Profile | null) => { setLocalSession(next); reloadSession(); };
+  useEffect(() => { setLocalSession(undefined); }, [source.data, source.error]);
+  useUpdates(profile ? '/messaging/updates' : null, 'account', reloadSession);
   const logout = useAction();
   const [theme, setTheme] = usePreference<'light' | 'dark'>('voluntrack-theme', 'light', ['light', 'dark']);
   const [locale, setLocale] = usePreference<Locale>('voluntrack-language', 'ro', ['ro', 'en']);
@@ -50,7 +56,8 @@ function App() {
   function authenticated(roles: Role[], render: (session: Profile) => ReactNode) {
     if (profile && roles.includes(profile.role)) return render(profile);
     if (!profile && (localSession === null || (source.error instanceof ApiError && source.error.status === 401))) {
-      const next = location.pathname === '/messages' ? '?next=' + encodeURIComponent(location.pathname + location.search) : '';
+      const notificationLink = location.pathname === '/mesaje' && search.get('view') === 'notificari';
+      const next = location.pathname === '/messages' || notificationLink ? '?next=' + encodeURIComponent(location.pathname + location.search) : '';
       return <Navigate replace to={'/login' + next}/>;
     }
     return <Page id="session" title={t('Acces la cont', 'Account access')}>
@@ -60,26 +67,34 @@ function App() {
     </Page>;
   }
 
-  const access = <Access onLogin={setLocalSession} linkProof={transientEmailProof}/>;
+  const access = <Access key={location.pathname} onLogin={applySession} linkProof={transientEmailProof}/>;
   const staff: Role[] = ['COORDINATOR', 'ADMIN'];
   return <LanguageContext.Provider value={locale}>
     <IconDefinitions/>
     <Header profile={profile} theme={theme} toggleTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}
       toggleLanguage={() => setLocale(locale === 'ro' ? 'en' : 'ro')}
       catalog={location.pathname === '/' || location.pathname.startsWith('/evenimente/')}/>
+    {profile?.role === 'VOLUNTEER' && !profile.approved && <div className="layout">
+      <p className="notice warning" role="status">{t('Contul așteaptă aprobarea. Poți consulta evenimentele. Înscrierea devine disponibilă după aprobare.',
+        'Your account is pending approval. You can browse events and request participation once approved.')}</p>
+    </div>}
     <Routes>
       <Route path="/" element={<Catalog/>}/>
       <Route path="/evenimente/:id" element={<EventDetail key={location.pathname} profile={profile}/>}/>
-      <Route path="/login" element={<Access key={location.search} onLogin={setLocalSession} linkProof=""/>}/>
+      <Route path="/login" element={loginView && profile
+        ? <Navigate replace to={profile.role === 'VOLUNTEER' ? '/' : '/gestionare'}/>
+        : loginView && source.loading && localSession === undefined
+          ? <ResourceState source={source}/>
+          : <Access key={location.search} onLogin={applySession} linkProof=""/>}/>
       <Route path="/identity/email/verify" element={access}/>
       <Route path="/identity/password/reset" element={access}/>
       <Route path="/identity/staff/activate" element={access}/>
       <Route path="/profil" element={authenticated(['VOLUNTEER', ...staff], (user) =>
-        <Account profile={user} onChange={setLocalSession} onClose={() => setLocalSession(null)}
+        <Account profile={user} onChange={applySession} onClose={() => applySession(null)}
           signOut={<>
             <Button disabled={logout.pending} onClick={() => void logout.run(async () => {
               await send('/identity/logout', 'POST');
-              setLocalSession(null);
+              applySession(null);
             })}>{t('Deconectare', 'Sign out')}</Button><Feedback result={logout}/>
           </>}/>)}/>
       <Route path="/program" element={authenticated(['VOLUNTEER'], () => <Schedule/>)}/>

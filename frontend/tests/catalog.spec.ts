@@ -23,6 +23,7 @@ test('email link token is removed from the URL and consumed only after confirmat
   const posts: unknown[] = [];
   await page.route('/api/identity/profile', (route) => route.fulfill({ status: 401 }));
   await page.route('/api/identity/csrf', (route) => route.fulfill({ json: { token: 'browser-test-proof' } }));
+  await page.route('/api/identity/link/status', (route) => route.fulfill({ json: { status: 'valid' } }));
   await page.route('/api/identity/email/verify', (route) => {
     posts.push(route.request().postDataJSON());
     return route.fulfill({ status: 204 });
@@ -32,6 +33,7 @@ test('email link token is removed from the URL and consumed only after confirmat
   await expect(page).toHaveURL(/\/identity\/email\/verify$/);
   expect(posts).toHaveLength(0);
   await page.getByLabel('Parolă nouă').fill('Synthetic-Password-45');
+  await page.getByLabel('Confirmă parola', { exact: true }).fill('Synthetic-Password-45');
   await page.getByRole('button', { name: 'Confirmă' }).click();
   await expect(page.getByText('Operațiunea a fost confirmată.')).toBeVisible();
   expect(posts).toEqual([{ token: 'browser-test-token', password: 'Synthetic-Password-45' }]);

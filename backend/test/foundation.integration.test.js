@@ -55,7 +55,10 @@ test('deploy applies the exact historical and identity migrations', async () => 
     WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL
     ORDER BY migration_name
   `;
-  expect(migrations).toEqual([
+  const previous = migrations.filter(({ migration_name }) => migration_name < '20261201000000');
+  const current = migrations.filter(({ migration_name }) => migration_name >= '20261201000000');
+  expect(current).toEqual([{ migration_name: '20261201000000_account_approval_notice' }]);
+  expect(previous).toEqual([
     { migration_name: '20261119000000_historical_baseline' },
     { migration_name: '20261120000000_identity_access' },
     { migration_name: '20261126000000_eligibility_planning' },
