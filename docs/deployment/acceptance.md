@@ -20,6 +20,24 @@ probele locale, cele prin Cloudflare Access și cele pe dispozitiv fizic.
 
 [Suite backend](../../backend/test) · [Scenarii Playwright](../../frontend/tests) · [Decizii aprobate](../agents/DECISIONS.md) · [Jurnal AI](../../AI_LOG.md)
 
+## Trasabilitatea deciziilor active
+
+| Decizii aprobate | Aplicare și evidență |
+| --- | --- |
+| D-002 | Scope-ul provine din brief și răspunsurile documentate. Confirmările partenerului pentru activarea cu date reale rămân criterii de acceptare. |
+| D-003, D-005, D-009 | Monolitul modular, PostgreSQL, Compose, Prisma, joburile persistente și SSE sunt verificate prin build și suitele foundation, participation, attendance și messaging. Stockholm și cele două RDS private au fost verificate în sesiunea AWS. |
+| D-006, D-055 | Seed-ul de agregate istorice și generatorul de runde sintetice sunt distincte. Scriptul de runde și testele sale păstrează evidențele precedente. |
+| D-007, D-015, D-038, D-039, D-054 | Suitele attendance și regresiile browser acoperă codul QR temporar, confirmarea și stările distincte, scanările și pauzele, joburile de închidere și corecțiile auditate. Camera fizică rămâne probă de acceptare. |
+| D-008, D-010, D-011, D-018, D-019, D-051 | Capturile DS și testele Axe verifică temele, secțiunile, caruselul, viewporturile și compozițiile existente. |
+| D-012, D-013, D-032, D-034 | Suitele eligibility și attendance verifică vârsta, ziua locală, durata, disponibilitatea, limitele și pauzele, instruirile și permisiunea distinctă de confirmare. |
+| D-014, D-033, D-036, D-037, D-052 | Suitele planning și participation acoperă publicarea, accesul, proiecțiile, concurența, FIFO, expirarea și înlocuirea. Regresiile browser verifică erorile pe tură, ștergerea în siguranță și proiecția ofertei. |
+| D-017, D-042, D-043 | Suitele documents, official-documents, attendance și Playwright acoperă verificarea fizică, invalidarea datelor, emiterea și numerotarea PDF. Asociația gestionează documentele și semnarea în afara aplicației. |
+| D-020, D-021, D-022, D-023, D-025, D-026, D-027, D-030, D-049, D-053 | Suitele identity, administration și Playwright verifică bootstrapul, rolurile și delegările, aprobările, parolele, limitele, invitațiile, linkurile consumate, sesiunea și acordarea accesului după verificarea emailului. |
+| D-024, D-028, D-029, D-047 | Suitele identity și messaging acoperă generatorul, idempotency, coada și condițiile de trimitere. Șabloanele și expeditorul folosesc configurația aprobată. Proba de primire prin Resend pe revizia nouă rămâne deschisă. |
+| D-031, D-050 | Suitele media și provider-quota verifică validarea fișierelor, publicarea și retragerea, limitele și izolarea. Proba de scriere R2 pe revizia nouă rămâne deschisă. |
+| D-044, D-045 | Suitele privacy-retention, messaging și documents verifică retenția, ștergerea și accesul. Procedura, aprobările furnizorilor și activarea cu date reale sunt explicate în [documentația GDPR](../privacy/GDPR.md). |
+| D-046, D-048 | Suitele messaging și reporting verifică accesul, citirea și agregarea datelor validate. |
+
 ## Probe care depind de mediu
 
 Verificarea prin Cloudflare Access, furnizorii R2 și Resend, camera fizică și
