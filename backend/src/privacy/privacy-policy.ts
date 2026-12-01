@@ -1,4 +1,13 @@
-export const privacyVersion = '2026-11-30.1';
+const awsRegion = process.env.PRIVACY_AWS_REGION ?? 'eu-central-1';
+const hostingNotices = {
+  'eu-central-1': { city: 'Frankfurt', version: '2026-11-30.1' },
+  'eu-north-1': { city: 'Stockholm', version: '2026-12-01.1' },
+} as const;
+if (awsRegion !== 'eu-central-1' && awsRegion !== 'eu-north-1') {
+  throw new Error('Unsupported AWS region in the privacy notice.');
+}
+const { city: hostingCity, version: privacyVersion } = hostingNotices[awsRegion];
+export { privacyVersion };
 
 const notices = {
   ro: {
@@ -8,7 +17,7 @@ Datele de cont, profil, contact, cereri, disponibilitate, instruire, repartizare
 
 Pentru securitate, verificarea identității și vârstei și prevenirea fraudelor, asociația urmărește interesul legitim de a proteja conturile, voluntarii și activitățile. Coordonatorul consemnează rezultatul, data și persoana care a verificat fizic. Verificarea la locație folosește un cod QR temporar și, unde este configurat, confirmarea coordonatorului. Aplicația nu colectează coordonate GPS. Poți cere revizuirea umană a unei decizii de eligibilitate. Comunicările promoționale eventuale necesită acord separat, care poate fi retras oricând.
 
-Datele sunt accesibile voluntarului și personalului autorizat potrivit rolului. Furnizorii sunt AWS pentru găzduire și PostgreSQL în Frankfurt, Cloudflare pentru DNS și CDN și pentru imaginile editoriale în jurisdicția UE, și Resend pentru email tranzacțional. Furnizorul adresei de contact procesează corespondența care îi este trimisă. Datele de email și de livrare Resend sunt stocate în SUA. Pentru transferuri aplicăm mecanismul aplicabil, inclusiv decizii de adecvare în limitele lor ori clauze contractuale standard și garanții suplimentare unde sunt necesare. Poți cere detalii și o copie a garanțiilor. Comunicăm date autorităților când legea o impune.
+Datele sunt accesibile voluntarului și personalului autorizat potrivit rolului. Furnizorii sunt AWS pentru găzduire și PostgreSQL în ${hostingCity}, Cloudflare pentru DNS și CDN și pentru imaginile editoriale în jurisdicția UE, și Resend pentru email tranzacțional. Furnizorul adresei de contact procesează corespondența care îi este trimisă. Datele de email și de livrare Resend sunt stocate în SUA. Pentru transferuri aplicăm mecanismul aplicabil, inclusiv decizii de adecvare în limitele lor ori clauze contractuale standard și garanții suplimentare unde sunt necesare. Poți cere detalii și o copie a garanțiilor. Comunicăm date autorităților când legea o impune.
 
 Păstrăm profilul și contactul cât timp contul este activ și le ștergem în maximum 30 de zile după închidere, sub rezerva excepțiilor legale documentate. Mesajele private se păstrează 12 luni după încheierea evenimentului, notificările 90 de zile și logurile de securitate 12 luni. Pontajele, certificatele, rapoartele și evidența contractelor se păstrează cinci ani de la încetarea contractului, sub rezerva obligațiilor legale de arhivare. Datele personale din pilotul universitar se șterg la 30 de zile după evaluare. Statisticile complet anonimizate pot fi păstrate nelimitat.
 
@@ -22,7 +31,7 @@ Account, profile, contact, participation requests, availability, training, place
 
 The association has a legitimate interest in protecting accounts, volunteers and activities through security, identity and age checks, and fraud prevention. The coordinator records the result, date and person responsible for the in-person check. On-site attendance uses a temporary QR code and, where configured, a coordinator's confirmation. The app does not collect GPS coordinates. You can ask for a human review of your eligibility. Any future promotional communications require separate consent, which you can withdraw at any time.
 
-Data are accessible to the volunteer and authorised staff according to their roles. Providers are AWS for hosting and PostgreSQL in Frankfurt, Cloudflare for DNS and CDN and for editorial images under its EU jurisdiction, and Resend for transactional email. The provider of the contact mailbox processes correspondence sent to it. Resend stores email and delivery data in the United States. We apply the relevant safeguards for transfers, including adequacy decisions within their scope or standard contractual clauses and supplementary safeguards where needed. You can request information and a copy of the safeguards. We disclose data to authorities when required by law.
+Data are accessible to the volunteer and authorised staff according to their roles. Providers are AWS for hosting and PostgreSQL in ${hostingCity}, Cloudflare for DNS and CDN and for editorial images under its EU jurisdiction, and Resend for transactional email. The provider of the contact mailbox processes correspondence sent to it. Resend stores email and delivery data in the United States. We apply the relevant safeguards for transfers, including adequacy decisions within their scope or standard contractual clauses and supplementary safeguards where needed. You can request information and a copy of the safeguards. We disclose data to authorities when required by law.
 
 We retain profile and contact details while your account is active and delete them within 30 days of closure, subject to documented legal exceptions. Private messages are retained for 12 months after the event ends, notifications for 90 days and security logs for 12 months. Timesheets, certificates, reports and contract records are retained for five years from contract termination, subject to applicable archival obligations. Personal data from the university pilot are deleted 30 days after its evaluation. Fully anonymised statistics may be kept indefinitely.
 
