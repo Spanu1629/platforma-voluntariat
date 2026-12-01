@@ -6,6 +6,7 @@ import { lockAccountInRole } from '../identity/identity-store';
 import { PrismaService } from '../prisma.service';
 import { localDate, shiftTiming, type Span } from '../eligibility/eligibility-rules';
 import { auditPlanning, breakPolicy, lockEvent, lockPlanningConfiguration } from './planning-store';
+import { coordinatorNotices, nowInDatabase } from '../participation/participation-store';
 import { flagMinorAttendance } from '../attendance/attendance-store';
 import type { eventInput, locationInput, positionInput, shiftInput } from './planning-input';
 
@@ -117,10 +118,13 @@ export class PlanningService {
     if (eventId && !events.length) throw new NotFoundException();
     const views = events.map(({ shifts: rows, ...event }) => {
       const shifts = rows.map(({ positions, ...shift }) => {
-        const roles = positions.map(({ role, tasks, capacity, _count }) => ({
-          ...role, tasks, available: !!shift.startsAt && shift.startsAt > now && _count.placements < capacity,
-        }));
-        return { ...shift, roles, available: roles.some(({ available }) => available) };
+        const roles = positions.map(({ role, tasks, capacity, _count }) => {
+          const availableSeats = shift.startsAt && shift.startsAt > now ? Math.max(0, capacity - _count.placements) : 0;
+          return { ...role, tasks, capacity, availableSeats, available: availableSeats > 0 };
+        });
+        return { ...shift, roles, available: roles.some(({ available }) => available),
+          capacity: roles.reduce((total, role) => total + role.capacity, 0),
+          availableSeats: roles.reduce((total, role) => total + role.availableSeats, 0) };
       });
       return { ...event, shifts, available: shifts.some(({ available }) => available) };
     });
@@ -144,9 +148,12 @@ export class PlanningService {
   async staffEvent(token: string | undefined, eventId: string) {
     return this.withEvent(token, eventId, async (tx, _actor, event) => {
       const locations = await tx.planningLocation.findMany({ where: { eventId }, orderBy: { name: 'asc' } });
-      const coordinators = await tx.planningCoordinator.findMany({
-        where: { eventId }, select: { accountId: true, revokedAt: true }, orderBy: { accountId: 'asc' },
+      const assignments = await tx.planningCoordinator.findMany({
+        where: { eventId }, select: { accountId: true, revokedAt: true,
+          account: { select: { profile: { select: { firstName: true, lastName: true } } } } },
+        orderBy: { accountId: 'asc' },
       });
+      const coordinators = assignments.map(({ account, ...assignment }) => ({ ...assignment, ...(account.profile && { profile: account.profile }) }));
       const shifts = await tx.planningShift.findMany({
         where: { eventId, canceledAt: null }, orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
       });
@@ -154,11 +161,32 @@ export class PlanningService {
 
       const where = { shiftId: { in: shifts.map(({ id }) => id) } };
       const breaks = groupByShift(await tx.planningBreak.findMany({ where, orderBy: { startsAt: 'asc' } }));
-      const positions = groupByShift(await tx.planningPosition.findMany({ where, orderBy: { roleId: 'asc' } }));
-      return { ...event, locations, coordinators, shifts: shifts.map((shift) => ({
-        ...shiftView(shift, breaks.get(shift.id) ?? []),
-        positions: (positions.get(shift.id) ?? []).map(positionView),
-      })) };
+      const now = await nowInDatabase(tx);
+      const positions = groupByShift(await tx.planningPosition.findMany({
+        where, orderBy: { roleId: 'asc' }, include: { role: { select: { name: true } } },
+      }));
+      const usage = await tx.participationPlacement.groupBy({
+        by: ['positionId', 'state'], where: { position: where }, _count: { _all: true },
+      });
+      const offers = await tx.participationPlacement.groupBy({
+        by: ['positionId'], where: { position: where, state: 'OFFERED', expiresAt: { gt: now } }, _count: { _all: true },
+      });
+      const confirmed = new Map(usage.filter(({ state }) => state === 'CONFIRMED').map((row) => [row.positionId, row._count._all]));
+      const reserved = new Map(offers.map((row) => [row.positionId, row._count._all]));
+      const proposed = new Map(usage.filter(({ state }) => state === 'PROPOSED').map((row) => [row.positionId, row._count._all]));
+      const used = new Set(usage.map(({ positionId }) => positionId));
+      const policy = await breakPolicy(tx, event.organizationId);
+      return { ...event, locations, coordinators, shifts: shifts.map((shift) => {
+        const plannedBreaks = breaks.get(shift.id) ?? [];
+        const entries = (positions.get(shift.id) ?? []).map((row) => ({
+          ...positionView(row), roleName: row.role.name, used: used.has(row.id),
+          confirmed: confirmed.get(row.id) ?? 0, reserved: reserved.get(row.id) ?? 0, proposed: proposed.get(row.id) ?? 0,
+          availableSeats: shift.startsAt && shift.startsAt > now
+            ? Math.max(0, row.capacity - (confirmed.get(row.id) ?? 0) - (reserved.get(row.id) ?? 0)) : 0,
+        }));
+        return { ...shiftView(shift, plannedBreaks), positions: entries,
+          issues: this.shiftIssues(shift, plannedBreaks, entries.some(({ capacity }) => capacity > 0), policy, now, !!event.publishedAt) };
+      }) };
     });
   }
 
@@ -195,6 +223,7 @@ export class PlanningService {
       if (event.publishedAt) await this.requirePublishable(tx, updated);
       if (updated.title !== event.title || updated.description !== event.description) {
         await auditPlanning(tx, eventId, actor.id, eventId, 'EVENT_EDITED');
+        await this.configurationChanged(tx, event);
       }
       return updated;
     });
@@ -245,7 +274,7 @@ export class PlanningService {
   }
 
   async saveLocation(token: string | undefined, eventId: string, data: ReturnType<typeof locationInput>, id?: string) {
-    return this.withEvent(token, eventId, async (tx, actor) => {
+    return this.withEvent(token, eventId, async (tx, actor, event) => {
       let location;
       if (id) {
         const current = await tx.planningLocation.findFirst({ where: { id, eventId } });
@@ -256,7 +285,7 @@ export class PlanningService {
           });
           for (const position of positions) {
             if (hasParticipation(await this.participation.counts(tx, position.id))) {
-              throw new ConflictException('Cancel and recreate shifts using the changed location.');
+              throw new ConflictException({ code: 'SHIFT_RECREATE_REQUIRED' });
             }
           }
         }
@@ -265,6 +294,9 @@ export class PlanningService {
         location = await tx.planningLocation.create({ data: { ...data, eventId } });
       }
       await auditPlanning(tx, eventId, actor.id, location.id, id ? 'LOCATION_EDITED' : 'LOCATION_ADDED');
+      if (id && await tx.planningShift.count({ where: { eventId, locationId: id, canceledAt: null } })) {
+        await this.configurationChanged(tx, event);
+      }
       return location;
     });
   }
@@ -287,7 +319,7 @@ export class PlanningService {
         ? await tx.planningBreak.findMany({ where: { shiftId: previous.id } })
         : []);
       if (startsAt && endsAt && !shiftTiming({ startsAt, endsAt, breaks: plannedBreaks }, await breakPolicy(tx, event.organizationId)).valid) {
-        throw new ConflictException('Invalid shift timing or planned break.');
+        throw new ConflictException({ code: 'INVALID_SHIFT' });
       }
       const dateChanged = previous && previous.startsAt && startsAt && localDate(previous.startsAt) !== localDate(startsAt);
       if (previous && this.participation && (
@@ -299,7 +331,7 @@ export class PlanningService {
         });
         for (const position of existingPositions) {
           const counts = await this.participation.counts(tx, position.id);
-          if (hasParticipation(counts)) throw new ConflictException('Cancel and recreate the shift.');
+          if (hasParticipation(counts)) throw new ConflictException({ code: 'SHIFT_RECREATE_REQUIRED' });
         }
       }
       const shift = previous
@@ -319,6 +351,7 @@ export class PlanningService {
       }
       await auditPlanning(tx, eventId, actor.id, shift.id, previous ? 'SHIFT_EDITED' : 'SHIFT_ADDED');
       await this.participation?.eventChanged?.(tx, eventId);
+      await this.configurationChanged(tx, event);
       return shiftView(shift, plannedBreaks);
     });
   }
@@ -338,7 +371,7 @@ export class PlanningService {
       if (previous && data.capacity !== undefined && data.capacity < previous.capacity && this.participation) {
         const counts = await this.participation.counts(tx, previous.id);
         if (data.capacity < counts.confirmed + counts.activeOffers) {
-          throw new ConflictException('Capacity cannot be lower than reserved places.');
+          throw new ConflictException({ code: 'CAPACITY_BELOW_OCCUPANCY' });
         }
       }
       const tasksChanged = previous && data.tasks !== undefined && data.tasks !== previous.tasks;
@@ -360,6 +393,7 @@ export class PlanningService {
       if (!previous || tasksChanged) {
         await auditPlanning(tx, eventId, actor.id, position.id, previous ? 'POSITION_TASKS_EDITED' : 'POSITION_ADDED');
       }
+      if (!previous || tasksChanged || previous.capacity !== position.capacity) await this.configurationChanged(tx, event);
       return positionView(position);
     });
   }
@@ -398,6 +432,83 @@ export class PlanningService {
     });
   }
 
+  async remove(token: string | undefined, eventId: string, target:
+    { locationId: string } | { shiftId: string; roleId?: string } | null) {
+    await this.withEvent(token, eventId, async (tx, actor, event) => {
+      const unavailable = () => { throw new ConflictException({ code: 'PLANNING_HISTORY_EXISTS' }); };
+      if (target && 'locationId' in target) {
+        const where = { id: target.locationId, eventId };
+        if (!await tx.planningLocation.findFirst({ where })) throw new NotFoundException();
+        if (await tx.planningShift.count({ where: { eventId, locationId: target.locationId } })) unavailable();
+        await tx.planningLocation.deleteMany({ where });
+        await auditPlanning(tx, eventId, actor.id, target.locationId, 'LOCATION_REMOVED');
+        return;
+      }
+
+      if (!target && (event.publishedAt || event.messagingEndedAt)) unavailable();
+      const shifts = await tx.planningShift.findMany({
+        where: { eventId, ...(target ? { id: target.shiftId, canceledAt: null } : {}) },
+        select: { id: true, canceledAt: true },
+      });
+      if (target && !shifts.length) throw new NotFoundException();
+      const shiftIds = shifts.map(({ id }) => id);
+      const positions = { shiftId: { in: shiftIds }, ...(target?.roleId && { roleId: target.roleId }) };
+      const rows = await tx.planningPosition.findMany({ where: positions, select: { id: true } });
+      if (target?.roleId && !rows.length) throw new NotFoundException();
+      const positionIds = rows.map(({ id }) => id);
+      if (shifts.some(({ canceledAt }) => canceledAt) || await tx.participationPlacement.count({ where: { positionId: { in: positionIds } } })) unavailable();
+
+      if (!target) {
+        const dependencies = await tx.planningEvent.findUniqueOrThrow({ where: { id: eventId }, select: { attendancePolicy: { select: { eventId: true } }, _count: { select: {
+          participationRequests: true, attendanceDocuments: true, media: true,
+          identityVerificationRequests: true, certificateIssues: true, messageThreads: true, announcements: true,
+        } } } });
+        if (dependencies.attendancePolicy || Object.values(dependencies._count).some(Boolean)) unavailable();
+      }
+      await tx.participationJob.deleteMany({ where: { kind: 'POSITION', targetId: { in: positionIds } } });
+      await tx.planningPosition.deleteMany({ where: positions });
+      if (!target?.roleId) {
+        await tx.planningBreak.deleteMany({ where: { shiftId: { in: shiftIds } } });
+        await tx.planningShift.deleteMany({ where: { id: { in: shiftIds }, eventId } });
+      }
+      if (!target) {
+        await tx.participationJob.deleteMany({ where: { kind: 'EVENT', targetId: eventId } });
+        await tx.planningCoordinator.deleteMany({ where: { eventId } });
+        await tx.planningLocation.deleteMany({ where: { eventId } });
+        await tx.planningEvent.delete({ where: { id: eventId } });
+      } else if (event.publishedAt) {
+        await this.requirePublishable(tx, event);
+        await this.participation?.eventChanged?.(tx, eventId);
+        await this.configurationChanged(tx, event);
+      }
+      await auditPlanning(tx, eventId, actor.id, target?.roleId ? rows[0].id : target?.shiftId ?? eventId,
+        target?.roleId ? 'POSITION_REMOVED' : target ? 'SHIFT_REMOVED' : 'EVENT_DRAFT_REMOVED');
+    });
+  }
+
+  private async configurationChanged(tx: Prisma.TransactionClient, event: PlanningEvent) {
+    if (!event.publishedAt) return;
+    const kind = 'EVENT_CONFIGURATION_CHANGED';
+    await coordinatorNotices(tx, event.id, event.id, kind);
+    const recipients = await tx.participationRequest.findMany({
+      where: { eventId: event.id, closedAt: null }, distinct: ['accountId'], select: { accountId: true },
+    });
+    if (recipients.length) await tx.participationNotice.createMany({
+      data: recipients.map(({ accountId }) => ({ accountId, eventId: event.id, subjectId: event.id, kind })),
+    });
+  }
+
+  private shiftIssues(shift: PlanningShift, breaks: Span[], hasPosition: boolean,
+    policy: Awaited<ReturnType<typeof breakPolicy>>, now: Date, published: boolean) {
+    const { startsAt, endsAt, locationId } = shift;
+    return [
+      ...(!startsAt ? ['SHIFT_START_REQUIRED'] : []), ...(!endsAt ? ['SHIFT_END_REQUIRED'] : []),
+      ...(!locationId ? ['SHIFT_LOCATION_REQUIRED'] : []), ...(!hasPosition ? ['SHIFT_POSITION_REQUIRED'] : []),
+      ...(startsAt && endsAt && (!published || endsAt > now) &&
+        !shiftTiming({ startsAt, endsAt, breaks }, policy).valid ? ['INVALID_SHIFT'] : []),
+    ];
+  }
+
   private requireStaff(actor: IdentityAccount): void {
     if (actor.role === 'VOLUNTEER') throw new ForbiddenException();
   }
@@ -423,27 +534,24 @@ export class PlanningService {
   }
 
   private async requirePublishable(tx: Prisma.TransactionClient, event: PlanningEvent): Promise<void> {
-    if (!event.title?.trim() || !event.description?.trim()) {
-      throw new ConflictException('A title and description are required.');
-    }
-    const shifts = await tx.planningShift.findMany({ where: { eventId: event.id, canceledAt: null } });
-    if (!shifts.length) throw new ConflictException('At least one shift is required.');
-
+    const issues = [
+      ...(!event.title?.trim() ? ['EVENT_TITLE_REQUIRED'] : []),
+      ...(!event.description?.trim() ? ['EVENT_DESCRIPTION_REQUIRED'] : []),
+    ];
+    const shifts = await tx.planningShift.findMany({ where: { eventId: event.id, canceledAt: null }, orderBy: [{ startsAt: 'asc' }, { id: 'asc' }] });
+    if (!shifts.length) issues.push('EVENT_SHIFT_REQUIRED');
     const where = { shiftId: { in: shifts.map(({ id }) => id) } };
-    const breaksByShift = groupByShift(await tx.planningBreak.findMany({ where }));
+    const breaks = groupByShift(await tx.planningBreak.findMany({ where }));
     const openPositions = await tx.planningPosition.findMany({
       where: { ...where, capacity: { gt: 0 } }, select: { shiftId: true },
     });
     const openShifts = new Set(openPositions.map(({ shiftId }) => shiftId));
     const policy = await breakPolicy(tx, event.organizationId);
     const now = new Date();
-    for (const { id, startsAt, endsAt, locationId } of shifts) {
-      const breaks = breaksByShift.get(id) ?? [];
-      const alreadyCompleted = event.publishedAt && endsAt && endsAt <= now;
-      if (!startsAt || !endsAt || !locationId || !openShifts.has(id) ||
-        (!alreadyCompleted && !shiftTiming({ startsAt, endsAt, breaks }, policy).valid)) {
-        throw new ConflictException('Each shift needs valid timing, a location and a position with positive capacity.');
-      }
-    }
+    const shiftIssues = shifts.map((shift) => ({ shiftId: shift.id, issues: this.shiftIssues(
+      shift, breaks.get(shift.id) ?? [], openShifts.has(shift.id), policy, now, !!event.publishedAt,
+    ) })).filter((shift) => shift.issues.length);
+    if (issues.length || shiftIssues.length) throw new ConflictException({ code: 'EVENT_INCOMPLETE', issues, shiftIssues });
+
   }
 }

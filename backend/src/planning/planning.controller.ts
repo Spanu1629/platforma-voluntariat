@@ -44,11 +44,13 @@ const publicEvent = bodySchema({
   id, title: string, description: string, shifts: { type: 'array', items: publicShift },
 }, ['id', 'title', 'description', 'shifts']);
 
-const catalogRole = bodySchema({ ...publicRole.properties, tasks: nullableString, available: { type: 'boolean' } },
-  [...publicRole.required!, 'tasks', 'available']);
+const seats = { type: 'integer', minimum: 0 } as const;
+const capacity = { capacity: seats, availableSeats: seats };
+const catalogRole = bodySchema({ ...capacity, ...publicRole.properties, tasks: nullableString, available: { type: 'boolean' } },
+  [...publicRole.required!, 'tasks', 'available', 'capacity', 'availableSeats']);
 const catalogShift = bodySchema({
-  ...publicShift.properties, available: { type: 'boolean' }, roles: arrayOf(catalogRole),
-}, [...publicShift.required!, 'available']);
+  ...publicShift.properties, ...capacity, available: { type: 'boolean' }, roles: arrayOf(catalogRole),
+}, [...publicShift.required!, 'available', 'capacity', 'availableSeats']);
 const catalogEvent = bodySchema({
   ...publicEvent.properties, shifts: arrayOf(catalogShift), available: { type: 'boolean' }, demonstration: { type: 'boolean' },
 }, [...publicEvent.required!, 'available', 'demonstration']);
@@ -68,11 +70,15 @@ const staffShift = bodySchema({
   id, eventId: id, locationId: { ...id, nullable: true }, startsAt: nullableDateTime, endsAt: nullableDateTime,
   breaks: arrayOf(bodySchema(times, ['startsAt', 'endsAt'])),
 }, ['id', 'eventId', 'locationId', 'startsAt', 'endsAt', 'breaks']);
+const plannedPosition = bodySchema({ ...position.properties, roleName: string, used: { type: 'boolean' },
+  confirmed: seats, reserved: seats, proposed: seats, availableSeats: seats },
+[...position.required!, 'roleName', 'used', 'confirmed', 'reserved', 'proposed', 'availableSeats']);
+const personName = bodySchema({ firstName: nullableString, lastName: nullableString }, ['firstName', 'lastName']);
 const detailedEvent = bodySchema({
   ...staffEvent.properties,
   locations: arrayOf(staffLocation),
-  coordinators: arrayOf(bodySchema({ accountId: id, revokedAt: nullableDateTime }, ['accountId', 'revokedAt'])),
-  shifts: arrayOf(bodySchema({ ...staffShift.properties, positions: arrayOf(position) }, [...staffShift.required!, 'positions'])),
+  coordinators: arrayOf(bodySchema({ accountId: id, revokedAt: nullableDateTime, profile: personName }, ['accountId', 'revokedAt'])),
+  shifts: arrayOf(bodySchema({ ...staffShift.properties, positions: arrayOf(plannedPosition), issues: arrayOf(string) }, [...staffShift.required!, 'positions', 'issues'])),
 }, [...staffEvent.required!, 'locations', 'coordinators', 'shifts']);
 const staffRole = bodySchema({
   ...publicRole.properties, organizationId: string, minimumAge: { type: 'integer' },
@@ -172,6 +178,35 @@ export class PlanningController {
   @ApiBody({ schema: eventBody })
   edit(@Req() request: Request, @Param('eventId') eventId: string, @Body() body: unknown) {
     return this.planning.editEvent(session(request), accountId(eventId), eventInput(body));
+  }
+
+  @Delete('events/:eventId')
+  @HttpCode(204)
+  @Session('Remove an unused event draft.', 204, true)
+  removeEvent(@Req() request: Request, @Param('eventId') eventId: string) {
+    return this.planning.remove(session(request), accountId(eventId), null);
+  }
+
+  @Delete('events/:eventId/locations/:locationId')
+  @HttpCode(204)
+  @Session('Remove an unused location.', 204, true)
+  removeLocation(@Req() request: Request, @Param('eventId') eventId: string, @Param('locationId') locationId: string) {
+    return this.planning.remove(session(request), accountId(eventId), { locationId: accountId(locationId) });
+  }
+
+  @Delete('events/:eventId/shifts/:shiftId')
+  @HttpCode(204)
+  @Session('Remove an unused shift.', 204, true)
+  removeShift(@Req() request: Request, @Param('eventId') eventId: string, @Param('shiftId') shiftId: string) {
+    return this.planning.remove(session(request), accountId(eventId), { shiftId: accountId(shiftId) });
+  }
+
+  @Delete('events/:eventId/shifts/:shiftId/positions/:roleId')
+  @HttpCode(204)
+  @Session('Remove an unused shift position.', 204, true)
+  removePosition(@Req() request: Request, @Param('eventId') eventId: string,
+    @Param('shiftId') shiftId: string, @Param('roleId') roleId: string) {
+    return this.planning.remove(session(request), accountId(eventId), { shiftId: accountId(shiftId), roleId });
   }
 
   @Post('events/:eventId/publish')

@@ -498,6 +498,8 @@ model ParticipationJob {
 
 model ParticipationNotice {
   id BigInt @id @default(autoincrement())
+  inboxId String @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  readAt DateTime? @db.Timestamptz(3)
   accountId String @db.Uuid
   eventId String @db.Uuid
   subjectId String @db.Uuid

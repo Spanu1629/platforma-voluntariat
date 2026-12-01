@@ -131,8 +131,14 @@ export class MessagingController {
     return this.announcements.publish(session(req), announcementInput(body));
   }
 
+  @Get('unread')
+  @ApiOperation({ summary: 'Check for unread conversations or notifications for the current account.' })
+  unread(@Req() req: Request) {
+    return this.changes.unread(session(req));
+  }
+
   @Get('inbox')
-  @ApiOperation({ summary: 'List the caller’s private announcement and account approval notifications.' })
+  @ApiOperation({ summary: 'List the caller’s private announcement, account approval and operational notifications.' })
   @ApiQuery({ name: 'after', required: false, schema: identifier })
   @ApiQuery({ name: 'limit', required: false, schema: { type: 'integer', minimum: 1, maximum: 50 } })
   inbox(@Req() req: Request, @Query('after') after: unknown, @Query('limit') limit: unknown) {

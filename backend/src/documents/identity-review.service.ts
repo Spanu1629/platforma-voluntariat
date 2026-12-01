@@ -3,7 +3,7 @@ import { flagActiveAttendance } from '../attendance/attendance-store';
 import type { IdentityVerificationRequest, IdentityRole, IdentityVerificationResult, Prisma } from '../generated/prisma/client';
 import { IdentityService } from '../identity/identity.service';
 import { accountActive, audit } from '../identity/identity-store';
-import { requireCoordinator } from '../participation/participation-store';
+import { notice, requireCoordinator } from '../participation/participation-store';
 import { PrismaService } from '../prisma.service';
 import { documentScope, requireDocumentRole } from './documents-access';
 
@@ -11,7 +11,9 @@ function view(row: IdentityVerificationRequest) {
   return { id: row.id, eventId: row.eventId, accountId: row.accountId, coordinatorId: row.coordinatorId, profileRevision: row.profileRevision, requestedAt: row.requestedAt };
 }
 
-function verificationParticipation(eventId: string): Prisma.ParticipationRequestWhereInput {
+const displayName = { firstName: true, lastName: true } as const;
+
+function verificationParticipation(eventId?: string): Prisma.ParticipationRequestWhereInput {
   return { eventId, OR: [
     { closedAt: null },
     { placements: { some: { timesheet: { is: { OR: [
@@ -52,6 +54,11 @@ export class IdentityReviewService {
         eventId, accountId: actor.id, profileRevision: profile.identityRevision, requestedAt: now,
       } });
       await audit(tx, actor.id, actor.id, 'PHYSICAL_IDENTITY_REQUESTED', now);
+      const administrators = await tx.identityAccount.findMany({
+        where: { organizationId: actor.organizationId, role: 'ADMIN', disabledAt: null, closedAt: null,
+          activatedAt: { not: null }, emailVerifiedAt: { not: null } }, select: { id: true },
+      });
+      for (const { id } of administrators) await notice(tx, id, eventId, row.id, 'IDENTITY_REVIEW_REQUESTED');
       return view(row);
     });
   }
@@ -62,13 +69,21 @@ export class IdentityReviewService {
       requireDocumentRole(actor.role, 'VOLUNTEER');
       const result = await tx.volunteerIdentityVerification.findUnique({ where: { accountId: actor.id } });
       const request = await tx.identityVerificationRequest.findUnique({ where: { accountId: actor.id } });
-      const pending = request && await tx.participationRequest.findFirst({
-        where: { ...verificationParticipation(request.eventId), accountId: actor.id }, select: { id: true },
+      const profile = await tx.identityProfile.findUnique({ where: { accountId: actor.id } });
+      const eligibleEvents = await tx.participationRequest.findMany({
+        where: { ...verificationParticipation(), accountId: actor.id },
+        distinct: ['eventId'], select: { event: { select: { id: true, title: true } } },
+        orderBy: { createdAt: 'desc' },
       });
+      const currentRequest = request?.profileRevision === profile?.identityRevision &&
+        eligibleEvents.some(({ event }) => event.id === request?.eventId) ? request : null;
+      const verified = !!result?.physical && result.result === 'VERIFIED' && !result.invalidatedAt;
       return {
         result: result && (!result.physical || result.invalidatedAt) ? 'INVALIDATED' : result?.result ?? null,
         verifiedAt: result?.verifiedAt ?? null, verifierId: result?.verifierId ?? null,
-        pending: pending && request ? view(request) : null,
+        pending: currentRequest ? view(currentRequest) : null,
+        eligibleEvents: eligibleEvents.map(({ event }) => event),
+        canRequest: !currentRequest && (!verified || result.locality !== profile?.locality),
       };
     });
   }
@@ -83,8 +98,9 @@ export class IdentityReviewService {
           ...(actor.role === 'COORDINATOR' ? { coordinatorId: actor.id } : {}),
         },
         orderBy: { requestedAt: 'asc' },
+        include: { account: { select: { profile: { select: displayName } } } },
       });
-      return rows.map(view);
+      return rows.map((row) => ({ ...view(row), volunteer: row.account.profile }));
     });
   }
 
@@ -98,6 +114,9 @@ export class IdentityReviewService {
       if (row.coordinatorId === coordinatorId) return view(row);
       const updated = await tx.identityVerificationRequest.update({ where: { id }, data: { coordinatorId } });
       await audit(tx, actorId, row.accountId, coordinatorId ? 'PHYSICAL_IDENTITY_ASSIGNED' : 'PHYSICAL_IDENTITY_UNASSIGNED', now);
+      if (row.coordinatorId) await notice(tx, row.coordinatorId, row.eventId, row.id, 'IDENTITY_REVIEW_UNASSIGNED');
+      if (coordinatorId) await notice(tx, coordinatorId, row.eventId, row.id, 'IDENTITY_REVIEW_ASSIGNED');
+      await notice(tx, row.accountId, row.eventId, row.id, coordinatorId ? 'IDENTITY_REVIEW_ASSIGNED' : 'IDENTITY_REVIEW_UNASSIGNED');
       return view(updated);
     });
   }
@@ -119,6 +138,13 @@ export class IdentityReviewService {
           ${decision}::"IdentityVerificationResult") AS recorded
       `;
       if (!recorded) throw new ConflictException('The verification request is no longer current.');
+      await notice(tx, row.accountId, row.eventId, id, 'IDENTITY_REVIEW_' + decision);
+      const administrators = await tx.identityAccount.findMany({
+        where: { organizationId: (await tx.planningEvent.findUniqueOrThrow({ where: { id: row.eventId } })).organizationId,
+          role: 'ADMIN', disabledAt: null, closedAt: null, activatedAt: { not: null }, emailVerifiedAt: { not: null } },
+        select: { id: true },
+      });
+      for (const admin of administrators) await notice(tx, admin.id, row.eventId, id, 'IDENTITY_REVIEW_COMPLETED');
       if (decision === 'REJECTED') await flagActiveAttendance(tx, { accountId: row.accountId }, () => true);
     });
   }
