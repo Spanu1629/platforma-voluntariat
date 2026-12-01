@@ -1,4 +1,4 @@
-# Operarea mediului sintetic VolunTrack
+# Operarea VolunTrack
 
 1. Verifică în AWS Settings regiunea Stockholm, Free Plan, soldul și data expirării. Autentifică profilul local în browser. Pentru configurarea inițială a celor două medii rulează `bash deploy/aws/provision.sh` cu AWS CLI pe acel profil. După dezafectarea staging, pregătește hostul existent prin pasul 3. Scriptul de provisionare inițială setează `WithStaging=yes`. Comanda verifică bugetul și folosește exclusiv regiunea și stackul aprobate.
 2. În Cloudflare folosește bucketurile R2 private Standard cu jurisdicție UE. Stochează chei limitate la bucket și chei Resend de trimitere separate în Parameter Store Standard, sub căile descrise mai jos. Introdu credențialele direct în consola furnizorului ori Parameter Store. Parolele bazei și secretele de sesiune se generează cu scriptul de pregătire.
@@ -30,9 +30,25 @@ sudo bash -c '
 
 Inițializarea se face o singură dată pe mediu. După autentificare, verifică fluxurile cu conturi de test pentru coordonator și voluntar și păstrează adresele și parolele în afara dovezilor.
 
-## Testarea personală în staging
+## Primary și retragerea staging
 
-1. Deschide [VolunTrack Staging](https://staging.voluntrack.dev) și autentifică-te în Cloudflare Access cu adresa permisă. Folosește aceeași politică pe calculator și pe telefon.
+Primary rulează la [voluntrack.dev](https://voluntrack.dev) sub Cloudflare
+Access și folosește baza RDS proprie. Cheile, backupurile și bucketul R2
+rămân în namespace-ul Primary. Pentru actualizarea hostului folosește
+`deploy/aws/prepare-host.sh` cu un commit verificat. Scriptul descoperă
+mediile din outputurile stackului. Verifică API-ul, containerul, timerul
+de backup și ruta Access după orice schimbare.
+
+Staging este documentat mai jos ca evidență istorică. Starea CloudFormation
+este `WithStaging=no`. Hostul comun și resursele Primary rămân active.
+Pentru o probă PITR folosește o instanță privată, cu alt nume, fără
+aplicație conectată, în subnetul RDS aprobat. Verifică migrările și
+datele așteptate, aplică jurnalul și izolează livrările. Șterge clona
+după validare și consemnează RPO și RTO. [Rezultatele testelor](acceptance.md#primary--1-decembrie-2026)
+
+## Testarea personală din runda staging
+
+1. În runda staging deschideam `staging.voluntrack.dev` și autentifică-te în Cloudflare Access cu adresa permisă. Folosește aceeași politică pe calculator și pe telefon.
 2. În AWS Parameter Store, deschide `/voluntrack-demo/staging/personal-test` și afișează valoarea decriptată. Câmpurile `coordinator` și `volunteer` conțin conturile sintetice. Deschide „Prezență sintetică de staging” ca responsabil de tură pe calculator. Într-o sesiune separată pe telefon, intră ca voluntar în „Programul meu”, pornește camera, scanează codul și înregistrează prezența. Confirmă a doua parte a probei din ecranul coordonatorului. Folosește intervalul activ comunicat la pregătirea datelor.
 3. Pentru Resend, înregistrează un voluntar cu o adresă de test pe care o controlezi și urmează linkul din mesajul expediat de `noreply@mail.voluntrack.dev`. Din contul de administrator, trimite și invitația de coordonator către o adresă de test distinctă și verifică activarea din inbox.
 4. Cu administratorul verifică statisticile și administrarea imaginilor. Imaginea încărcată ca ciornă devine disponibilă prin aplicație după publicare și dispare după ștergere. Folosește doar imagini și profiluri sintetice, iar pentru documente urmărește marcajul „DEMONSTRAȚIE”. Revocă accesul conturilor sintetice și elimină parametrul temporar după încheierea verificărilor.
@@ -47,7 +63,7 @@ La dezafectare oprește rutele și timerele, revocă accesul și verifică inven
 
 ## Runda de retestare Staging
 
-Evenimentul „Atelier comunitar · demonstrație Staging” este separat de „Trenulețul Moșului” și de evenimentele primei runde. Folosește [Staging](https://staging.voluntrack.dev) prin Cloudflare Access. Pentru rolurile simultane deschide profiluri separate de browser. Pe telefon, autorizează camera în browser după autentificarea prin Access. Administratorul titular își folosește contul inițial.
+Evenimentul „Atelier comunitar · demonstrație Staging” este separat de „Trenulețul Moșului” și de evenimentele primei runde. Runda a folosit hostname-ul `staging.voluntrack.dev` prin Cloudflare Access. Pentru rolurile simultane deschide profiluri separate de browser. Pe telefon, autorizează camera în browser după autentificarea prin Access. Administratorul titular își folosește contul inițial.
 
 Scriptul operatorului creează un parametru SecureString Standard `/voluntrack-demo/staging/demo-tests/<rundă>` pentru `organizer`, `coordinator`, `scanner`, `longShift`, `history`, `applicant`, `unverified`, `pending` și `occupied`. Fiecare intrare conține `email` și `password` și folosește o adresă din `example.invalid` și o parolă aleatorie distinctă. Titularul accesează valorile direct în SSM. Pentru o rundă nouă alege un identificator distinct, cu maximum 32 de litere mici, cifre și cratime, și pornește pregătirea cu puțin înainte de testul mobil.
 
@@ -98,7 +114,7 @@ dezafectării se stabilește separat.
 
 ### Retestare după rollout
 
-Staging rulează `1dc517a`. Runda sintetică `retest-1201b` și probele
+Staging a rulat ultima dată cu `1dc517a`. Runda sintetică `retest-1201b` și probele
 distincte pentru concurență și expirare sunt consemnate în raport. Copia
 de după migrare a fost restaurată într-un PostgreSQL izolat. Titularul a
 acceptat staging și a aprobat promovarea în Primary.
