@@ -172,7 +172,15 @@ pentru PITR și acceptare sunt în runbook. [Runbook](runbook.md)
   și izolarea trimiterilor. RDS are deja o zi de retenție a backupurilor
   automate. Proba nativă urmează după validare și eliberarea slotului de
   staging.
-- Acceptarea autentificată prin ruta publică depinde de inițializarea
-  administratorului Primary de către titular. Conturile și datele sintetice
-  au rămas în staging. Evenimentul demonstrativ, invitațiile și accesul
-  participanților au etape proprii.
+- Titularul a inițializat administratorul Primary. În sesiunea sa Edge,
+  prin Cloudflare Access și HTTPS public, au trecut redirectul de după
+  login, gestionarea evenimentelor, utilizatorii, administrarea,
+  notificările, profilul, conexiunea SSE, politica `no-store` pentru
+  profil și blocarea programului rezervat voluntarilor. Catalogul rămâne
+  gol. Conturile și datele sintetice aparțin stagingului. Evenimentul
+  demonstrativ, invitațiile și accesul participanților au etape proprii.
+- Ambele servere DNS autoritative, Cloudflare și Google au răspuns
+  pentru apex. Din AWS Stockholm, DNS normal și HTTPS au ajuns la
+  Cloudflare Access. Pentru cache-ul negativ al rețelei locale a fost
+  folosit temporar rezolvatorul securizat Cloudflare în profilul Edge
+  dedicat.

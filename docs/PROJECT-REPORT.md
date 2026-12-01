@@ -50,8 +50,8 @@ Primary a preluat digesturile reviziei `1dc517a`, cu PostgreSQL propriu,
 13 migrări, bucket R2 separat și tunel dedicat la `voluntrack.dev`.
 Verificările de origine, DNS, TLS, Cloudflare Access, PostgreSQL, R2,
 Resend și restaurare S3 sunt în registrul de acceptare. Verificarea
-autentificată cu administratorul Primary precedă închiderea staging și
-proba de restaurare nativă. [Acceptarea Primary](deployment/acceptance.md#primary--1-decembrie-2026)
+autentificată cu administratorul Primary a trecut prin ruta publică
+înainte de închiderea staging și de proba de restaurare nativă. [Acceptarea Primary](deployment/acceptance.md#primary--1-decembrie-2026)
 
 ## Condiții pentru activarea cu date reale
 
