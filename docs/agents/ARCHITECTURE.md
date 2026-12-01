@@ -5,7 +5,7 @@
 ```mermaid
 flowchart LR
   Browser["React browser"]
-  Access["Cloudflare DNS and Access"]
+  CF["Cloudflare DNS and edge protection"]
   Tunnel["Cloudflare Tunnel"]
   Edge["Caddy and Vite assets"]
   API["NestJS REST, SSE and workers"]
@@ -13,7 +13,7 @@ flowchart LR
   Bucket[("Cloudflare R2 EU")]
   Backup[("Private encrypted S3")]
   Mail["Resend"]
-  Browser -->|HTTPS| Access --> Tunnel -->|Verified TLS| Edge
+  Browser -->|HTTPS| CF --> Tunnel -->|Verified TLS| Edge
   Edge -->|/api| API
   API -->|Verified TLS| DB
   API --> Bucket
@@ -21,8 +21,9 @@ flowchart LR
   DB -->|Logical backup and erasure journal| Backup
 ```
 
-Caddy and NestJS run in separate containers on EC2 in Stockholm. Cloudflare
-Access restricts the presentation deployment. The API uses the same browser
+Caddy and NestJS run in separate containers on EC2 in Stockholm. The
+public hostname uses Cloudflare Tunnel and edge rate limiting. VolunTrack
+accounts authenticate directly with the application. The API uses the same browser
 origin as the frontend. Caddy strips the `/api` prefix and blocks OpenAPI
 at the public edge. The backend serves the OpenAPI JSON from
 `GET /openapi.json` on the local or operator-only endpoint. Controller

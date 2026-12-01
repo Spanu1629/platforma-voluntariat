@@ -1,8 +1,8 @@
 # Fișa de predare P16 · VolunTrack
 
 **Proiect** — VolunTrack este o aplicație web pentru gestionarea voluntarilor
-și evenimentelor unei asociații. Revizia de aplicație `1dc517a` este instalată
-în Primary. Evaluatorul intră prin Cloudflare Access cu o adresă autorizată.
+și evenimentelor unei asociații. Revizia de aplicație `cbf0d24` este instalată
+în Primary. Evaluatorul poate deschide catalogul și evenimentul fără cont.
 [Aplicația live](https://voluntrack.dev) · [Raportul proiectului](docs/PROJECT-REPORT.md)
 
 | Criteriu | Dovadă |

@@ -32,12 +32,13 @@ Inițializarea se face o singură dată pe mediu. După autentificare, verifică
 
 ## Primary și retragerea staging
 
-Primary rulează la [voluntrack.dev](https://voluntrack.dev) sub Cloudflare
-Access și folosește baza RDS proprie. Cheile, backupurile și bucketul R2
+Primary rulează la [voluntrack.dev](https://voluntrack.dev) prin Cloudflare
+Tunnel și folosește baza RDS proprie. Catalogul este public, iar aplicația
+protejează zonele de cont și personal. Cheile, backupurile și bucketul R2
 rămân în namespace-ul Primary. Pentru actualizarea hostului folosește
 `deploy/aws/prepare-host.sh` cu un commit verificat. Scriptul descoperă
 mediile din outputurile stackului. Verifică API-ul, containerul, timerul
-de backup și ruta Access după orice schimbare.
+de backup și HTTPS cu o sesiune nouă după orice schimbare.
 
 Staging este documentat mai jos ca evidență istorică. Starea CloudFormation
 este `WithStaging=no`. Hostul comun și resursele Primary rămân active.

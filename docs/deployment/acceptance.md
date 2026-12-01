@@ -233,3 +233,20 @@ găsit cele 13 migrări aplicate. În browser am confirmat versiunea
 `2026-12-01.1` și mențiunea Stockholm în română și engleză.
 Cloudflare a afișat regula de limitare la edge activă. Evenimentul
 publicat și organizatorul atribuit au rămas în baza Primary.
+
+
+### Accesul public pentru pilot
+
+După consemnarea încadrării pilotului la art. 35, am retras aplicația
+Cloudflare Access pentru `voluntrack.dev`. DNS, Tunnel, HTTPS și
+limitarea la edge au rămas active. Dintr-un browser fără sesiune am
+deschis evenimentul, autentificarea și formularul de înregistrare direct.
+Paginile de personal redirecționează la autentificarea VolunTrack.
+API-urile private au returnat 401, OpenAPI a returnat 404, iar cererea
+fără CSRF a primit 403. Răspunsul privat include `no-store`.
+
+Formularul de înscriere a returnat HTTP 202 pentru aliasul deja înregistrat
+al organizatorului. Proba confirmă traseul public, afișarea informării și
+răspunsul fără enumerarea conturilor. Contul și atribuirea au rămas
+aceleași. Înregistrarea și activarea unui cont nou fac parte din pilot.
+[Încadrarea DPIA](../privacy/GDPR.md#încadrarea-necesității-dpia-pentru-pilotul-p16)
