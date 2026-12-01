@@ -59,4 +59,9 @@ Pregătirea tehnică a Primary precedă pilotul. Condițiile documentate
 pentru contracte, minori, protecția datelor, transferuri și emiterea
 oficială se validează cu asociația înaintea activării pentru utilizatori
 reali. Evenimentul demonstrativ și invitațiile au o etapă separată.
+Criteriul P16 de pilot rămâne deschis. El cere minimum 15 colegi
+participanți, o probă de verificare la locație care lasă o scanare la
+distanță nevalidată și un raport agregat anonim cu rezultate și
+feedback. Dovezile din staging acoperă scenariile tehnice cu date
+sintetice. [Fișa proiectului](agents/PROJECT-BRIEF.md#istoric-pilot-și-acceptare)
 [Criteriile GDPR](privacy/GDPR.md#verificări-obligatorii-înainte-de-activarea-cu-date-reale)

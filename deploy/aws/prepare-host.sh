@@ -18,7 +18,14 @@ revision="$(git rev-parse --verify "${1:?Supply the checked release commit.}^{co
 host="$(output HostInstance)"
 bucket="$(output ErasureStorage)"
 [[ "$host" =~ ^i-[a-f0-9]+$ && "$bucket" =~ ^[a-z0-9-]+$ ]]
-for entry in primary-host:PrimaryHostname staging-host:StagingHostname erasure-bucket:ErasureStorage alerts-topic:AlertsTopic; do
+scopes=(primary)
+entries=(primary-host:PrimaryHostname erasure-bucket:ErasureStorage alerts-topic:AlertsTopic)
+staging_host="$(output StagingHostname)"
+if [[ -n "$staging_host" && "$staging_host" != None ]]; then
+  scopes+=(staging)
+  entries+=(staging-host:StagingHostname)
+fi
+for entry in "${entries[@]}"; do
   parameter="${entry%%:*}"
   value="$(output "${entry#*:}")"
   [[ -n "$value" && "$value" != None ]]
@@ -26,11 +33,11 @@ for entry in primary-host:PrimaryHostname staging-host:StagingHostname erasure-b
     --value "$value" --overwrite >/dev/null
 done
 
-python3 - "$aws_cli" "$stack" <<'PY'
+python3 - "$aws_cli" "$stack" "${scopes[@]}" <<'PY'
 import json, os, secrets, subprocess, sys
-cli, stack = sys.argv[1:]
+cli, stack, *scopes = sys.argv[1:]
 base = [cli, "--region", "eu-north-1", "--no-cli-pager", "ssm"]
-for scope in ("staging", "primary"):
+for scope in scopes:
     for key in ("database", "migrator", "quota", "backup", "identity"):
         name = f"/{stack}/{scope}/{key}"
         prior = subprocess.run([*base, "get-parameter", "--name", name, "--query", "Parameter.Type", "--output", "text"], capture_output=True)
@@ -57,9 +64,9 @@ git archive --format=tar.gz "$revision" deploy > "$archive"
 digest="$(sha256sum "$archive" | cut -d' ' -f1)"
 uri="s3://$bucket/release/$revision.tar.gz"
 aws_cmd s3 cp "$archive" "$uri" --sse AES256 --only-show-errors
-commands="$(python3 - "$uri" "$digest" <<'PY'
+commands="$(python3 - "$uri" "$digest" "${scopes[@]}" <<'PY'
 import json, shlex, sys
-uri, digest = map(shlex.quote, sys.argv[1:])
+uri, digest, *scopes = map(shlex.quote, sys.argv[1:])
 commands = [
     "set -eu",
     "umask 077",
@@ -70,7 +77,7 @@ commands = [
     "install -d -m 0750 /opt/voluntrack",
     "tar --no-same-owner -xzf \"$archive\" -C /opt/voluntrack",
     "bash /opt/voluntrack/deploy/scripts/install-tools.sh",
-    "bash /opt/voluntrack/deploy/scripts/prepare-rds.sh",
+    "bash /opt/voluntrack/deploy/scripts/prepare-rds.sh " + " ".join(scopes),
 ]
 print(json.dumps({"commands": commands, "executionTimeout": ["360"]}))
 PY
