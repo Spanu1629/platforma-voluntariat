@@ -4,14 +4,26 @@ umask 077
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 source scripts/host-settings.sh
+automatic=false
+if [[ "${1:-}" == --automatic ]]; then automatic=true; shift; fi
 provider="${1:?Select r2 or resend.}"
 case "$provider" in
-  r2) [[ $# == 4 ]] || exit 2; measures=(r2_storage r2_write r2_read); lock=1 ;;
-  resend) [[ $# == 3 ]] || exit 2; measures=(resend_daily resend_monthly); lock=2 ;;
+  r2) measures=(r2_storage r2_write r2_read); lock=1 ;;
+  resend) measures=(resend_daily resend_monthly); lock=2 ;;
   *) exit 2 ;;
 esac
 shift
-for usage in "$@"; do [[ "$usage" =~ ^[0-9]{1,14}$ ]] || exit 2; done
+count="${#measures[@]}"
+if $automatic; then
+  [[ $# == $((count * 2)) ]] || exit 2
+else
+  [[ $# == "$count" ]] || exit 2
+fi
+values=("${@:1:count}")
+shift "$count"
+expected=("$@")
+for usage in "${values[@]}"; do [[ "$usage" =~ ^[0-9]{1,14}$ ]] || exit 2; done
+for usage in "${expected[@]}"; do [[ "$usage" == - || "$usage" =~ ^[0-9]{1,14}$ ]] || exit 2; done
 
 prepare_trust
 export PGHOST PGPASSWORD PGUSER=voluntrack_bootstrap PGDATABASE=voluntrack_quota
@@ -24,9 +36,16 @@ PGPASSWORD="$(read_parameter bootstrap/primary)"
 {
   printf 'BEGIN;\nSELECT pg_advisory_xact_lock(19820924, %d);\n' "$lock"
   for index in "${!measures[@]}"; do
-    printf "UPDATE provider_quota.limits SET external_reserve = %s WHERE meter = '%s';\n" \
-      "$1" "${measures[$index]}"
-    shift
+    meter="${measures[$index]}"
+    value="${values[$index]}"
+    if $automatic; then
+      prior="${expected[$index]}"
+      [[ "$prior" != - ]] || prior=NULL
+      printf 'DO $guard$ BEGIN '
+      printf "IF NOT EXISTS (SELECT 1 FROM provider_quota.limits WHERE meter = '%s' AND (external_reserve <= %s OR external_reserve = %s)) THEN " "$meter" "$value" "$prior"
+      printf "RAISE EXCEPTION 'Automatic quota observation conflicts with the current reserve'; END IF; END; \$guard\$;\n"
+    fi
+    printf "UPDATE provider_quota.limits SET external_reserve = %s WHERE meter = '%s';\n" "$value" "$meter"
   done
   printf "INSERT INTO provider_quota.checks VALUES ('%s', clock_timestamp() + interval '24 hours') " "$provider"
   printf 'ON CONFLICT (provider) DO UPDATE SET verified_through = excluded.verified_through;\n'

@@ -27,6 +27,7 @@
 - PATTERN-019 · Surse vizuale comune pentru machete și aplicație · candidate
 - PATTERN-020 · Rezervarea cotelor partajate înaintea apelului la furnizor · candidate
 - PATTERN-021 · Runde demonstrative ancorate în ceasul PostgreSQL · candidate
+- PATTERN-022 · Marcaj persistent după publicarea unui memento operațional · candidate
 
 ---
 
@@ -134,3 +135,9 @@
 - **Status:** candidate
 - **How:** Calculează ferestrele după ceasul bazei, publică programul printr-o tranzacție, identifică runda din chei deterministe și păstrează intervalele existente la reluare. Începe o rundă nouă când expiră fereastra. Izolează credențialele sintetice în secretele mediului.
 - **Example:** [Generatorul de Staging](../../deploy/scripts/staging-demo.cjs) și [testul ferestrelor](../../deploy/scripts/staging-demo.test.cjs).
+
+
+## PATTERN-022 · Marcaj persistent după publicarea unui memento operațional
+- **Status:** candidate
+- **How:** Grupează mementourile într-un singur mesaj și măsoară intervalul de la ultima publicare acceptată. Salvează marcajul atomic în directorul persistent al serviciului. Lasă calea alertelor critice independentă și verifică eșecul publicării, restartul și schimbarea conținutului.
+- **Example:** [Monitorizarea cotelor](../../deploy/scripts/monitor.sh) și [probele locale](../../deploy/scripts/quota-monitor.test.py).

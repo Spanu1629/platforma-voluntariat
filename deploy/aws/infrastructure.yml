@@ -221,6 +221,14 @@ Resources:
               - Effect: Allow
                 Action: [ssm:GetParameter, ssm:GetParameters]
                 Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AWS::StackName}/*'
+              - Effect: Deny
+                Action: [ssm:GetParameter, ssm:GetParameters, ssm:GetParameterHistory]
+                Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AWS::StackName}/monitor/*'
+              - Effect: Deny
+                Action: ssm:GetParametersByPath
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AWS::StackName}'
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AWS::StackName}/monitor*'
               - Effect: Allow
                 Action: [s3:PutObject, s3:GetObject]
                 Resource: !Sub '${ErasureBucket.Arn}/erasure/*'
@@ -239,6 +247,47 @@ Resources:
               - Effect: Allow
                 Action: [logs:CreateLogStream, logs:PutLogEvents]
                 Resource: !Sub '${RuntimeLogs.Arn}'
+  QuotaMonitorRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { AWS: !GetAtt HostRole.Arn }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ReadVolunTrackMonitoringCredentials
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AWS::StackName}/monitor/cloudflare-analytics'
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AWS::StackName}/monitor/resend-usage'
+              - Effect: Allow
+                Action: kms:Decrypt
+                Resource: !Sub 'arn:${AWS::Partition}:kms:${AWS::Region}:${AWS::AccountId}:key/*'
+                Condition:
+                  StringEquals:
+                    'kms:ViaService': !Sub 'ssm.${AWS::Region}.${AWS::URLSuffix}'
+                    'kms:EncryptionContext:PARAMETER_ARN':
+                      - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AWS::StackName}/monitor/cloudflare-analytics'
+                      - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AWS::StackName}/monitor/resend-usage'
+                  'ForAnyValue:StringEquals':
+                    'kms:ResourceAliases': alias/aws/ssm
+  AssumeQuotaMonitorRole:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: AssumeVolunTrackQuotaMonitor
+      Roles: [!Ref HostRole]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRole
+            Resource: !GetAtt QuotaMonitorRole.Arn
   HostProfile:
     Type: AWS::IAM::InstanceProfile
     Properties:
@@ -328,3 +377,5 @@ Outputs:
     Value: !Ref ErasureBucket
   AlertsTopic:
     Value: !Ref Alerts
+  QuotaMonitorRoleArn:
+    Value: !GetAtt QuotaMonitorRole.Arn

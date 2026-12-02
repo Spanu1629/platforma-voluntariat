@@ -1,0 +1,16 @@
+[Unit]
+Description=Read VolunTrack %i provider quota
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/voluntrack/provider-quota-monitor.conf
+StateDirectory=voluntrack-provider-collect-%i
+StateDirectoryMode=0700
+WorkingDirectory=/opt/voluntrack/deploy
+ExecStart=/usr/bin/python3 -B /opt/voluntrack/deploy/scripts/provider-collect.py %i
+TimeoutStartSec=150s
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=true

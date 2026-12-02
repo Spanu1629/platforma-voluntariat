@@ -44,6 +44,8 @@ jobs:
       - run: npm ci && npm run build
         working-directory: backend
       - run: bash backend/test/run-provider-quota.sh
+      - run: python3 -B deploy/scripts/quota-monitor.test.py
+      - run: bash deploy/scripts/test-provider-check.sh
       - run: python3 docs/agents/tools/ledger-lint.py
       - name: Verify Caddy HTTPS routing
         run: bash deploy/scripts/test-edge-routing.sh
