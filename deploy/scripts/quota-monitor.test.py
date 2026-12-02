@@ -191,6 +191,17 @@ class CollectorTest(unittest.TestCase):
         rows = [row("ListBuckets", 2), row("GetObject", 3), row("DeleteObject", 7), row("NewAction", 5)]
         self.assertEqual(module.r2_operations(rows, {"eu_media"}), (7, 8))
 
+    def test_provider_http_client_identifies_voluntrack(self):
+        module = collector()
+        with patch.object(module, "build_opener") as opener:
+            reply = opener.return_value.open.return_value.__enter__.return_value
+            reply.headers = {"Date": module.datetime.now(module.timezone.utc).strftime(
+                "%a, %d %b %Y %H:%M:%S GMT")}
+            reply.read.return_value = b"{}"
+            module.request("https://api.resend.com/usage", "fixture")
+            sent = opener.return_value.open.call_args.args[0]
+            self.assertEqual(sent.get_header("User-agent"), "VolunTrack-Quota-Monitor/1.0")
+
     def test_cloudflare_and_resend_redirects_are_not_followed(self):
         self.assertIsNone(collector().NoRedirect().redirect_request(
             None, None, 302, "", None, "https://example.invalid"

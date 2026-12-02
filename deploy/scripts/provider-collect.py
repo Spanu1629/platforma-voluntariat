@@ -216,7 +216,7 @@ def monitoring_token(provider):
 
 def request(url, token, body=None):
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json",
-               "Cache-Control": "no-cache"}
+               "Cache-Control": "no-cache", "User-Agent": "VolunTrack-Quota-Monitor/1.0"}
     if body is not None:
         headers["Content-Type"] = "application/json"
         body = json.dumps(body).encode()
