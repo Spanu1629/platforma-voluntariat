@@ -261,7 +261,7 @@ def r2_observation(token, now, buckets):
     second = r2_operations(query(R2_OPERATIONS, "r2OperationsAdaptiveGroups", split, now), buckets)
     storage, latest = r2_storage(query(R2_STORAGE, "r2StorageAdaptiveGroups",
                                         now - timedelta(hours=4), now), buckets, now)
-    return [storage, *(number(x + y) for x, y in zip(first, second, strict=True))], [
+    return [storage, *(number(x + y) for x, y in zip(first, second))], [
         latest, now.isoformat(), now.isoformat(),
     ]
 

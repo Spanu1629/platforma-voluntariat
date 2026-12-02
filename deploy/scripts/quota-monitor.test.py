@@ -130,6 +130,27 @@ class CollectorTest(unittest.TestCase):
         with self.assertRaises(module.InvalidObservation):
             module.r2_storage([], {"eu_media"}, self.now)
 
+    def test_r2_reconciles_both_windows_and_the_latest_storage(self):
+        module = collector()
+        request_count = {"sum": {"requests": 3},
+                         "confidence": {"sum": {"requests": {"estimate": 3, "lower": 3, "upper": 3}}},
+                         "dimensions": {"actionType": "GetObject", "bucketName": "eu_media"}}
+        storage = {"max": {"payloadSize": 128, "metadataSize": 8},
+                   "dimensions": {"datetime": self.now.isoformat(), "bucketName": "eu_media"}}
+
+        def response(field, rows):
+            return {"data": {"viewer": {"accounts": [{field: rows}]}}}
+
+        with patch.object(module, "aws_json", return_value={
+            "Parameter": {"Value": f"https://{'a' * 32}.r2.cloudflarestorage.com"}
+        }), patch.object(module, "request", side_effect=[
+            response("r2OperationsAdaptiveGroups", [request_count]),
+            response("r2OperationsAdaptiveGroups", [request_count]),
+            response("r2StorageAdaptiveGroups", [storage]),
+        ]):
+            values, _ = module.r2_observation("fixture", self.now, {"eu_media"})
+        self.assertEqual(values, [136, 0, 6])
+
     def test_incomplete_graphql_response_does_not_call_writer(self):
         module = collector()
         with tempfile.TemporaryDirectory() as state, patch.dict(
